@@ -1,6 +1,7 @@
 // App data. In demo mode everything lives on this phone (localStorage).
 // Next step: the same functions talk to Supabase instead.
 import { addRealNames } from './realNames.js'
+import { addPersonal } from './samplePersonal.js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { makeDemo, addSamples } from './demoData.js'
 import { addSampleBooks } from './books.js'
@@ -19,7 +20,7 @@ function tidy(d) {
 
 export function StoreProvider({ children }) {
   const [db, setDb] = useState(() => {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); return addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo()))) } catch { return addRealNames(addSampleLists(addSampleBooks(makeDemo()))) }
+    try { const d = JSON.parse(localStorage.getItem(KEY)); return addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo())))) } catch { return addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))) }
   })
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem(KEY + '-user')) } catch { return null }
@@ -38,7 +39,7 @@ export function StoreProvider({ children }) {
     db, user,
     signIn: (u) => setUser(u),
     signOut: () => setUser(null),
-    resetDemo: () => setDb(addRealNames(addSampleLists(addSampleBooks(makeDemo())))),
+    resetDemo: () => setDb(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))),
     singer: (id) => db.singers.find((s) => s.id === id),
     contact: (id) => db.contacts.find((c) => c.id === id),
     venue: (id) => db.venues.find((v) => v.id === id),
@@ -81,6 +82,9 @@ export function StoreProvider({ children }) {
     }),
     setPlaylists: (fn) => setDb((d) => ({ ...d, playlists: fn(d.playlists || []) })),
     setExpenses: (fn) => setDb((d) => ({ ...d, nr_expenses: fn(d.nr_expenses || []) })),
+    // any list in the data (singer_expenses, singer_income, maaser, …)
+    setList: (key, fn) => setDb((d) => ({ ...d, [key]: fn(d[key] || []) })),
+    setPayroll: (fn) => setDb((d) => ({ ...d, payroll: fn(d.payroll || {}) })),
     // Next invoice number for a singer, then bump it
     takeInvoiceNo: (sid) => {
       const s = db.singers.find((x) => x.id === sid)

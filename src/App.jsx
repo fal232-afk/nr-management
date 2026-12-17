@@ -7,6 +7,9 @@ import Home from './screens/office/Home.jsx'
 import Todo from './screens/office/Todo.jsx'
 import { today } from './lib/dates.js'
 import Overview from './components/Overview.jsx'
+import MyNumbers from './screens/singer/MyNumbers.jsx'
+import Payroll from './screens/office/Payroll.jsx'
+import { payrollState } from './lib/personal.js'
 import NewGig from './screens/office/NewGig.jsx'
 import { useWide } from './lib/layout.js'
 import Contacts from './screens/office/Contacts.jsx'
@@ -111,6 +114,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
       </div>
     )
   }
+  if (sub === 'pay' && user.name === 'Nachman') return <Payroll back={() => setSub(null)} />
   return (
     <div className="page">
       {asTab ? <Header title={t('Profile')} onAvatar={onAvatar} /> : <button className="link" onClick={close}>{t('‹ Back')}</button>}
@@ -123,6 +127,12 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
           <span style={{ fontSize: 24 }}>🧪</span>
           <span style={{ flex: 1 }}><b>Test drive</b><div className="mut" style={{ fontSize: 12 }}>{d} of {n} features tried · tap to continue</div></span>
           <b style={{ color: 'var(--title)' }}>{Math.round((d / n) * 100)}%</b>
+        </button>) })()}
+      {user.name === 'Nachman' && (() => { const st = payrollState((db.payroll || {}).yehuda); return (
+        <button onClick={() => setSub('pay')} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer', textAlign: 'left', padding: '12px 14px' }}>
+          <span style={{ fontSize: 22 }}>💵</span>
+          <span style={{ flex: 1 }}><b>Yehuda's pay</b><div className="mut" style={{ fontSize: 12 }}>{st.owed > 0 ? `You owe ${money(st.owed)}${st.late ? ' · late' : ''}` : 'All paid up'} · only you see this</div></span>
+          <span className="mut" style={{ fontSize: 18 }}>›</span>
         </button>) })()}
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>Appearance</b><Appearance /></div>
       <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
@@ -197,7 +207,7 @@ function Shell() {
     current === 'calendar' ? <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} /> :
     current === 'reports' ? <Money open={open} onAvatar={onAvatar} /> :
     current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} /> :
-    current === 'numbers' ? <Reports open={open} onAvatar={onAvatar} mine /> :
+    current === 'numbers' ? <MyNumbers open={open} onAvatar={onAvatar} /> :
     <Account asTab onAvatar={onAvatar} />
   const splitTab = wide && ['home', 'todo', 'gigs', 'calendar'].includes(current) && !overlay && !doc && !singerId
   const gigEl = gigId ? <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} onOpen={(id) => setGigId(id)} /> : null

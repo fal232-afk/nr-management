@@ -4,7 +4,7 @@ import { gigMoney } from './store.jsx'
 import { today, parse, iso, addDays } from './dates.js'
 
 export const BOOKED = ['confirmed', 'done', 'settled']
-export const EXPENSE_CATS = ['Office', 'Marketing', 'Travel', 'Software', 'Phone', 'Meals', 'Professional fees', 'Gifts', 'Other']
+export const EXPENSE_CATS = ['Office', 'Marketing', 'Salary', 'Travel', 'Software', 'Phone', 'Meals', 'Professional fees', 'Gifts', 'Other']
 export const PAY_METHODS = ['Zelle', 'Check', 'Wire', 'Cash', 'Other']
 export const STATEMENT_DUE_DAYS = 15
 

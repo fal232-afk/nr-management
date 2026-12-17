@@ -5,6 +5,7 @@ import { Header, Avatar } from '../../components/ui.jsx'
 import { canEmbed } from '../../lib/songBank.js'
 import { shrink } from '../../components/PressKit.jsx'
 import Reports from '../Reports.jsx'
+import { fillRepeats } from '../../lib/personal.js'
 import { statementRows, singerBalance, nrByMonth, commissions, owedToSingers, toCsv, EXPENSE_CATS, PAY_METHODS, BOOKED } from '../../lib/books.js'
 
 const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -323,64 +324,109 @@ function Agents({ open }) {
 }
 
 function Expenses() {
-  const { db, setExpenses } = useStore()
+  const { db, user, setExpenses } = useStore()
   const [form, setForm] = useState(null)
   const [cat, setCat] = useState('all')
+  const [q, setQ] = useState('')
+  const [flag, setFlag] = useState(null) // 'noreceipt' | 'repeat'
+  const [year, setYear] = useState(today().slice(0, 4))
   const [big, setBig] = useState(null)
-  const y = today().slice(0, 4)
-  const list = (db.nr_expenses || []).filter((e) => cat === 'all' || e.category === cat).sort((a, b) => b.date.localeCompare(a.date))
+  const all = db.nr_expenses || []
+  const years = [...new Set([today().slice(0, 4), ...all.map((e) => e.date.slice(0, 4))])].sort().reverse()
+  const inYear = all.filter((e) => e.date.startsWith(year))
+  const words = q.toLowerCase().trim()
+  const list = inYear.filter((e) => (cat === 'all' || e.category === cat)
+    && (!words || [e.vendor, e.note, e.category, e.method, String(e.amount), e.by].join(' ').toLowerCase().includes(words))
+    && (flag !== 'noreceipt' || (!e.receipt && !e.repeat_of))
+    && (flag !== 'repeat' || e.repeat || e.repeat_of)).sort((a, b) => b.date.localeCompare(a.date) || String(b.at || '').localeCompare(String(a.at || '')))
   const months = {}
   list.forEach((e) => { (months[e.date.slice(0, 7)] ||= []).push(e) })
-  const yearTotal = (db.nr_expenses || []).filter((e) => e.date.startsWith(y)).reduce((a, e) => a + Number(e.amount), 0)
+  const sum = (l) => l.reduce((a, e) => a + Number(e.amount || 0), 0)
+  const yearTotal = sum(inYear)
+  const byCat = EXPENSE_CATS.map((c) => [c, sum(inYear.filter((e) => e.category === c))]).filter(([, v]) => v).sort((a, b) => b[1] - a[1])
+  const missing = inYear.filter((e) => !e.receipt && !e.repeat_of).length
+  const repeating = all.filter((e) => e.repeat === 'monthly').length
+  const stamp = () => ({ by: user.name, at: new Date().toISOString() })
   const save = () => {
     const e = { ...form, amount: Number(form.amount) }
-    setExpenses((all) => form.id ? all.map((x) => x.id === form.id ? e : x) : [...all, { ...e, id: 'x' + Date.now() }]); setForm(null)
+    setExpenses((l) => fillRepeats(form.id
+      ? l.map((x) => x.id === form.id ? { ...e, edits: [...(x.edits || []), { ...stamp(), was: `${money(x.amount)} · ${x.vendor || x.category} · ${x.date}` }] } : x)
+      : [...l, { ...e, id: 'x' + Date.now(), ...stamp() }]))
+    setForm(null)
   }
   const photo = async (f) => { if (!f) return; try { const data = await shrink(f, 1100); setForm((x) => ({ ...x, receipt: data })) } catch { /* not an image */ } }
+  const open = (e) => { const src = e.repeat_of ? all.find((o) => o.id === e.repeat_of) : null; setForm(src && e.id !== src.id ? { ...e, amount: String(e.amount), _copy: true } : { ...e, amount: String(e.amount) }) }
+  const pill = (on, bad) => ({ minHeight: 32, padding: '4px 11px', fontSize: 12.5, whiteSpace: 'nowrap', ...(bad && !on ? { background: '#FCE8E6', color: 'var(--due)', borderColor: '#F3B4AD' } : {}) })
   return (<>
     {big && <div onClick={() => setBig(null)} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><img src={big} alt="Receipt" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 8 }} /></div>}
-    <div className="kv"><span className="mut">NR's office costs · {y}: <b style={{ color: 'var(--ink)' }}>{$(yearTotal)}</b></span>{!form && <button className="btn small" style={{ padding: '0 14px' }} onClick={() => setForm({ date: today(), amount: '', category: 'Office', vendor: '', method: 'Card', note: '' })}>+ Expense</button>}</div>
+    {!form && <button className="btn" onClick={() => setForm({ date: today(), amount: '', category: 'Office', vendor: '', method: 'Card', note: '', for_singer: '', repeat: '' })}>+ Expense</button>}
     {form && (
       <div className="card">
         <p className="lbl">{form.id ? 'Edit expense' : 'New expense'}</p>
+        {form._copy && <span className="mut" style={{ fontSize: 12.5 }}>🔁 Added automatically from a monthly expense. Changes here change this month only.</span>}
         <div className="row" style={{ gap: 8 }}>
-          <input className="input" inputMode="decimal" placeholder="$ Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d.]/g, '') })} style={{ flex: 1 }} aria-label="Amount" />
-          <input className="input" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} style={{ flex: 1 }} aria-label="Date" />
+          <input className="input" inputMode="decimal" placeholder="$ Amount" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d.]/g, '') })} style={{ flex: 1, fontSize: 20, fontWeight: 600 }} aria-label="Amount" />
+          <input className="input" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} style={{ width: 150 }} aria-label="Date" />
         </div>
-        <input className="input" placeholder="Paid to (store, company…)" value={form.vendor} onChange={(e) => setForm({ ...form, vendor: e.target.value })} />
+        <input className="input" placeholder="Paid to (store, company…)" value={form.vendor} list="nr-vendors" onChange={(e) => setForm({ ...form, vendor: e.target.value })} />
+        <datalist id="nr-vendors">{[...new Set(all.map((e) => e.vendor).filter(Boolean))].map((v) => <option key={v} value={v} />)}</datalist>
         <div className="chips">{EXPENSE_CATS.map((c) => <button key={c} className={'chip' + (form.category === c ? ' on' : '')} style={{ minHeight: 32, padding: '4px 10px', fontSize: 12.5 }} onClick={() => setForm({ ...form, category: c })}>{c}</button>)}</div>
         <div className="chips">{['Card', 'Zelle', 'Check', 'Cash'].map((c) => <button key={c} className={'chip' + (form.method === c ? ' on' : '')} style={{ minHeight: 32, padding: '4px 10px', fontSize: 12.5 }} onClick={() => setForm({ ...form, method: c })}>{c}</button>)}</div>
+        <select className="input" aria-label="For a singer" value={form.for_singer || ''} onChange={(e) => setForm({ ...form, for_singer: e.target.value })}><option value="">Not for a specific singer</option>{db.singers.map((x) => <option key={x.id} value={x.id}>For {x.full_name}</option>)}</select>
         <input className="input" placeholder="Note (optional)" value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} />
         {form.receipt ? <div className="row" style={{ gap: 10 }}><img src={form.receipt} alt="Receipt" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }} /><button className="link" onClick={() => setForm({ ...form, receipt: null })}>Remove receipt</button></div>
           : <label className="btn ghost small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>📸 Add receipt photo<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => photo(e.target.files[0])} /></label>}
+        {!form.repeat_of && !form.payroll_id && <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={form.repeat === 'monthly'} onChange={(e) => setForm({ ...form, repeat: e.target.checked ? 'monthly' : '' })} style={{ width: 20, height: 20 }} />🔁 Repeats every month</label>}
+        {form.repeat === 'monthly' && form.id && <label className="row" style={{ gap: 8, fontSize: 13 }}>Stop after <input className="input" type="month" value={(form.repeat_until || '').slice(0, 7)} onChange={(e) => setForm({ ...form, repeat_until: e.target.value ? e.target.value + '-28' : '' })} style={{ flex: 1 }} /></label>}
+        {form.payroll_id && <span className="mut" style={{ fontSize: 12.5 }}>Salary payment — change it in Nachman's profile → Yehuda's pay.</span>}
+        {form.id && <div className="mut" style={{ fontSize: 12 }}>Logged by {form.by || '—'}{form.at ? ` · ${nice(form.at.slice(0, 10))}` : ''}{(form.edits || []).map((h, i) => <div key={i}>Edited by {h.by} · {nice(h.at.slice(0, 10))} (was {h.was})</div>)}</div>}
         <div className="row" style={{ gap: 8 }}>
-          {form.id && <button className="btn ghost small" style={{ color: 'var(--due)' }} onClick={() => { setExpenses((all) => all.filter((x) => x.id !== form.id)); setForm(null) }}>Delete</button>}
+          {form.id && !form.payroll_id && <button className="btn ghost small" style={{ color: 'var(--due)' }} onClick={() => { setExpenses((l) => l.filter((x) => x.id !== form.id)); setForm(null) }}>Delete</button>}
           <button className="btn ghost small" style={{ flex: 1 }} onClick={() => setForm(null)}>Cancel</button>
-          <button className="btn small" style={{ flex: 1 }} disabled={!Number(form.amount)} onClick={save}>Save</button>
+          {!form.payroll_id && <button className="btn small" style={{ flex: 1 }} disabled={!Number(form.amount)} onClick={save}>Save</button>}
         </div>
       </div>
     )}
+    <input className="input" type="search" placeholder="Search vendor, note, amount…" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
+      <select className="chip on" aria-label="Year" value={year} onChange={(e) => setYear(e.target.value)} style={{ minHeight: 32, fontSize: 12.5 }}>{years.map((y) => <option key={y}>{y}</option>)}</select>
+      <button className={'chip' + (flag === 'noreceipt' ? ' on' : '')} style={pill(flag === 'noreceipt', missing > 0)} onClick={() => setFlag(flag === 'noreceipt' ? null : 'noreceipt')}>⚠ No receipt · {missing}</button>
+      <button className={'chip' + (flag === 'repeat' ? ' on' : '')} style={pill(flag === 'repeat')} onClick={() => setFlag(flag === 'repeat' ? null : 'repeat')}>🔁 Repeating · {repeating}</button>
+    </div>
     <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
       {['all', ...EXPENSE_CATS].map((c) => <button key={c} className={'chip' + (cat === c ? ' on' : '')} style={{ minHeight: 32, padding: '4px 11px', fontSize: 12.5, whiteSpace: 'nowrap' }} onClick={() => setCat(c)}>{c === 'all' ? 'All' : c}</button>)}
     </div>
+    {!words && !flag && cat === 'all' && byCat.length > 0 && (
+      <div className="card" style={{ gap: 8 }}>
+        <div className="kv"><b>{year} total</b><b className="h" style={{ fontSize: 22 }}>{$(yearTotal)}</b></div>
+        {byCat.map(([c, v]) => (
+          <button key={c} onClick={() => setCat(c)} style={{ border: 0, background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <div className="kv" style={{ fontSize: 13 }}><b style={{ color: 'var(--ink)' }}>{c}</b><span className="mut">{$(v)}</span></div>
+            <div style={{ height: 7, borderRadius: 4, background: 'var(--soft)' }}><div style={{ width: `${(v / byCat[0][1]) * 100}%`, height: '100%', borderRadius: 4, background: 'var(--navy)' }} /></div>
+          </button>))}
+      </div>
+    )}
+    {(words || flag || cat !== 'all') && <span className="mut" style={{ fontSize: 13 }}>{list.length} found · {$(sum(list))}</span>}
     {Object.entries(months).map(([k, l]) => (
       <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div className="kv"><p className="lbl" style={{ margin: 0 }}>{M[Number(k.slice(5)) - 1]} {k.slice(0, 4)}</p><span className="mut" style={{ fontSize: 13 }}>{$(l.reduce((a, e) => a + Number(e.amount), 0))}</span></div>
+        <div className="kv"><p className="lbl" style={{ margin: 0 }}>{M[Number(k.slice(5)) - 1]} {k.slice(0, 4)}</p><span className="mut" style={{ fontSize: 13 }}>{$(sum(l))}</span></div>
         <div className="card" style={{ padding: 0, gap: 0 }}>
           {l.map((e, i) => (
             <div key={e.id} className="row" style={{ gap: 10, padding: '9px 12px', borderTop: i ? '1px solid var(--soft)' : 0 }}>
               {e.receipt ? <button onClick={() => setBig(e.receipt)} aria-label="See receipt" style={{ border: 0, padding: 0, background: 'none', cursor: 'zoom-in' }}><img src={e.receipt} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, display: 'block' }} /></button>
                 : <span style={{ width: 36, height: 36, borderRadius: 6, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--muted)' }}>{e.date.slice(8)}</span>}
-              <button onClick={() => setForm({ ...e, amount: String(e.amount) })} style={{ flex: 1, minWidth: 0, border: 0, background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer' }}>
-                <b style={{ color: 'var(--ink)', fontSize: 14 }}>{e.vendor || e.category}</b><div className="mut" style={{ fontSize: 12 }}>{e.category} · {e.method}{e.note ? ` · ${e.note}` : ''}</div>
+              <button onClick={() => open(e)} style={{ flex: 1, minWidth: 0, border: 0, background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer' }}>
+                <b style={{ color: 'var(--ink)', fontSize: 14 }}>{e.vendor || e.category}</b>
+                <div className="mut" style={{ fontSize: 12 }}>{e.category} · {e.method}{e.for_singer ? ` · for ${db.singers.find((x) => x.id === e.for_singer)?.name || ''}` : ''}{e.repeat || e.repeat_of ? ' · 🔁' : ''}{e.by && e.by !== 'Repeats monthly' ? ` · ${e.by}` : ''}{e.note ? ` · ${e.note}` : ''}</div>
               </button>
-              <b>{$(e.amount)}</b>
+              <span style={{ textAlign: 'right' }}><b>{$(e.amount)}</b>{!e.receipt && !e.repeat_of && <div style={{ fontSize: 10.5, color: 'var(--due)', fontWeight: 600 }}>no receipt</div>}</span>
             </div>
           ))}
         </div>
       </div>
     ))}
-    {!list.length && <span className="mut">No expenses yet.</span>}
+    {!list.length && <span className="mut">No expenses {words || flag || cat !== 'all' ? 'match' : 'yet'}.</span>}
+    <span className="mut" style={{ fontSize: 12, textAlign: 'center' }}>Every entry keeps who logged it and every edit. Export (CSV) is under Export.</span>
   </>)
 }
 
@@ -399,7 +445,7 @@ function Export() {
       }))
       return rows
     },
-    'NR expenses': () => [['Date', 'Paid to', 'Category', 'Method', 'Amount', 'Note', 'Receipt'], ...(db.nr_expenses || []).filter((e) => e.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.vendor, e.category, e.method, e.amount, e.note || '', e.receipt ? 'yes' : 'no'])],
+    'NR expenses': () => [['Date', 'Paid to', 'Category', 'Method', 'Amount', 'For singer', 'Note', 'Receipt', 'Logged by', 'Repeating'], ...(db.nr_expenses || []).filter((e) => e.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.vendor, e.category, e.method, e.amount, db.singers.find((x) => x.id === e.for_singer)?.full_name || '', e.note || '', e.receipt ? 'yes' : 'no', e.by || '', e.repeat || e.repeat_of ? 'yes' : ''])],
     'Gigs (all singers)': () => [['Date', 'Gig', 'Singer', 'Client', 'Agent', 'Hall', 'Status', 'Booked', 'Agent commission', 'Singer costs', 'Subtotal', 'NR %', 'NR fee', 'Client paid', 'Client balance'],
       ...db.gigs.filter((g) => BOOKED.includes(g.status) && g.event_date.startsWith(y)).sort((a, b) => a.event_date.localeCompare(b.event_date)).flatMap((g) => g.singers.map((r) => {
         const s = singer(r.singer_id); const m = gigMoney(g, r, s)

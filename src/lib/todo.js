@@ -1,6 +1,7 @@
 import { today, addDays, daysBetween } from './dates.js'
 import { managerOf, songListDays } from './store.jsx'
 import { singerBalance } from './books.js'
+import { payrollState } from './personal.js'
 
 // One list of everything the office has to do. Home and To-do both count from here,
 // so the numbers always match.
@@ -33,6 +34,8 @@ export function todoItems(db, user) {
     const late = singerBalance(db, s).rows.filter((r) => r.open > 0 && r.due < t)
     if (late.length) items.push({ key: 'st' + s.id, kind: 'stmt', due: late[late.length - 1].due, mine: managerOf(s) === user.name, s, rows: late, amount: late.reduce((a, r) => a + r.open, 0) })
   }
+  // Yehuda's salary is late — only Nachman sees this
+  if (user.name === 'Nachman') { const st = payrollState((db.payroll || {}).yehuda); if (st.late) items.push({ key: 'pay-yehuda', kind: 'pay', due: st.lastDue, mine: true, owed: st.owed }) }
   return items.sort((a, b) => a.due.localeCompare(b.due))
 }
 
@@ -41,7 +44,7 @@ export const TODO_CHIPS = [
   ['mine', 'Mine', (i) => i.mine],
   ['check', 'To check', (i) => i.kind === 'review'],
   ['holds', 'Holds', (i) => i.kind === 'hold' || i.kind === 'inq'],
-  ['money', 'Money', (i) => i.kind === 'unpaid' || i.kind === 'held' || i.kind === 'stmt'],
+  ['money', 'Money', (i) => i.kind === 'unpaid' || i.kind === 'held' || i.kind === 'stmt' || i.kind === 'pay'],
   ['songs', 'Songs', (i) => i.kind === 'songs'],
   ['calls', 'Calls', (i) => i.kind === 'call' || i.kind === 'rem'],
 ]
