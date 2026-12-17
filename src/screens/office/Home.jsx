@@ -47,42 +47,40 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
       {hits ? (
         <>
           <p className="lbl">{hits.length} found</p>
-          {hits.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} />)}
+          {hits.length > 0 && <div className="rows">{hits.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} />)}</div>}
         </>
       ) : (
         <>
-          <div className="card">
-            <p className="lbl">Who's free?</p>
+          <div className="card" style={{ gap: 8, padding: '10px 12px 12px' }}>
+            <span className="sec" style={{ margin: 0 }}>Who's free?</span>
             <DateField value={freeDate} onChange={(d) => { setFreeDate(d); try { d ? sessionStorage.setItem('nr-free-date', d) : sessionStorage.removeItem('nr-free-date') } catch {} }} strict />
-            {freeDate && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+            {freeDate && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
               {db.singers.map((s) => {
                 const [txt, cls] = statusOn(s.id, freeDate)
+                const dot = cls === 'due' ? 'var(--due)' : cls === 'hold' ? 'var(--hold)' : '#2E9E5B'
                 return (
-                  <div key={s.id} className="row" role="button" onClick={() => onSinger(s.id)} style={{ gap: 8, cursor: 'pointer', border: `1px solid ${s.color}40`, borderLeft: `5px solid ${s.color}`, borderRadius: 12, padding: '6px 8px' }}>
-                    <Avatar singer={s} size={34} />
-                    <div style={{ minWidth: 0 }}><b style={{ fontSize: 13, color: s.color }}>{s.name}</b><div><span className={'pill ' + cls} style={{ fontSize: 10 }}>{txt}</span></div></div>
-                  </div>
+                  <button key={s.id} onClick={() => onSinger(s.id)} aria-label={`${s.full_name || s.name}: ${txt}`} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, border: 0, background: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit' }}>
+                    <span style={{ position: 'relative' }}><Avatar singer={s} size={46} /><span style={{ position: 'absolute', right: -1, bottom: -1, width: 14, height: 14, borderRadius: 7, background: dot, border: '2px solid var(--card)' }} /></span>
+                    <b className="one" style={{ fontSize: 12, color: s.color, maxWidth: '100%' }}>{s.name.split(' ')[0]}</b>
+                    <span className="one" style={{ fontSize: 10.5, fontWeight: 600, color: dot, maxWidth: '100%' }}>{txt.replace('free · asked about', 'asked')}</span>
+                  </button>
                 )
               })}
             </div>}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
-            {[[n.dueToday, 'Due today', 'var(--due)', 'all'], [n.holds, 'Holds & inquiries', 'var(--hold)', 'holds'], [n.songs, 'Songs', 'var(--navy)', 'songs']].map(([num, l, col, chip]) => (
-              <button key={l} className="card" onClick={() => go('todo', chip)} style={{ textAlign: 'left', cursor: 'pointer', gap: 2 }}>
-                <div className="h" style={{ fontSize: 28, color: col }}>{num}</div>
-                <div className="mut" style={{ fontSize: 12.5 }}>{l}</div>
-                {chip === 'holds' && n.holdsLate > 0 && <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--hold)' }}>{n.holdsLate} to check in</div>}
+          <div className="rows" style={{ flexDirection: 'row' }}>
+            {[[n.dueToday, 'Due today', 'var(--due)', 'all'], [n.holds, 'Holds', 'var(--hold)', 'holds'], [n.songs, 'Songs', 'var(--navy)', 'songs']].map(([num, l, col, chip], i) => (
+              <button key={l} onClick={() => go('todo', chip)} style={{ flex: 1, textAlign: 'start', cursor: 'pointer', border: 0, borderInlineStart: i ? '1px solid var(--line)' : 0, borderTop: 0, background: 'none', padding: '10px 12px', color: 'inherit', font: 'inherit' }}>
+                <div className="h" style={{ fontSize: 24, color: col, lineHeight: 1 }}>{num}</div>
+                <div className="mut" style={{ fontSize: 12 }}>{l}{chip === 'holds' && n.holdsLate > 0 ? <span style={{ color: 'var(--hold)', fontWeight: 600 }}> · {n.holdsLate} late</span> : ''}</div>
               </button>
             ))}
           </div>
 
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <p className="lbl">Next 7 days · all singers</p>
-            <button className="link" onClick={() => go('calendar')}>Calendar</button>
-          </div>
+          <div className="sec"><span>Next 7 days</span><button className="link" onClick={() => go('calendar')}>Calendar ›</button></div>
           {week.length === 0 && <p className="mut">Nothing in the next 7 days.</p>}
-          {week.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} />)}
+          {week.length > 0 && <div className="rows">{week.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} />)}</div>}
         </>
       )}
 

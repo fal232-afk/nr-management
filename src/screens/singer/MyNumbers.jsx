@@ -20,7 +20,7 @@ export default function MyNumbers({ open, onAvatar }) {
       {[['earn', t('Earnings')], ['spend', t('Spending')], ['maaser', t('Maaser')]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
     </div>
   )
-  if (tab === 'earn') return <Reports open={open} onAvatar={onAvatar} mine seg={<>{seg}<OtherIncome /></>} />
+  if (tab === 'earn') return <Reports open={open} onAvatar={onAvatar} mine seg={seg} after={<OtherIncome />} />
   return (
     <div className="page">
       <Header title={t('My Numbers')} onAvatar={onAvatar} />

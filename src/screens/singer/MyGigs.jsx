@@ -4,7 +4,8 @@ import { today, daysBetween, nice } from '../../lib/dates.js'
 import { Header, GigCard, Icon } from '../../components/ui.jsx'
 import OvertimeEditor, { otLine } from '../../components/OvertimeEditor.jsx'
 import { useT, longHe } from '../../lib/i18n.js'
-import { PracticeBanner, NewSongs } from './PracticeTab.jsx'
+import { NewSongs } from './PracticeTab.jsx'
+import { dueCount, newSongs } from '../../lib/practice.js'
 
 export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
   const [menu, setMenu] = useState(false)
@@ -13,6 +14,7 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
   const day = (d) => lang === 'he' ? longHe(d) : nice(d)
   const [tab, setTab] = useState('up')
   const [ot, setOt] = useState(null) // gig id while entering overtime minutes
+  const [need, setNeed] = useState(null) // which 'Needs you' line is open
   const td = today()
   const me = singer(user.singer_id)
   const mine = visibleGigs(db, user).filter((g) => g.status !== 'cancelled').sort((a, b) => a.event_date.localeCompare(b.event_date))
@@ -27,33 +29,53 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
   return (
     <div className="page">
       <Header title={t('My Gigs')} onAvatar={onAvatar} />
-      <PracticeBanner onGo={onPractice} />
-      <NewSongs />
-
-      {ask.map((g) => (
-        <div key={g.id} className="card banner">
-          <b style={{ fontSize: 15 }}>{t('How did it go?')}</b>
-          <div className="mut">{g.title} · {day(g.event_date)}</div>
+      {(() => {
+        const due = dueCount(db, me), ns = newSongs(db, me), nsCount = ns.reduce((a, x) => a + x.songs.length, 0)
+        const lines = [
+          due > 0 && { k: 'practice', ic: '🎯', a: due === 1 ? t('1 song') : `${due} ${t('songs')}`, b: t('to practice today'), go: onPractice },
+          nsCount > 0 && { k: 'songs', ic: '🎵', a: nsCount === 1 ? t('1 new song') : `${nsCount} ${t('new songs')}`, b: `${t('for')} ${ns[0].g.title.replace(/\s*\(.*\)$/, '')} — ${t('know them?')}` },
+          ...ask.map((g) => ({ k: g.id, ic: '💵', a: g.title, b: `— ${t('paid in full?')}`, g })),
+        ].filter(Boolean)
+        if (!lines.length) return null
+        return (
+          <div className="rows" style={{ background: 'var(--note-bg)', borderColor: '#F0D29C' }}>
+            <span style={{ padding: '8px 14px 0', fontSize: 12, fontWeight: 700, color: '#8A5300', borderTop: 0 }}>{t('Needs you')}</span>
+            {lines.map((l) => (
+              <div key={l.k} style={{ borderTop: '1px solid #F3E6C4' }}>
+                <button className="row" onClick={() => (l.go ? l.go() : setNeed(need === l.k ? null : l.k))} style={{ gap: 10, width: '100%', minHeight: 46, padding: '6px 14px', border: 0, background: 'none', textAlign: 'start', cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+                  <span style={{ fontSize: 16 }}>{l.ic}</span>
+                  <span className="one" style={{ flex: 1, fontSize: 13.5 }}><b>{l.a}</b> <span className="mut">{l.b}</span></span>
+                  <b style={{ color: 'var(--navy)' }}>{need === l.k ? '⌄' : '›'}</b>
+                </button>
+                {need === l.k && l.k === 'songs' && <div style={{ padding: '0 10px 10px' }}><NewSongs /></div>}
+                {need === l.k && l.g && (() => { const g = l.g; return (
+                  <div style={{ padding: '0 14px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span className="mut" style={{ fontSize: 12.5 }}>{day(g.event_date)}</span>
           {ot === g.id ? (
-            <OvertimeEditor t={t} singer={me} current={g.singers.find((x) => x.singer_id === me.id)?.ot} onCancel={() => setOt(null)}
-              onSave={(o) => {
-                updateGig(g.id, { singers: g.singers.map((x) => x.singer_id === me.id ? { ...x, overtime_amount: o.amount, ot: o } : x) }, `${me.name}: overtime $${o.amount} (${otLine(o)})`)
-                setOt(null)
-              }} />
-          ) : (
-            <div className="row">
-              <button className="btn small" style={{ flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }} onClick={() => updateGig(g.id, { checkin: 'paid', status: 'done' }, `${me.name}: paid in full`)}>{t('Paid in full')}</button>
-              <button className="btn ghost small" style={{ flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }} onClick={() => updateGig(g.id, { checkin: 'unpaid', status: 'done' }, `${me.name}: client hasn't paid yet`)}>{t('Not yet')}</button>
-              <button className="btn ghost small" style={{ flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }} onClick={() => setOt(g.id)}>{g.singers.find((x) => x.singer_id === me.id)?.ot ? t('Change OT') : t('+ Overtime')}</button>
-            </div>
-          )}
-          {(() => { const r = g.singers.find((x) => x.singer_id === me.id); return r?.ot ? <span className="mut">{t('Overtime logged')}: ${r.ot.amount} · {otLine(r.ot)}</span> : null })()}
-          <div className="row" style={{ gap: 16, flexWrap: 'wrap', whiteSpace: 'nowrap' }}>
-            <button className="link" onClick={() => open(g.id)}>{t('+ Quick feedback')}</button>
-            <button className="link" onClick={() => open(g.id)}>{t('Upload payment proof')}</button>
+                <OvertimeEditor t={t} singer={me} current={g.singers.find((x) => x.singer_id === me.id)?.ot} onCancel={() => setOt(null)}
+                  onSave={(o) => {
+                    updateGig(g.id, { singers: g.singers.map((x) => x.singer_id === me.id ? { ...x, overtime_amount: o.amount, ot: o } : x) }, `${me.name}: overtime $${o.amount} (${otLine(o)})`)
+                    setOt(null)
+                  }} />
+              ) : (
+                <div className="row">
+                  <button className="btn small" style={{ flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }} onClick={() => updateGig(g.id, { checkin: 'paid', status: 'done' }, `${me.name}: paid in full`)}>{t('Paid in full')}</button>
+                  <button className="btn ghost small" style={{ flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }} onClick={() => updateGig(g.id, { checkin: 'unpaid', status: 'done' }, `${me.name}: client hasn't paid yet`)}>{t('Not yet')}</button>
+                  <button className="btn ghost small" style={{ flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }} onClick={() => setOt(g.id)}>{g.singers.find((x) => x.singer_id === me.id)?.ot ? t('Change OT') : t('+ Overtime')}</button>
+                </div>
+              )}
+              {(() => { const r = g.singers.find((x) => x.singer_id === me.id); return r?.ot ? <span className="mut">{t('Overtime logged')}: ${r.ot.amount} · {otLine(r.ot)}</span> : null })()}
+              <div className="row" style={{ gap: 16, flexWrap: 'wrap', whiteSpace: 'nowrap' }}>
+                <button className="link" onClick={() => open(g.id)}>{t('+ Quick feedback')}</button>
+                <button className="link" onClick={() => open(g.id)}>{t('Upload payment proof')}</button>
+              </div>
+    
+                  </div>) })()}
+              </div>
+            ))}
           </div>
-        </div>
-      ))}
+        )
+      })()}
 
       <div className="seg">
         <button className={tab === 'up' ? 'on' : ''} onClick={() => setTab('up')}>{t('Upcoming')} {up.length}</button>
@@ -61,7 +83,7 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
         <button className={tab === 'past' ? 'on' : ''} onClick={() => setTab('past')}>{t('Past')} {past.length}</button>
       </div>
       {list.length === 0 && <p className="mut">{t('Nothing here yet.')}</p>}
-      {list.slice(0, 40).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={false} />)}
+      {list.length > 0 && <div className="rows">{list.slice(0, 40).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={false} />)}</div>}
 
       <button onClick={() => setMenu(true)} aria-label={t('Add')} className="fab">{Icon.plus}</button>
       {menu && (

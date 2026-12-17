@@ -40,6 +40,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
   const [tab, setTab] = useState('details')
   const [payOpen, setPayOpen] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
+  const [chupOpen, setChupOpen] = useState(false)
   const { db, gig, user, singer, contact, venue, updateGig, addVenue, addContact, reminders, addSong } = useStore()
   const { t, lang } = useT()
   const [remind, setRemind] = useState(false)
@@ -126,7 +127,6 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
               <button onClick={office ? () => setStatusOpen(!statusOpen) : undefined} style={{ border: 0, cursor: office ? 'pointer' : 'default', padding: 0, background: 'none' }}><StatusPill gig={g} />{office && <span style={{ color: '#fff', fontSize: 11, marginInlineStart: 2 }}>▾</span>}</button>
               {showBal && <span className="pill" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{bal > 0 ? `${t('Balance')} ${money(bal)}` : t('Paid in full')}</span>}
-              {office && <span className="pill" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{c?.client_signed ? 'Contract ✓' : c?.sent_at ? 'Contract sent' : 'No contract'}</span>}
               {office && <button onClick={() => setRemind(true)} aria-label="Remind me" style={{ marginInlineStart: 'auto', border: 0, background: 'rgba(255,255,255,.18)', color: '#fff', borderRadius: 999, padding: '3px 10px', fontSize: 13, cursor: 'pointer' }}>⏰</button>}
             </div>
             {office && statusOpen && (
@@ -176,11 +176,12 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         </div>)}
 
       {tab === 'details' && <>
-      <div className="chips">
-        {[t(g.event_type), t(g.community), v?.region_sub, agent && `${t('via')} ${agent.name}`].filter(Boolean).map((x) => <span key={x} className="pill">{x}</span>)}
-        {g.event_type === 'Wedding' && (office
-          ? [[true, 'With chuppah'], [false, 'No chuppah'], [null, 'Chuppah: not sure']].map(([val, l]) => <button key={l} className={'chip' + ((g.with_chuppah ?? null) === val ? ' on' : '')} style={{ padding: '3px 9px', minHeight: 28, fontSize: 12 }} onClick={() => set({ with_chuppah: val }, `chuppah → ${l.toLowerCase()}`)}>{t(l)}</button>)
-          : <span className="pill">{t(g.with_chuppah === true ? 'With chuppah' : g.with_chuppah === false ? 'No chuppah' : 'Chuppah: not sure yet')}</span>)}
+      <div className="mut" style={{ fontSize: 13, margin: '-2px 2px' }}>
+        {[t(g.event_type), t(g.community), v?.region_sub, agent && `${t('via')} ${agent.name}`].filter(Boolean).join(' · ')}
+        {g.event_type === 'Wedding' && <> · {office
+          ? <button className="link" style={{ fontSize: 13, minHeight: 32 }} onClick={() => setChupOpen(!chupOpen)}>{t(g.with_chuppah === true ? 'With chuppah' : g.with_chuppah === false ? 'No chuppah' : 'Chuppah: not sure')} ▾</button>
+          : <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{t(g.with_chuppah === true ? 'With chuppah' : g.with_chuppah === false ? 'No chuppah' : 'Chuppah: not sure yet')}</b>}</>}
+        {office && chupOpen && <div className="chips" style={{ marginTop: 6 }}>{[[true, 'With chuppah'], [false, 'No chuppah'], [null, 'Chuppah: not sure']].map(([val, l]) => <button key={l} className={'chip' + ((g.with_chuppah ?? null) === val ? ' on' : '')} style={{ padding: '3px 9px', minHeight: 32, fontSize: 12 }} onClick={() => { set({ with_chuppah: val }, `chuppah → ${l.toLowerCase()}`); setChupOpen(false) }}>{t(l)}</button>)}</div>}
       </div>
       {!office && (
         <button className="btn" onClick={onStage} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, fontSize: 17 }}>
@@ -188,13 +189,6 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         </button>
       )}
 
-      <div className="card">
-        <p className="lbl" style={{ margin: 0 }}>🎤 {t('Voice notes for this booking')}</p>
-        <span className="mut" style={{ fontSize: 12, marginTop: -4 }}>{t('A quick reminder in your voice. Seen by the singer and the office only.')}</span>
-        <VoiceNotes notes={g.voice_notes || []} who={user.name} t={t}
-          onAdd={(n) => updateGig(g.id, { voice_notes: [...(g.voice_notes || []), n] }, `${user.name}: voice note`)}
-          onDelete={(id) => updateGig(g.id, { voice_notes: (g.voice_notes || []).filter((x) => x.id !== id) })} />
-      </div>
 
       {/* Who's celebrating */}
       <div className="card" style={g.dont_announce_names ? { borderColor: '#F3B4AD', background: 'var(--due-bg)' } : undefined}>
@@ -333,6 +327,14 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         </div>
       )}
 
+
+      <div className="card">
+        <p className="lbl" style={{ margin: 0 }}>🎤 {t('Voice notes for this booking')}</p>
+        <span className="mut" style={{ fontSize: 12, marginTop: -4 }}>{t('A quick reminder in your voice. Seen by the singer and the office only.')}</span>
+        <VoiceNotes notes={g.voice_notes || []} who={user.name} t={t}
+          onAdd={(n) => updateGig(g.id, { voice_notes: [...(g.voice_notes || []), n] }, `${user.name}: voice note`)}
+          onDelete={(id) => updateGig(g.id, { voice_notes: (g.voice_notes || []).filter((x) => x.id !== id) })} />
+      </div>
       </>}
 
       {tab === 'music' && <>

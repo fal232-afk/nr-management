@@ -14,6 +14,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const [adding, setAdding] = useState(false)
   const [snooze, setSnooze] = useState(null)
   const [closing, setClosing] = useState(null)
+  const [openKey, setOpenKey] = useState(null) // the one row showing its buttons
 
   const names = (g) => g.singers.map((s) => singer(s.singer_id)?.name).join(' + ')
   const full = (g) => g.singers.map((s) => singer(s.singer_id)?.full_name).join(' & ')
@@ -28,11 +29,11 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const shown = items.filter(test)
   const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
   const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap', minHeight: 38, borderRadius: 10 }
-  const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
-  const When = ({ d }) => <span className={'pill ' + (d < t ? 'due' : d === t ? 'hold' : '')}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
+  const Tag = ({ i }) => { const [l] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'] }[i.kind]; return <b style={{ fontWeight: 600, color: 'var(--title)' }}>{l} ·</b> }
+  const When = ({ d }) => <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none', color: d < t ? 'var(--due)' : d === t ? 'var(--hold)' : 'var(--muted)' }}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
-    <button className="row" onClick={onOpen} style={{ justifyContent: 'space-between', alignItems: 'flex-start', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: onOpen ? 'pointer' : 'default', width: '100%' }}>
-      <div style={{ minWidth: 0 }}><div className="row" style={{ gap: 6 }}><Tag i={i} /><b style={{ fontSize: 15, color: 'var(--ink)' }}>{title}</b></div><div className="mut">{sub}</div></div>
+    <button className="row" onClick={() => (openKey !== i.key ? setOpenKey(i.key) : onOpen ? onOpen() : setOpenKey(null))} style={{ justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', width: '100%', gap: 8 }}>
+      <div style={{ minWidth: 0, flex: 1 }}><b className="one" style={{ fontSize: 14.5, color: 'var(--ink)' }}>{title}</b><div className="one mut" style={{ fontSize: 12.5 }}><Tag i={i} /> {sub}</div>{openKey === i.key && onOpen && <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--blue)' }}>Tap again to open ›</span>}</div>
       <When d={i.due} />
     </button>
   )
@@ -140,17 +141,17 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
 
   return (
     <div className="page">
-      <Header title="To-do" onAvatar={onAvatar} />
+      <Header title="To-do" onAvatar={onAvatar} right={!adding && <button className="link" style={{ fontSize: 13.5 }} onClick={() => setAdding(true)}>+ Reminder</button>} />
       <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
-        {TODO_CHIPS.map(([k, l, f]) => <button key={k} className={'chip' + (chip === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => setChip(k)}>{l} {items.filter(f).length}</button>)}
+        {TODO_CHIPS.map(([k, l, f]) => { const c = items.filter(f).length; return (c || k === 'all' || k === 'mine' || chip === k) && <button key={k} className={'chip' + (chip === k ? ' on' : '')} style={{ minHeight: 34, padding: '4px 11px', fontSize: 13, whiteSpace: 'nowrap', flex: 'none' }} onClick={() => setChip(k)}>{l} {c}</button> })}
       </div>
-      <div className="row" style={{ justifyContent: 'flex-end' }}>{!adding && <button className="link" onClick={() => setAdding(true)}>+ New reminder</button>}</div>
       {adding && <RemindMe onDone={() => setAdding(false)} />}
       {shown.length === 0 && <p className="mut">Nothing here. Add a reminder from any gig or contact with “Remind me”.</p>}
       {groups.map(([label, list]) => list.length > 0 && (
-        <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p className="lbl" style={{ margin: '6px 0 0' }}>{label} · {list.length}</p>
-          {list.map((i) => <Card key={i.key} i={i} />)}
+        <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span className="sec" style={{ margin: '2px 2px 0' }}>{label} · {list.length}</span>
+          <div className="rows">{list.map((i) => { const col = i.s?.color || (i.g && singer(i.g.singers[0]?.singer_id)?.color); return (
+            <div key={i.key} className={'trow' + (openKey === i.key ? ' open' : '')} style={col ? { boxShadow: `inset 4px 0 0 ${col}` } : undefined}><Card i={i} /></div>) })}</div>
         </div>
       ))}
     </div>

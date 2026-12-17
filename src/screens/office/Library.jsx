@@ -105,12 +105,21 @@ function Gigs({ open }) {
           </button>) })}
       </div>
       <div className="chips">
-        {[['all', 'All'], ['up', 'Upcoming'], ['past', 'Past'], ['inq', 'Inquiries'], ['holds', 'Holds'], ['unpaid', 'Balance due']].map(([k, l]) =>
+        {[['all', 'All'], ['up', 'Upcoming'], ['past', 'Past'], ['holds', 'Holds'], ...(['inq', 'unpaid'].includes(when) ? [[when, when === 'inq' ? 'Inquiries' : 'Balance due']] : [])].map(([k, l]) =>
           <button key={k} className={'chip' + (when === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 11px', fontSize: 13 }} onClick={() => { setWhen(k); setN(60) }}>{l}</button>)}
         <button className={'chip' + (more ? ' on' : '')} style={{ minHeight: 34, padding: '5px 11px', fontSize: 13 }} onClick={() => setMore(!more)}>Filters{active > 0 ? ` · ${active}` : ''}</button>
       </div>
       {more && (
         <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+          <div className="chips" style={{ gridColumn: '1 / -1' }}>{[['inq', 'Inquiries'], ['unpaid', 'Balance due']].map(([k, l]) => <button key={k} className={'chip' + (when === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 11px', fontSize: 13 }} onClick={() => { setWhen(when === k ? 'all' : k); setN(60) }}>{l}</button>)}</div>
+          <label className="row mut" style={{ gap: 6, fontSize: 13 }}>Group
+            <select className="input" style={{ padding: 7, fontSize: 13, width: 'auto' }} value={group} onChange={(e) => setGroup(e.target.value)}>
+              {[['month', 'Month'], ['singer', 'Singer'], ['venue', 'Hall'], ['agent', 'Agent'], ['type', 'Event type'], ['none', 'None']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select></label>
+          <label className="row mut" style={{ gap: 6, fontSize: 13 }}>Sort
+            <select className="input" style={{ padding: 7, fontSize: 13, width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value)}>
+              {[['new', 'Newest'], ['old', 'Oldest'], ['fee', 'Highest fee']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select></label>
           {sel('year', 'Year', years.map((y) => [y, y]))}
           {sel('type', 'Event type', opts((g) => g.event_type).map((x) => [x, x]))}
           {sel('community', 'Community', opts((g) => g.community).map((x) => [x, x]))}
@@ -121,39 +130,24 @@ function Gigs({ open }) {
         </div>
       )}
 
-      <div style={{ background: 'var(--navy)', color: '#fff', borderRadius: 16, padding: '12px 14px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 6 }}>
-        {[['Gigs', live.length], ['Booked', money(total)], ['Avg', money(live.length ? Math.round(total / live.length) : 0)], ['NR fee', money(Math.round(nrTotal))]].map(([l, v]) => (
-          <div key={l}><div style={{ fontSize: 11, color: '#C9CCF0' }}>{l}</div><b style={{ fontSize: 15 }}>{v}</b></div>
-        ))}
-      </div>
-
-      <div className="row" style={{ gap: 8 }}>
-        <label className="row mut" style={{ gap: 6, fontSize: 13 }}>Group
-          <select className="input" style={{ padding: 7, fontSize: 13, width: 'auto' }} value={group} onChange={(e) => setGroup(e.target.value)}>
-            {[['month', 'Month'], ['singer', 'Singer'], ['venue', 'Hall'], ['agent', 'Agent'], ['type', 'Event type'], ['none', 'None']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select></label>
-        <label className="row mut" style={{ gap: 6, fontSize: 13 }}>Sort
-          <select className="input" style={{ padding: 7, fontSize: 13, width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value)}>
-            {[['new', 'Newest'], ['old', 'Oldest'], ['fee', 'Highest fee']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select></label>
-      </div>
+      <div className="mut" style={{ fontSize: 12.5, margin: '-4px 2px' }}><b style={{ color: 'var(--ink)' }}>{live.length} gigs</b> · {money(total)} booked · avg {money(live.length ? Math.round(total / live.length) : 0)} · NR {money(Math.round(nrTotal))}</div>
 
       {list.length === 0 && <p className="mut">Nothing matches. Try fewer filters.</p>}
       {groups.map((grp) => (
         <div key={grp.k || 'all'} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {group !== 'none' && (() => { const a = allIn(grp.k).filter((g) => g.status !== 'cancelled'); return (
-            <div className="kv" style={{ marginTop: 6 }}><b style={{ color: 'var(--title)' }}>{group === 'month' ? monthName(grp.k) : grp.k}</b><span className="mut">{a.length} · {money(a.reduce((x, g) => x + fee(g), 0))}</span></div>) })()}
-          {grp.items.map((g) => { const p = singer(g.singers[0]?.singer_id), v = venue(g.venue_id); return (
-            <button key={g.id} onClick={() => open(g.id)} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', textAlign: 'left', borderLeft: `5px solid ${p?.color || 'var(--line)'}` }}>
+            <div className="sec" style={{ margin: '6px 2px 0' }}><span style={{ color: 'var(--title)' }}>{group === 'month' ? monthName(grp.k) : grp.k}</span><span>{a.length} · {money(a.reduce((x, g) => x + fee(g), 0))}</span></div>) })()}
+          <div className="rows">{grp.items.map((g) => { const p = singer(g.singers[0]?.singer_id), v = venue(g.venue_id); return (
+            <button key={g.id} onClick={() => open(g.id)} className="grow" style={{ boxShadow: `inset 4px 0 0 ${p?.color || 'var(--line)'}` }}>
               <Avatar singer={p} size={34} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.title}</b><b style={{ fontSize: 14 }}>{money(fee(g))}</b></div>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 6 }}>
                   <span className="mut" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nice(g.event_date)}, {g.event_date.slice(0, 4)} · {[v?.name, v?.region_sub].filter(Boolean).join(', ') || g.event_type}{g.singers.length > 1 ? ` · +${g.singers.length - 1}` : ''}</span>
-                  <StatusPill gig={g} />
+                  {g.status !== 'confirmed' && <StatusPill gig={g} />}
                 </div>
               </div>
-            </button>) })}
+            </button>) })}</div>
         </div>
       ))}
       {list.length > n && <button className="btn ghost" onClick={() => setN(n + 60)}>Show more ({list.length - n} left)</button>}
@@ -203,15 +197,16 @@ function Songs() {
       </div>
       <span className="mut" style={{ fontSize: 12 }}>Sample bank. YouTube links here are searches; tracks are demo audio; keys are placeholders.</span>
       <span className="mut" style={{ fontSize: 12 }}>{list.length} songs</span>
-      {list.slice(0, lim).map((x) => (
-        <button key={x.id} className="card" onClick={() => setOpenId(x.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', textAlign: 'left' }}>
+      <div className="rows">{list.slice(0, lim).map((x) => (
+        <button key={x.id} className="grow" onClick={() => setOpenId(x.id)} style={{ paddingInlineStart: 12 }}>
+          <span dir="ltr" style={{ minWidth: 38, textAlign: 'center', borderRadius: 7, background: '#E4E5F3', color: 'var(--navy)', fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 13, padding: '3px 5px', flex: 'none' }}>{x.key ? keyLabel(x.key) : '—'}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="row" style={{ justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 15 }}>{x.title}</b>{x.key && <span className="pill navy">{keyLabel(x.key)}</span>}</div>
-            <div className="mut" style={{ fontSize: 12 }}>{[x.he, x.artist, x.owner && `${db.singers.find((y) => y.id === x.owner)?.name}’s song`].filter(Boolean).join(' · ')}</div>
-            <div className="mut" style={{ fontSize: 12 }}>{[x.track && '♪ Track', x.youtube && '▶ YouTube', x.lyrics && '✎ Lyrics', (x.notes || []).length && `🎤 ${x.notes.length}`].filter(Boolean).join('   ')}{uses[x.id] ? ` · used ${uses[x.id]}×` : ''}</div>
+            <b className="one" style={{ fontSize: 14.5 }}>{x.title}</b>
+            <div className="one mut" style={{ fontSize: 12 }}>{[x.he, x.artist, x.owner && `${db.singers.find((y) => y.id === x.owner)?.name}’s song`].filter(Boolean).join(' · ')}</div>
           </div>
+          {uses[x.id] ? <span className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{uses[x.id]}×</span> : null}
         </button>
-      ))}
+      ))}</div>
       {list.length > lim && <button className="btn ghost" onClick={() => setLim(lim + 60)}>Show more ({list.length - lim} left)</button>}
     </>
   )

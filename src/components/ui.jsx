@@ -77,32 +77,33 @@ export function SingerTag({ singer, size = 24 }) {
   )
 }
 
+// One slim row per gig: colored edge, date, title + place, singer photos, a tag only when it needs attention.
+// Put rows inside <div className="rows"> so they share one white block with thin lines.
 export function GigCard({ gig, onOpen, showSingers = true }) {
   const { singer, venue } = useStore()
   const { t } = useT()
   const v = venue(gig.venue_id)
   const hold = gig.status === 'hold'
   const people = gig.singers.map((s) => singer(s.singer_id)).filter(Boolean)
-  // Thick stripe in the singer's color (split when there are two singers)
-  const stripe = people.length > 1
+  const edge = people.length > 1
     ? `linear-gradient(${people.map((p, i) => `${p.color} ${(i / people.length) * 100}% ${((i + 1) / people.length) * 100}%`).join(', ')})`
     : people[0]?.color || 'var(--line)'
+  const sub = [showSingers && people.map((p) => p.name).join(' + '), v?.name, !showSingers && v?.region_sub].filter(Boolean).join(' · ')
   return (
-    <button className={'card gig' + (hold ? ' hold-card' : '')} onClick={onOpen}
-      style={{ flexDirection: 'row', font: 'inherit', color: 'inherit', position: 'relative', overflow: 'hidden', paddingLeft: 20 }}>
-      <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 8, background: stripe }} />
-      <div className="d">
-        <div className="lbl" style={{ color: hold ? 'var(--hold)' : 'var(--blue)' }}>{dow(gig.event_date)}</div>
-        <div className="h" style={{ fontSize: 24, color: hold ? 'var(--hold)' : undefined }}>{dayNum(gig.event_date)}</div>
-        <div className="mut" style={{ fontSize: 11 }}>{mon(gig.event_date).toUpperCase()}</div>
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <b style={{ fontSize: 15 }}>{gig.title}</b><span className="row" style={{ gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{gig.review === 'pending' && <span className="pill navy" style={{ fontSize: 10 }}>{t('To check')}</span>}<StatusPill gig={gig} /></span>
-        </div>
-        <div className="mut">{[v?.name, v?.region_sub, t(gig.event_type)].filter(Boolean).join(' · ')}</div>
-        {showSingers && <div className="chips" style={{ marginTop: 8 }}>{people.map((p) => <SingerTag key={p.id} singer={p} />)}</div>}
-      </div>
+    <button className="grow" onClick={onOpen}>
+      <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: edge }} />
+      <span className="gd">
+        <span style={{ fontSize: 10.5, fontWeight: 700, color: hold ? 'var(--hold)' : 'var(--muted)' }}>{dow(gig.event_date).toUpperCase()}</span>
+        <span className="h" style={{ fontSize: 19, color: hold ? 'var(--hold)' : 'var(--title)' }}>{dayNum(gig.event_date)}</span>
+        <span style={{ fontSize: 10, color: 'var(--muted)' }}>{mon(gig.event_date).toUpperCase()}</span>
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <b className="one" style={{ fontSize: 14.5 }}>{gig.title}</b>
+        <span className="one mut" style={{ fontSize: 12.5 }}>{sub || t(gig.event_type)}</span>
+      </span>
+      {gig.review === 'pending' && <span className="pill navy" style={{ fontSize: 10 }}>{t('To check')}</span>}
+      {gig.status !== 'confirmed' && <StatusPill gig={gig} />}
+      {showSingers && <span style={{ display: 'flex', flex: 'none' }}>{people.map((p, i) => <span key={p.id} style={{ marginInlineStart: i ? -8 : 0 }}><Avatar singer={p} size={30} /></span>)}</span>}
     </button>
   )
 }

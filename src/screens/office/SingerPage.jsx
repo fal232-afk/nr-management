@@ -46,7 +46,7 @@ export default function SingerPage({ id, back, open, newFor }) {
       {tab === 'gigs' && (
         <>
           {up.length === 0 && <p className="mut">No upcoming gigs.</p>}
-          {up.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={g.singers.length > 1} />)}
+          {up.length > 0 && <div className="rows">{up.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={g.singers.length > 1} />)}</div>}
         </>
       )}
 

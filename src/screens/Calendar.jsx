@@ -87,11 +87,11 @@ export default function Calendar({ open, onAvatar, onNewOn }) {
               {calls[sel].map((c) => <div key={c.id} className="mut">{c.caller} · {(c.singer_ids || []).map((id) => singer(id)?.name).join(', ')}{c.note ? ` · ${c.note}` : ''}</div>)}
             </div>
           )}
-          {(byDate[sel] || []).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}
+          {(byDate[sel] || []).length > 0 && <div className="rows">{(byDate[sel] || []).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}</div>}
           {!(byDate[sel] || []).length && <p className="mut">{t('Nothing on this day.')}</p>}
         </>
       ) : (
-        upcoming.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)
+        upcoming.length > 0 && <div className="rows">{upcoming.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}</div>
       )}
     </div>
   )

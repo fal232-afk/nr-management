@@ -9,12 +9,13 @@ import { StatementDoc } from './office/Money.jsx'
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
 // Office: all singers. Singer ("My Numbers"): locked to his own gigs, no other singers' data.
-export default function Reports({ open, onAvatar, mine = false, title, seg }) {
+export default function Reports({ open, onAvatar, mine = false, title, seg, after }) {
   const { db, user, singer, contact, venue } = useStore()
   const { t, lang } = useT()
   const [measure, setMeasure] = useState('income')
   const [split, setSplit] = useState(mine ? 'agent' : 'singer')
   const [picked, setPicked] = useState(null)
+  const [pick, setPick] = useState(false) // 'Showing … · Change' opens the measure / split choices
   const [doc, setDoc] = useState(null)
   const year = new Date().getFullYear()
 
@@ -77,6 +78,7 @@ export default function Reports({ open, onAvatar, mine = false, title, seg }) {
           </div>
         )
       })()}
+      {after}
 
       {!mine && (() => {
         // Overtime courtesy: minutes played vs charged, from gigs logged with the new overtime editor
@@ -100,12 +102,13 @@ export default function Reports({ open, onAvatar, mine = false, title, seg }) {
         )
       })()}
 
-      <div className="card">
-        <p className="lbl">{t('Measure')}</p>
+      <div className="sec" style={{ margin: '0 2px' }}><span>{t('Showing')}: <b style={{ color: 'var(--ink)' }}>{MEASURES.find((m) => m[0] === measure)[1]}</b> · {t('by')} <b style={{ color: 'var(--ink)' }}>{(SPLITS.find((x) => x[0] === split) || [, ''])[1]}</b></span><button className="link" style={{ minHeight: 36 }} onClick={() => setPick(!pick)}>{pick ? t('Done') : t('Change') + ' ▾'}</button></div>
+      {pick && <div className="card" style={{ gap: 8 }}>
+        <p className="lbl" style={{ margin: 0 }}>{t('Measure')}</p>
         <div className="chips">{MEASURES.map(([k, l]) => <button key={k} className={'chip' + (measure === k ? ' on' : '')} onClick={() => setMeasure(k)}>{l}</button>)}</div>
-        <p className="lbl">{t('Split by')}</p>
+        <p className="lbl" style={{ margin: 0 }}>{t('Split by')}</p>
         <div className="chips">{SPLITS.map(([k, l]) => <button key={k} className={'chip' + (split === k ? ' on' : '')} onClick={() => { setSplit(k); setPicked(null) }}>{l}</button>)}</div>
-      </div>
+      </div>}
 
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>

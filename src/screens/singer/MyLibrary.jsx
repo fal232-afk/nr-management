@@ -57,15 +57,15 @@ function Songs() {
       {parts.map((p) => <button key={p} className={'chip' + (part === p ? ' on' : '')} style={{ flex: 'none', minHeight: 32, padding: '4px 10px', fontSize: 12, whiteSpace: 'nowrap' }} onClick={() => setPart(p)}>{t(PART_NAMES[p] || p)}</button>)}
     </div>
     <span className="mut" style={{ fontSize: 12 }}>{list.length} {t('songs')}</span>
-    {list.slice(0, lim).map((x) => { const p = prefs[x.id] || {}; const k = p.key || x.key; const n = (x.notes || []).length + (p.notes || []).length; return (
-      <button key={x.id} className="card" onClick={() => setOpenId(x.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', textAlign: 'start' }}>
+    <div className="rows">{list.slice(0, lim).map((x) => { const p = prefs[x.id] || {}; const k = p.key || x.key; const n = (x.notes || []).length + (p.notes || []).length; return (
+      <button key={x.id} className="grow" onClick={() => setOpenId(x.id)} style={{ paddingInlineStart: 12 }}>
         {k ? <span dir="ltr" style={{ minWidth: 42, textAlign: 'center', borderRadius: 8, background: p.key ? 'var(--navy)' : '#E4E5F3', color: p.key ? '#fff' : 'var(--navy)', fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 13, padding: '4px 6px' }}>{keyLabel(k)}</span> : <span style={{ minWidth: 42 }} />}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ fontSize: 15 }}>{x.title}</b>{x.owner && <span className="pill ok" style={{ fontSize: 10, marginInlineStart: 6 }}>{t('Mine')}</span>}
-          <div className="mut" style={{ fontSize: 12 }}>{[x.he, x.artist].filter(Boolean).join(' · ')}</div>
-          <div className="mut" style={{ fontSize: 12 }}>{[(p.track || x.track) && '♪', x.youtube && '▶', (p.lyrics || x.lyrics) && '✎', n && `🎤 ${n}`].filter(Boolean).join('   ')}{myUses[x.id] ? ` · ${t('I sang it')} ${myUses[x.id]}×` : ''}</div>
+          <b className="one" style={{ fontSize: 14.5 }}>{x.title}{x.owner && <span className="pill ok" style={{ fontSize: 10, marginInlineStart: 6 }}>{t('Mine')}</span>}</b>
+          <div className="one mut" style={{ fontSize: 12 }}>{[x.he, x.artist].filter(Boolean).join(' · ')}</div>
         </div>
-      </button>) })}
+        {myUses[x.id] ? <span className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{myUses[x.id]}×</span> : null}
+      </button>) })}</div>
     {list.length > lim && <button className="btn ghost" onClick={() => setLim(lim + 40)}>{t('Show more')} ({list.length - lim})</button>}
   </>)
 }
