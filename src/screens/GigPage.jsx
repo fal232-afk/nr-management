@@ -239,10 +239,10 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
         {edit === 'times' ? (
           <>
             {office && <><span className="lbl">Agreed with the client</span><AgreedTime value={f.agreed} onChange={(a) => setF({ ...f, agreed: a })} /><span className="lbl">Schedule</span></>}
-            {f.times.map((t, i) => (
+            {f.times.map((tm, i) => (
               <div key={i} className="row">
-                <input className="input" style={{ flex: 1 }} value={t.label} placeholder={t('Label')} onChange={(e) => setF({ ...f, times: f.times.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} />
-                <input className="input" style={{ width: 120 }} type="time" value={t.at} onChange={(e) => setF({ ...f, times: f.times.map((x, j) => j === i ? { ...x, at: e.target.value } : x) })} />
+                <input className="input" style={{ flex: 1 }} value={tm.label} placeholder={t('Label')} onChange={(e) => setF({ ...f, times: f.times.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} />
+                <input className="input" style={{ width: 120 }} type="time" value={tm.at} onChange={(e) => setF({ ...f, times: f.times.map((x, j) => j === i ? { ...x, at: e.target.value } : x) })} />
               </div>
             ))}
             <button className="link" onClick={() => setF({ ...f, times: [...f.times, { label: '', at: '' }] })}>{t('+ Add a time')}</button>
