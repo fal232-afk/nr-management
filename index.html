@@ -6,6 +6,14 @@
     <meta name="theme-color" content="#2E3192" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="NR" />
+    <script>
+      // iPhone Duo only (screen wider than any regular iPhone): let the app run under iOS's status area
+      // instead of iOS leaving an empty strip on top and on the right. Regular iPhones keep the normal bar.
+      if (/iPhone/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 460) {
+        var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-status-bar-style'; m.content = 'black-translucent'; document.head.appendChild(m)
+        document.documentElement.dataset.duo = '1'
+      }
+    </script>
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />

@@ -118,9 +118,9 @@ html[data-layout="duo-closed"] .stage-root [data-bottom] { right: var(--duo-col)
    Menu becomes a rail down the left side; Home, Calendar, To-do and My Gigs show the list
    on the left and the open gig on the right. The right safe area (Duo status column) is respected. */
 html[data-wide] { --rail: 92px; }
-html[data-wide] .app { max-width: none; margin: 0; padding-left: var(--rail); padding-right: env(safe-area-inset-right); }
+html[data-wide] .app { max-width: none; margin: 0; padding-left: var(--rail); }
 html[data-wide] .app > .page { width: 100%; max-width: 880px; margin: 0 auto; padding-bottom: 32px; }
-html[data-wide] .tabs { top: 0; bottom: 0; left: 0; right: auto; width: var(--rail); border-top: 0; border-right: 1px solid var(--line); padding: calc(18px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
+html[data-wide] .tabs { top: 0; bottom: 0; left: 0; right: auto; width: var(--rail); border-top: 0; border-right: 1px solid var(--line); padding: 18px 0 calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
 html[data-wide] .tabs-in { flex-direction: column; justify-content: flex-start; align-items: center; gap: 6px; max-width: none; height: 100%; }
 html[data-wide] .tab { flex: none; width: 76px; min-height: 58px; font-size: 11px; border-radius: 14px; justify-content: center; }
 html[data-wide] .tab.on { background: var(--navy-soft); color: var(--title); }
@@ -134,3 +134,14 @@ html[data-wide] [data-sheet] { left: var(--rail) !important; }
 .pane-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); text-align: center; padding: 24px; }
 html[data-layout="duo-open"] .tab { min-height: 50px; }
 html[data-layout="duo-open"] .tabs-in { gap: 2px; }
+
+/* iPhone Duo opened: the app fills the whole screen. Only the corner with iOS's time/battery bubble is kept clear:
+   the gig header's color runs up under it, and full-width pages start just below it. */
+html[data-duo][data-wide] .gig-head { padding-top: calc(10px + env(safe-area-inset-top)) !important; }
+html[data-duo][data-wide] .pane-detail > .page { padding-top: 0; }
+html[data-duo][data-wide] .pane-empty { padding-top: env(safe-area-inset-top); }
+html[data-duo][data-wide] .app > .page { padding-top: calc(14px + env(safe-area-inset-top)); }
+html[data-duo][data-wide] .app > .page > :first-child, html[data-duo][data-wide] .pane-detail > .page > :not(.gig-head):first-child { padding-right: env(safe-area-inset-right); }
+html[data-duo][data-wide] .pane-detail > .page > :not(.gig-head):first-child { padding-top: env(safe-area-inset-top); }
+html[data-duo][data-wide] .stage-root > div > div:first-child { padding-top: calc(10px + env(safe-area-inset-top)) !important; padding-right: calc(14px + env(safe-area-inset-right)) !important; }
+html[data-duo][data-wide] .stage-root aside { top: calc(61px + env(safe-area-inset-top)) !important; height: calc(100dvh - 61px - env(safe-area-inset-top)) !important; }

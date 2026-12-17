@@ -121,7 +121,7 @@ export default function StageView({ id, back }) {
   )
 
   const shell = (body, side) => (
-    <div className="stage-root" dir={dir} style={{ minHeight: '100dvh', background: c.bg, color: c.ink, paddingInlineEnd: side ? 'env(safe-area-inset-right)' : undefined }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="stage-root" dir={dir} style={{ minHeight: '100dvh', background: c.bg, color: c.ink }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div style={{ maxWidth: side ? 'none' : 560, margin: '0 auto' }}>
         {top}
         {g.dont_announce_names && <div style={{ background: '#B3261E', color: '#fff', fontWeight: 700, textAlign: 'center', padding: '6px 10px', fontSize: 14 }}>{t('Do NOT announce names')}</div>}
@@ -215,7 +215,7 @@ export default function StageView({ id, back }) {
     </div>
 
     {/* Previous / Next — always at the thumb */}
-    <div data-bottom style={{ position: 'fixed', insetInlineEnd: wide ? 'env(safe-area-inset-right)' : 0, insetInlineStart: wide ? 'min(340px, 36%)' : 0, bottom: 0, zIndex: 6, background: c.bar, borderTop: `1px solid ${c.line}`, padding: wide ? '8px 14px calc(8px + env(safe-area-inset-bottom))' : '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
+    <div data-bottom style={{ position: 'fixed', insetInlineEnd: 0, insetInlineStart: wide ? 'min(340px, 36%)' : 0, bottom: 0, zIndex: 6, background: c.bar, borderTop: `1px solid ${c.line}`, padding: wide ? '8px 14px calc(8px + env(safe-area-inset-bottom))' : '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
       <div style={{ maxWidth: wide ? 520 : 560, margin: wide ? 0 : '0 auto', marginInlineStart: 'auto', display: 'flex', gap: 10 }}>
         <button onClick={() => go(-1)} disabled={!prev} aria-label="Previous song"
           style={{ flex: 'none', width: wide ? 60 : 76, minHeight: wide ? 48 : 64, borderRadius: 16, border: `1px solid ${c.line}`, background: c.card, color: prev ? c.ink : c.line, fontSize: 26, fontWeight: 700, cursor: prev ? 'pointer' : 'default' }}>{dir === 'rtl' ? '›' : '‹'}</button>

@@ -109,7 +109,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         const c = g.contract
         const col = leadSinger?.color || 'var(--navy)'
         return (
-          <div style={{ background: col, color: '#fff', margin: '0 -16px', padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, position: 'sticky', top: 0, zIndex: 5 }}>
+          <div className="gig-head" style={{ background: col, color: '#fff', margin: '0 -16px', padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, position: 'sticky', top: 0, zIndex: 5 }}>
             <button className="link" onClick={back} style={{ color: '#fff', opacity: .85, alignSelf: 'flex-start' }}>{t('‹ Back')}</button>
             <div className="row" style={{ gap: 12, alignItems: 'center' }}>
               <span style={{ display: 'flex' }}>{g.singers.map((r, i) => { const p = singer(r.singer_id); return p && (
