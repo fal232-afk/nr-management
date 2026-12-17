@@ -1,3 +1,4 @@
+import { useWide } from '../../lib/layout.js'
 import { useEffect, useRef, useState } from 'react'
 import { useStore, agreedText } from '../../lib/store.jsx'
 import { useT } from '../../lib/i18n.js'
@@ -19,6 +20,7 @@ const load = (k, d) => { try { const v = localStorage.getItem('nr-perform-' + k)
 const save = (k, v) => { try { localStorage.setItem('nr-perform-' + k, JSON.stringify(v)) } catch { /* fine */ } }
 
 export default function StageView({ id, back }) {
+  const wide = useWide()
   const { db, gig, song, updateGig, user } = useStore()
   const { t, dir } = useT()
   const g = gig(id)
@@ -107,7 +109,7 @@ export default function StageView({ id, back }) {
       <span dir="ltr" style={{ flex: 1, textAlign: 'center', fontSize: 13, color: c.muted, fontVariantNumeric: 'tabular-nums' }}>{time}</span>
       <button style={pill} onClick={() => setSize((size + 1) % SIZES.length)} aria-label="Text size">Aa<span style={{ fontSize: 10, color: c.muted }}>{size + 1}</span></button>
       <button style={pill} onClick={() => setDark(!dark)} aria-label={dark ? 'Light' : 'Dark'}>{dark ? '☀︎' : '☾'}</button>
-      <button style={{ ...pill, background: view === 'list' ? c.accent : c.card, color: view === 'list' ? '#fff' : c.ink, borderColor: view === 'list' ? c.accent : c.line }} onClick={() => setView(view === 'list' ? 'song' : 'list')} aria-label="Running order">☰</button>
+      {!wide && <button style={{ ...pill, background: view === 'list' ? c.accent : c.card, color: view === 'list' ? '#fff' : c.ink, borderColor: view === 'list' ? c.accent : c.line }} onClick={() => setView(view === 'list' ? 'song' : 'list')} aria-label="Running order">☰</button>}
     </div>
   )
   const keyBtn = (o, big) => (
@@ -118,12 +120,16 @@ export default function StageView({ id, back }) {
     </button>
   )
 
-  const shell = (body) => (
-    <div className="stage-root" dir={dir} style={{ minHeight: '100dvh', background: c.bg, color: c.ink }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div style={{ maxWidth: 560, margin: '0 auto' }}>
+  const shell = (body, side) => (
+    <div className="stage-root" dir={dir} style={{ minHeight: '100dvh', background: c.bg, color: c.ink, paddingInlineEnd: side ? 'env(safe-area-inset-right)' : undefined }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div style={{ maxWidth: side ? 'none' : 560, margin: '0 auto' }}>
         {top}
         {g.dont_announce_names && <div style={{ background: '#B3261E', color: '#fff', fontWeight: 700, textAlign: 'center', padding: '6px 10px', fontSize: 14 }}>{t('Do NOT announce names')}</div>}
-        {body}
+        {side ? (
+          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+            <aside aria-label="Running order" style={{ width: 'min(340px, 36%)', flex: 'none', position: 'sticky', top: 61, height: 'calc(100dvh - 61px)', overflowY: 'auto', borderInlineEnd: `1px solid ${c.line}` }}>{side}</aside>
+            <div style={{ flex: 1, minWidth: 0 }}><div style={{ maxWidth: 760, margin: '0 auto' }}>{body}</div></div>
+          </div>) : body}
       </div>
       {keyOpen && <KeySheet value={keyOpen.key} usual={keyOpen.usual} title={name(keyOpen)} t={t} th={c}
         onPick={(k) => { editItem(keyOpen, { key: k }, `${user?.name || ''}: key for ${name(keyOpen)} → ${keyLabel(k || keyOpen.usual, true) || 'none'}`); setKeyOpen((o) => o && { ...o, key: k || o.usual }) }} onClose={() => setKeyOpen(false)} />}
@@ -132,7 +138,7 @@ export default function StageView({ id, back }) {
 
   if (!n) return shell(<p style={{ padding: 20, color: c.muted }}>{t('No songs yet.')}</p>)
 
-  if (view === 'list') return shell(
+  const listEl = (
     <div style={{ padding: '12px 14px 40px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div>
         <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: c.muted }}>{nice(g.event_date).toUpperCase()}{g.times.length ? ' · ' + g.times.map((x) => `${t(x.label)} ${fmtTime(x.at)}`).join(' · ') : ''}</div>
@@ -163,11 +169,12 @@ export default function StageView({ id, back }) {
       {g.client_notes && <div style={{ fontSize: 15 * fs, color: c.muted, lineHeight: 1.5 }}><b style={{ color: c.ink }}>{t('From the client')}: </b>{g.client_notes}</div>}
     </div>
   )
+  if (view === 'list' && !wide) return shell(listEl)
 
   const yt = ytId(cur.youtube)
   const he = /[֐-׿]/.test(cur.lyrics || '')
   return shell(<>
-    <div style={{ padding: '14px 16px 150px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ padding: wide ? '14px 22px 110px' : '14px 16px 150px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: c.muted, textTransform: 'uppercase' }}>
         <span>{cur.section}{cur.part ? ' · ' + cur.part : ''}</span><span style={{ marginInlineStart: 'auto', fontVariantNumeric: 'tabular-nums' }}>{p + 1} / {n}</span>
       </div>
@@ -208,12 +215,12 @@ export default function StageView({ id, back }) {
     </div>
 
     {/* Previous / Next — always at the thumb */}
-    <div data-bottom style={{ position: 'fixed', insetInline: 0, bottom: 0, zIndex: 6, background: c.bar, borderTop: `1px solid ${c.line}`, padding: '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
-      <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', gap: 10 }}>
+    <div data-bottom style={{ position: 'fixed', insetInlineEnd: wide ? 'env(safe-area-inset-right)' : 0, insetInlineStart: wide ? 'min(340px, 36%)' : 0, bottom: 0, zIndex: 6, background: c.bar, borderTop: `1px solid ${c.line}`, padding: wide ? '8px 14px calc(8px + env(safe-area-inset-bottom))' : '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
+      <div style={{ maxWidth: wide ? 520 : 560, margin: wide ? 0 : '0 auto', marginInlineStart: 'auto', display: 'flex', gap: 10 }}>
         <button onClick={() => go(-1)} disabled={!prev} aria-label="Previous song"
-          style={{ flex: 'none', width: 76, minHeight: 64, borderRadius: 16, border: `1px solid ${c.line}`, background: c.card, color: prev ? c.ink : c.line, fontSize: 26, fontWeight: 700, cursor: prev ? 'pointer' : 'default' }}>{dir === 'rtl' ? '›' : '‹'}</button>
+          style={{ flex: 'none', width: wide ? 60 : 76, minHeight: wide ? 48 : 64, borderRadius: 16, border: `1px solid ${c.line}`, background: c.card, color: prev ? c.ink : c.line, fontSize: 26, fontWeight: 700, cursor: prev ? 'pointer' : 'default' }}>{dir === 'rtl' ? '›' : '‹'}</button>
         <button onClick={() => go(1)} disabled={!next} aria-label="Next song"
-          style={{ flex: 1, minWidth: 0, minHeight: 64, borderRadius: 16, border: 0, background: next ? c.accent : c.soft, color: next ? (dark ? '#06122E' : '#fff') : c.muted, cursor: next ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', textAlign: 'start' }}>
+          style={{ flex: 1, minWidth: 0, minHeight: wide ? 48 : 64, borderRadius: 16, border: 0, background: next ? c.accent : c.soft, color: next ? (dark ? '#06122E' : '#fff') : c.muted, cursor: next ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', textAlign: 'start' }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', opacity: .8 }}>{next ? t('NEXT') : t('END OF LIST')}</span>
             {next && <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 17, fontWeight: 700 }}>{next.key && <span dir="ltr" style={{ ...H, fontSize: 14, border: '1.5px solid currentColor', borderRadius: 6, padding: '0 5px' }}>{keyLabel(next.key)}</span>}<span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(next)}</span></span>}
@@ -222,5 +229,5 @@ export default function StageView({ id, back }) {
         </button>
       </div>
     </div>
-  </>)
+  </>, wide ? listEl : null)
 }

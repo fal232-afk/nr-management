@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 // Screen layouts. iPhone Duo closed (466×678 pt): iOS puts the status bar + camera in an
 // 84-pt column down the right edge, so our menu moves into that column, below the status block.
 // Detected from the safe area iOS reports (right inset ≈ 84 in portrait) — or forced with ?layout=duo-closed for testing.
@@ -20,11 +21,16 @@ function pick() {
   if (right >= 50 && window.innerWidth < 640) return 'duo-closed'
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
   if (iPhone && installed && innerWidth >= 440 && innerWidth <= 490 && innerHeight >= 600 && innerHeight <= 720) return 'duo-closed'
+  // Big screens: iPhone Duo opened (951×669, landscape) or an iPad / computer
+  if (innerWidth >= 760) return iPhone && innerHeight < 760 ? 'duo-open' : 'wide'
   return 'phone'
 }
 export function applyLayout() {
   const l = pick()
-  document.documentElement.dataset.layout = l
+  const el = document.documentElement, was = el.dataset.layout
+  el.dataset.layout = l
+  if (['wide', 'duo-open'].includes(l)) el.dataset.wide = '1'; else delete el.dataset.wide
+  if (was !== l) dispatchEvent(new Event('nr-layout'))
   // How tall iOS's status + camera block is at the top of the right column (estimate; fine-tuned from real screenshots)
   let top = 196; try { top = Number(localStorage.getItem('nr-duo-top')) || top } catch { /* fine */ }
   document.documentElement.style.setProperty('--duo-top', top + 'px')
@@ -32,4 +38,12 @@ export function applyLayout() {
 export function watchLayout() {
   applyLayout()
   addEventListener('resize', applyLayout); addEventListener('orientationchange', () => setTimeout(applyLayout, 200))
+}
+
+// Two-pane screens (list + gig side by side, Perform with the running order beside the song)
+export const isWide = () => document.documentElement.dataset.wide === '1'
+export function useWide() {
+  const [w, setW] = useState(isWide)
+  useEffect(() => { const f = () => setW(isWide()); addEventListener('nr-layout', f); return () => removeEventListener('nr-layout', f) }, [])
+  return w
 }

@@ -6,6 +6,7 @@ import Login from './screens/Login.jsx'
 import Home from './screens/office/Home.jsx'
 import Todo from './screens/office/Todo.jsx'
 import NewGig from './screens/office/NewGig.jsx'
+import { useWide } from './lib/layout.js'
 import Contacts from './screens/office/Contacts.jsx'
 import Calendar from './screens/Calendar.jsx'
 import Reports from './screens/Reports.jsx'
@@ -156,6 +157,7 @@ function Shell() {
   if (!user) return <Login />
 
   const office = user.role === 'office'
+  const wide = useWide()
   const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i])
   const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
   const open = (id) => { setOverlay(null); setStage(false); setDoc(null); setGigId(id) }
@@ -186,6 +188,17 @@ function Shell() {
 
   if (stage && gigId) return <StageView id={gigId} back={() => setStage(false)} />
 
+  const tabBody =
+    current === 'home' ? <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} /> :
+    current === 'library' ? office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary open={open} onAvatar={onAvatar} /> :
+    current === 'todo' ? <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} /> :
+    current === 'calendar' ? <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} /> :
+    current === 'reports' ? <Money open={open} onAvatar={onAvatar} /> :
+    current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} /> :
+    current === 'numbers' ? <Reports open={open} onAvatar={onAvatar} mine /> :
+    <Account asTab onAvatar={onAvatar} />
+  const splitTab = wide && ['home', 'todo', 'gigs', 'calendar'].includes(current) && !overlay && !doc && !singerId
+  const gigEl = gigId ? <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} onOpen={(id) => setGigId(id)} /> : null
   let body
   if (overlay === 'account') body = <Account close={() => setOverlay(null)} onSettings={() => setOverlay('settings')} onBeta={() => setOverlay('beta')} />
   else if (overlay === 'pay') body = <PaymentScan back={() => { setOverlay(null); setPayFor(null) }} presetGig={payFor} open={(id) => { setOverlay(null); setPayFor(null); open(id) }} />
@@ -195,16 +208,14 @@ function Shell() {
   else if (overlay === 'new') body = <NewGig done={() => { setOverlay(null); setPreset(null); setPresetDate(null) }} open={(id) => { setPreset(null); setPresetDate(null); setSingerId(null); open(id) }} presetSinger={preset} presetDate={presetDate} me={office ? null : user.singer_id} />
   else if (gigId && doc === 'invoice') body = <Invoice gigId={gigId} back={() => setDoc(null)} />
   else if (gigId && doc === 'contract') body = <Contract gigId={gigId} back={() => setDoc(null)} />
-  else if (gigId) body = <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} onOpen={(id) => setGigId(id)} />
+  else if (splitTab) body = (
+    <div className="split">
+      <div className="pane-list">{tabBody}</div>
+      <div className="pane-detail">{gigId ? gigEl : <div className="pane-empty" style={{ height: '100%' }}><span style={{ fontSize: 40 }}>🎤</span><b style={{ color: 'var(--ink)' }}>{t('Tap a gig to see it here')}</b></div>}</div>
+    </div>)
+  else if (gigId) body = gigEl
   else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); setOverlay('new') }} />
-  else if (current === 'home') body = <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} />
-  else if (current === 'library') body = office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary open={open} onAvatar={onAvatar} />
-  else if (current === 'todo') body = <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} />
-  else if (current === 'calendar') body = <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} />
-  else if (current === 'reports') body = <Money open={open} onAvatar={onAvatar} />
-  else if (current === 'gigs') body = <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} />
-  else if (current === 'numbers') body = <Reports open={open} onAvatar={onAvatar} mine />
-  else body = <Account asTab onAvatar={onAvatar} />
+  else body = tabBody
 
   return (
     <div className="app" dir={dir} lang={dir === 'rtl' ? 'he' : 'en'}>
@@ -215,7 +226,7 @@ function Shell() {
         </div>
       )}
       {body}
-      {overlay !== 'new' && <TabBar tabs={tabs} current={gigId || singerId ? null : current} go={go} />}
+      {overlay !== 'new' && <TabBar tabs={tabs} current={(gigId && !splitTab) || singerId ? null : current} go={go} />}
     </div>
   )
 }

@@ -113,3 +113,24 @@ html[data-layout="duo-closed"] .fab { right: calc((var(--duo-col) - 54px) / 2); 
 html[data-layout="duo-closed"] .stage-root { padding-right: var(--duo-col); }
 html[data-layout="duo-closed"] [data-sheet] { right: var(--duo-col) !important; }
 html[data-layout="duo-closed"] .stage-root [data-bottom] { right: var(--duo-col) !important; padding-bottom: var(--duo-bot) !important; }
+
+/* ===== Big screens: iPad, computer, iPhone Duo opened =====
+   Menu becomes a rail down the left side; Home, Calendar, To-do and My Gigs show the list
+   on the left and the open gig on the right. The right safe area (Duo status column) is respected. */
+html[data-wide] { --rail: 92px; }
+html[data-wide] .app { max-width: none; margin: 0; padding-left: var(--rail); padding-right: env(safe-area-inset-right); }
+html[data-wide] .app > .page { width: 100%; max-width: 880px; margin: 0 auto; padding-bottom: 32px; }
+html[data-wide] .tabs { top: 0; bottom: 0; left: 0; right: auto; width: var(--rail); border-top: 0; border-right: 1px solid var(--line); padding: calc(18px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom)); z-index: 20; }
+html[data-wide] .tabs-in { flex-direction: column; justify-content: flex-start; align-items: center; gap: 6px; max-width: none; height: 100%; }
+html[data-wide] .tab { flex: none; width: 76px; min-height: 58px; font-size: 11px; border-radius: 14px; justify-content: center; }
+html[data-wide] .tab.on { background: var(--navy-soft); color: var(--title); }
+html[data-wide] .fab { left: calc((var(--rail) - 58px) / 2); right: auto; bottom: calc(18px + env(safe-area-inset-bottom)); }
+html[data-wide] [data-sheet] { left: var(--rail) !important; }
+.split { display: flex; height: 100dvh; }
+.split > .pane-list { width: min(430px, 42%); flex: none; overflow-y: auto; border-right: 1px solid var(--line); }
+.split > .pane-list > .page { padding-bottom: 32px; }
+.split > .pane-detail { flex: 1; min-width: 0; overflow-y: auto; }
+.split > .pane-detail > .page { max-width: 820px; margin: 0 auto; padding-bottom: 32px; }
+.pane-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); text-align: center; padding: 24px; }
+html[data-layout="duo-open"] .tab { min-height: 50px; }
+html[data-layout="duo-open"] .tabs-in { gap: 2px; }
