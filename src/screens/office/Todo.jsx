@@ -28,7 +28,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const shown = items.filter(test)
   const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
   const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap', minHeight: 38, borderRadius: 10 }
-  const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
+  const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
   const When = ({ d }) => <span className={'pill ' + (d < t ? 'due' : d === t ? 'hold' : '')}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
     <button className="row" onClick={onOpen} style={{ justifyContent: 'space-between', alignItems: 'flex-start', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: onOpen ? 'pointer' : 'default', width: '100%' }}>
@@ -114,6 +114,11 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
           onSent={(how) => { if (how === 'whatsapp' && !sent) updateGig(g.id, { song_list: 'requested', song_list_sent_at: t }, `${user.name}: song-list link sent by WhatsApp to ${w.name}`); else logContact(g, w, how) }}
           text={sent ? `Hi ${first(w.name)}, just a reminder to fill in the song list for ${g.title} (${nice(g.event_date)}): ${songLink(g)}`
             : `Hi ${first(w.name)}! Mazel tov. Here’s the link to fill in the song list for ${g.title} on ${nice(g.event_date)}. No login needed, it saves as you go: ${songLink(g)}`} />}
+      </div>) }
+    if (i.kind === 'learn') { const { g, s, open: o } = i, f = first(s.name); return (
+      <div className="card">
+        <Top i={i} title={`${s.name}: ${o.length} song${o.length > 1 ? 's' : ''} not ready`} sub={`${g.title} · ${nice(g.event_date)} · ${o.map((x) => x.title).join(', ')}`} onOpen={() => open(g.id)} />
+        <Reach pick name={s.name} text={`Hi ${f}, ${g.title} is on ${nice(g.event_date)}. Please check these songs in the app: ${o.map((x) => x.title).join(', ')}. Thanks!`} />
       </div>) }
     if (i.kind === 'unpaid') { const g = i.g, w = whoFor(g); return (
       <div className="card">

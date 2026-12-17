@@ -2,6 +2,7 @@ import { today, addDays, daysBetween } from './dates.js'
 import { managerOf, songListDays } from './store.jsx'
 import { singerBalance } from './books.js'
 import { payrollState } from './personal.js'
+import { gigSongs, songStatus, knownSet } from './practice.js'
 
 // One list of everything the office has to do. Home and To-do both count from here,
 // so the numbers always match.
@@ -26,6 +27,13 @@ export function todoItems(db, user) {
       const due = sent ? addDays(g.song_list_sent_at, 7) : addDays(g.event_date, -songListDays(g, db.settings))
       if (daysBetween(t, due) <= 14) items.push({ key: 's' + g.id, kind: 'songs', due, mine: gigMine(g), g })
     }
+    // Songs the singer doesn't know yet, a week or less before the gig
+    if (!['cancelled', 'inquiry', 'hold'].includes(g.status) && g.event_date >= t && daysBetween(t, g.event_date) <= 7) {
+      const list = gigSongs(g)
+      for (const r of g.singers) { const s = singerOf(r.singer_id); if (!s || !list.length) continue
+        const known = knownSet(db, s), open = list.filter((x) => songStatus(s, g, x.song_id, known) !== 'know')
+        if (open.length) items.push({ key: 'l' + g.id + s.id, kind: 'learn', due: addDays(g.event_date, -3) < t ? t : addDays(g.event_date, -3), mine: gigMine(g), g, s, open }) }
+    }
     if (g.checkin === 'unpaid') items.push({ key: 'u' + g.id, kind: 'unpaid', due: g.event_date < t ? g.event_date : t, mine: gigMine(g), g })
     for (const p of g.payments || []) if (['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on)
       items.push({ key: 'p' + p.id, kind: 'held', due: addDays(p.paid_on || t, 7), mine: gigMine(g), g, p })
@@ -45,7 +53,7 @@ export const TODO_CHIPS = [
   ['check', 'To check', (i) => i.kind === 'review'],
   ['holds', 'Holds', (i) => i.kind === 'hold' || i.kind === 'inq'],
   ['money', 'Money', (i) => i.kind === 'unpaid' || i.kind === 'held' || i.kind === 'stmt' || i.kind === 'pay'],
-  ['songs', 'Songs', (i) => i.kind === 'songs'],
+  ['songs', 'Songs', (i) => i.kind === 'songs' || i.kind === 'learn'],
   ['calls', 'Calls', (i) => i.kind === 'call' || i.kind === 'rem'],
 ]
 
@@ -57,6 +65,6 @@ export function todoCounts(db, user) {
     dueToday: all.filter((i) => i.due <= t).length,
     holds: all.filter((i) => i.kind === 'hold' || i.kind === 'inq').length,
     holdsLate: all.filter((i) => (i.kind === 'hold' || i.kind === 'inq') && i.due <= t).length,
-    songs: all.filter((i) => i.kind === 'songs').length,
+    songs: all.filter((i) => i.kind === 'songs' || i.kind === 'learn').length,
   }
 }

@@ -206,11 +206,11 @@ function Shell() {
 
   const tabBody =
     current === 'home' ? <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} /> :
-    current === 'library' ? office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary open={open} onAvatar={onAvatar} /> :
+    current === 'library' ? office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary key={libStart || 'songs'} open={open} onAvatar={onAvatar} start={libStart} /> :
     current === 'todo' ? <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} /> :
     current === 'calendar' ? <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} /> :
     current === 'reports' ? <Money open={open} onAvatar={onAvatar} /> :
-    current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} /> :
+    current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} onPractice={() => go('library', 'practice')} /> :
     current === 'numbers' ? <MyNumbers open={open} onAvatar={onAvatar} /> :
     <Account asTab onAvatar={onAvatar} nav={nav} />
   const splitTab = wide && ['home', 'todo', 'gigs', 'calendar'].includes(current) && !overlay && !doc && !singerId

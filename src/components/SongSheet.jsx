@@ -176,7 +176,7 @@ export function VoiceNotes({ notes, onAdd, onDelete, canEdit = true, who = '', t
 
 // One song: track, YouTube, lyrics, voice notes. `base` = the bank song (read-only here);
 // `own` = what was added on this gig/list (editable through onChange).
-export default function SongSheet({ base, own = {}, onChange, onClose, canEdit = true, who = '', t = (x) => x, client = false, backLabel, onSaveToBank, saveLabel }) {
+export default function SongSheet({ base, own = {}, onChange, onClose, canEdit = true, who = '', t = (x) => x, client = false, backLabel, onSaveToBank, saveLabel, extra }) {
   const s = { ...(base || {}), ...Object.fromEntries(Object.entries(own).filter(([, v]) => v != null && v !== '')) }
   const notes = [...(base?.notes || []), ...(own.notes || [])]
   const [editLyrics, setEditLyrics] = useState(false)
@@ -247,6 +247,8 @@ export default function SongSheet({ base, own = {}, onChange, onClose, canEdit =
             : <button className="btn ghost small" style={{ alignSelf: 'flex-start', padding: '0 14px' }} onClick={() => { onSaveToBank(s); setSaved(true) }}>＋ {saveLabel || t('Save to NR song bank')}</button>)}
         </div>
       )}
+
+      {extra}
 
       {!client && <>
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px' }}>

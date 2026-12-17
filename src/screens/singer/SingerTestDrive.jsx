@@ -20,6 +20,8 @@ const STEPS = [
   { id: 'maaser', title: 'Log maaser and make the year-end pack', how: 'My Numbers → Maaser → + Log maaser. Then 📦 Year-end pack.', go: (n) => n.tab('numbers'), check: (db, sid) => (db.maaser || []).some((x) => x.singer_id === sid && /^mz\d{10,}/.test(x.id)) },
   { id: 'cal', title: 'Check your calendar', how: 'Calendar → tap a day.', go: (n) => n.tab('calendar') },
   { id: 'biz', title: 'Check your business info & press kit', how: 'Profile → My business info, My press kit.', go: (n) => n.tab('profile') },
+  { id: 'newsongs', title: 'Answer new songs from NR', how: 'My Gigs → the yellow “New songs” card: ✓ if you know it, 🎯 if you need to practice.', go: (n) => n.tab('gigs') },
+  { id: 'practice', title: 'Practice a song', how: 'Library → Practice → tap a song, play the track, then tap How did it go. Try + Song too.', go: (n) => n.tab('library') },
   { id: 'swipe', title: 'Swipe right to go back', how: 'On any gig page, swipe right instead of tapping ‹ Back.', go: (n) => n.tab('gigs') },
 ]
 

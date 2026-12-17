@@ -68,7 +68,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
-            {[[n.dueToday, 'Due today', 'var(--due)', 'all'], [n.holds, 'Holds & inquiries', 'var(--hold)', 'holds'], [n.songs, 'Song lists', 'var(--navy)', 'songs']].map(([num, l, col, chip]) => (
+            {[[n.dueToday, 'Due today', 'var(--due)', 'all'], [n.holds, 'Holds & inquiries', 'var(--hold)', 'holds'], [n.songs, 'Songs', 'var(--navy)', 'songs']].map(([num, l, col, chip]) => (
               <button key={l} className="card" onClick={() => go('todo', chip)} style={{ textAlign: 'left', cursor: 'pointer', gap: 2 }}>
                 <div className="h" style={{ fontSize: 28, color: col }}>{num}</div>
                 <div className="mut" style={{ fontSize: 12.5 }}>{l}</div>

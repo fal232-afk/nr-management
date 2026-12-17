@@ -5,22 +5,24 @@ import { nice, today } from '../../lib/dates.js'
 import { Header } from '../../components/ui.jsx'
 import SongSheet, { keyLabel } from '../../components/SongSheet.jsx'
 import Ideas from '../../components/Ideas.jsx'
+import PracticeTab from './PracticeTab.jsx'
 import Reach from '../../components/Reach.jsx'
 import { CHUPPAH, MOMENTS } from '../../lib/songTemplate.js'
 
 const PART_NAMES = Object.fromEntries([...CHUPPAH.map(([k, l]) => [k, l]), ...MOMENTS.Wedding.map(([k, l]) => [k, l])])
 
 // Singer's Library: NR songs (with his own key + voice notes), song-list ideas, and his own clients.
-export default function MyLibrary({ open, onAvatar }) {
+export default function MyLibrary({ open, onAvatar, start }) {
   const { t } = useT()
-  const [tab, setTab] = useState('songs')
+  const [tab, setTab] = useState(start || 'songs')
   return (
     <div className="page">
       <Header title={t('Library')} onAvatar={onAvatar} />
       <div className="seg">
-        {[['songs', t('Songs')], ['lists', t('Lists')], ['clients', t('My clients')]].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {[['songs', t('Songs')], ['practice', t('Practice')], ['lists', t('Lists')], ['clients', t('Clients')]].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === 'songs' && <Songs />}
+      {tab === 'practice' && <PracticeTab />}
       {tab === 'lists' && <Ideas />}
       {tab === 'clients' && <Clients open={open} />}
     </div>

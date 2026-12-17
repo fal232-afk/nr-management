@@ -4,8 +4,9 @@ import { today, daysBetween, nice } from '../../lib/dates.js'
 import { Header, GigCard, Icon } from '../../components/ui.jsx'
 import OvertimeEditor, { otLine } from '../../components/OvertimeEditor.jsx'
 import { useT, longHe } from '../../lib/i18n.js'
+import { PracticeBanner, NewSongs } from './PracticeTab.jsx'
 
-export default function MyGigs({ open, onAvatar, onPay, onNew }) {
+export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
   const [menu, setMenu] = useState(false)
   const { db, user, singer, updateGig } = useStore()
   const { t, lang } = useT()
@@ -26,6 +27,8 @@ export default function MyGigs({ open, onAvatar, onPay, onNew }) {
   return (
     <div className="page">
       <Header title={t('My Gigs')} onAvatar={onAvatar} />
+      <PracticeBanner onGo={onPractice} />
+      <NewSongs />
 
       {ask.map((g) => (
         <div key={g.id} className="card banner">

@@ -7,6 +7,7 @@ import RemindMe from '../components/RemindMe.jsx'
 import Feedback from '../components/Feedback.jsx'
 import { CelebratingView, CelebratingEditor } from '../components/Celebrating.jsx'
 import { buildSlots } from '../lib/songTemplate.js'
+import { NewSongs, SongAnswers } from './singer/PracticeTab.jsx'
 import { StatusPill, Avatar } from '../components/ui.jsx'
 import SongList from './SongList.jsx'
 import { visibleSongs, typedHistory } from '../lib/library.js'
@@ -497,7 +498,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       </>}
 
       {tab === 'music' && <>
-      {/* Song list */}
+      {!office && <NewSongs only={g.id} />}
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <p className="lbl">{t('Song list')}</p>
@@ -530,6 +531,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
           </div>
         )}
       </div>
+      {office && <SongAnswers g={g} />}
 
       </>}
 
