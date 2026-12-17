@@ -119,7 +119,7 @@ export default function StageView({ id, back }) {
   )
 
   const shell = (body) => (
-    <div dir={dir} style={{ minHeight: '100dvh', background: c.bg, color: c.ink }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="stage-root" dir={dir} style={{ minHeight: '100dvh', background: c.bg, color: c.ink }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
         {top}
         {g.dont_announce_names && <div style={{ background: '#B3261E', color: '#fff', fontWeight: 700, textAlign: 'center', padding: '6px 10px', fontSize: 14 }}>{t('Do NOT announce names')}</div>}
@@ -208,12 +208,12 @@ export default function StageView({ id, back }) {
     </div>
 
     {/* Previous / Next — always at the thumb */}
-    <div style={{ position: 'fixed', insetInline: 0, bottom: 0, zIndex: 6, background: c.bar, borderTop: `1px solid ${c.line}`, padding: '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
+    <div data-bottom style={{ position: 'fixed', insetInline: 0, bottom: 0, zIndex: 6, background: c.bar, borderTop: `1px solid ${c.line}`, padding: '10px 12px calc(10px + env(safe-area-inset-bottom))' }}>
       <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', gap: 10 }}>
         <button onClick={() => go(-1)} disabled={!prev} aria-label="Previous song"
-          style={{ width: 76, minHeight: 64, borderRadius: 16, border: `1px solid ${c.line}`, background: c.card, color: prev ? c.ink : c.line, fontSize: 26, fontWeight: 700, cursor: prev ? 'pointer' : 'default' }}>{dir === 'rtl' ? '›' : '‹'}</button>
+          style={{ flex: 'none', width: 76, minHeight: 64, borderRadius: 16, border: `1px solid ${c.line}`, background: c.card, color: prev ? c.ink : c.line, fontSize: 26, fontWeight: 700, cursor: prev ? 'pointer' : 'default' }}>{dir === 'rtl' ? '›' : '‹'}</button>
         <button onClick={() => go(1)} disabled={!next} aria-label="Next song"
-          style={{ flex: 1, minHeight: 64, borderRadius: 16, border: 0, background: next ? c.accent : c.soft, color: next ? (dark ? '#06122E' : '#fff') : c.muted, cursor: next ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', textAlign: 'start' }}>
+          style={{ flex: 1, minWidth: 0, minHeight: 64, borderRadius: 16, border: 0, background: next ? c.accent : c.soft, color: next ? (dark ? '#06122E' : '#fff') : c.muted, cursor: next ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', textAlign: 'start' }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: 'block', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', opacity: .8 }}>{next ? t('NEXT') : t('END OF LIST')}</span>
             {next && <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 17, fontWeight: 700 }}>{next.key && <span dir="ltr" style={{ ...H, fontSize: 14, border: '1.5px solid currentColor', borderRadius: 6, padding: '0 5px' }}>{keyLabel(next.key)}</span>}<span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name(next)}</span></span>}

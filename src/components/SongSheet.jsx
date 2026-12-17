@@ -38,7 +38,7 @@ export function KeyPicker({ value, onPick, t = (x) => x, th = LIGHT }) {
 // Bottom sheet to change a key from anywhere (song list row, song card, perform mode).
 export function KeySheet({ value, usual, title, onPick, onClose, t = (x) => x, th = LIGHT }) {
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(5,8,30,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+    <div data-sheet onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(5,8,30,.55)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div role="dialog" aria-label={t('Key')} onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 520, background: th.card, color: th.ink, borderRadius: '22px 22px 0 0', padding: '10px 16px calc(18px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <span style={{ width: 40, height: 5, borderRadius: 3, background: th.line, alignSelf: 'center' }} />
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>

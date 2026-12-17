@@ -98,3 +98,18 @@ html[data-theme="dark"] img[src$="logo-full.png"]:not(.paper img):not(.nr-paper 
   color-scheme: light; --card: #fff; --soft: #F4F5FA; --ink: #1B1E4B; --muted: #5B6178; --line: #E3E5EE; --field: #D8DBE7; --navy: #2E3192; --title: #2E3192; --navy-soft: #E4E5F3;
   --hold-bg: #FDF0DA; --hold: #8A5300; --ok-bg: #E3F3EA; --ok: #1D6B43; --due-bg: #FCE8E6; --due: #A12C22; color: #1B1E4B;
 }
+
+/* ---------- iPhone Duo, closed (466×678): menu in the right 84-pt column under iOS's status + camera ---------- */
+html[data-layout="duo-closed"] { --duo-col: 84px; --duo-bot: max(34px, env(safe-area-inset-bottom)); }
+html[data-layout="duo-closed"] .app { max-width: none; margin: 0; padding-right: var(--duo-col); }
+html[data-layout="duo-closed"] .page { padding: 10px 12px calc(var(--duo-bot) + 14px); gap: 12px; }
+html[data-layout="duo-closed"] .tabs { left: auto; right: 0; top: var(--duo-top); bottom: var(--duo-bot); width: var(--duo-col); padding: 6px 0; border-top: 0; border-left: 1px solid var(--line); }
+html[data-layout="duo-closed"] .app::before { content: ''; position: fixed; right: 0; top: 0; bottom: 0; width: var(--duo-col); background: var(--tabs); border-left: 1px solid var(--line); z-index: 0; }
+html[data-layout="duo-closed"] .tabs { background: transparent; border-left: 0; z-index: 20; }
+html[data-layout="duo-closed"] .tabs-in { flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; max-width: none; height: 100%; }
+html[data-layout="duo-closed"] .tab { flex: none; width: 70px; min-height: 52px; font-size: 10px; border-radius: 12px; justify-content: center; }
+html[data-layout="duo-closed"] .tab.on { background: var(--navy-soft); color: var(--title); }
+html[data-layout="duo-closed"] .fab { right: calc((var(--duo-col) - 54px) / 2); bottom: calc(var(--duo-bot) + 10px); width: 54px; height: 54px; }
+html[data-layout="duo-closed"] .stage-root { padding-right: var(--duo-col); }
+html[data-layout="duo-closed"] [data-sheet] { right: var(--duo-col) !important; }
+html[data-layout="duo-closed"] .stage-root [data-bottom] { right: var(--duo-col) !important; padding-bottom: var(--duo-bot) !important; }
