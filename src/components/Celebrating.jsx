@@ -20,7 +20,7 @@ export function CelebratingView({ g, t = (x) => x }) {
     <>
       {g.dont_announce_names
         ? <b style={{ color: 'var(--due)', fontSize: 18 }}>{t('Do NOT announce names')}</b>
-        : say && <div><span className="mut">{t('Say')}</span><div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 26, color: 'var(--navy)', lineHeight: 1.15 }}>{say}</div></div>}
+        : say && <div><span className="mut">{t('Say')}</span><div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 26, color: 'var(--title)', lineHeight: 1.15 }}>{say}</div></div>}
       {people.filter(([, p]) => p?.first || p?.heb).map(([label, p]) => (
         <div key={label} className="kv"><span>{t(label)}</span><span style={{ textAlign: 'right' }}><b>{[p.first, p.last].filter(Boolean).join(' ')}</b>{p.heb && <span style={{ color: 'var(--muted)' }}> · <span dir="rtl" style={{ fontSize: 16, color: 'var(--ink)' }}>{p.heb}</span></span>}</span></div>
       ))}

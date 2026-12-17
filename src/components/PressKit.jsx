@@ -52,7 +52,7 @@ export function PressKitEditor({ s }) {
         <span style={{ fontSize: 13, color: '#D9DBF2' }}>One link for the customer: headshots, bio and promo material. No login.</span>
         <div className="row">
           <a href={wa} target="_blank" rel="noreferrer" className="btn small" style={{ flex: 1, background: '#25D366', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>WhatsApp</a>
-          <button className="btn small" style={{ flex: 1, background: '#fff', color: 'var(--navy)' }} onClick={async () => { try { await navigator.clipboard.writeText(msg); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* blocked */ } }}>{copied ? 'Copied ✓' : 'Copy link'}</button>
+          <button className="btn small" style={{ flex: 1, background: 'var(--card)', color: 'var(--title)' }} onClick={async () => { try { await navigator.clipboard.writeText(msg); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* blocked */ } }}>{copied ? 'Copied ✓' : 'Copy link'}</button>
           <button className="btn small" style={{ flex: 1, background: 'transparent', border: '1px solid #fff' }} onClick={() => { location.hash = 'press/' + s.id }}>Preview</button>
         </div>
       </div>
@@ -153,7 +153,7 @@ export function PressKitPage({ singerId, backToApp }) {
   const links = LINKS.filter(([k]) => p.links?.[k])
   return (
     <div className="app"><div className="page" style={{ paddingBottom: 40 }}>
-      {backToApp && <button className="btn ghost small" onClick={backToApp} style={{ background: '#FFF8EC', borderColor: '#F0D29C' }}>‹ Back to the app · this is what the customer sees</button>}
+      {backToApp && <button className="btn ghost small" onClick={backToApp} style={{ background: 'var(--note-bg)', borderColor: '#F0D29C' }}>‹ Back to the app · this is what the customer sees</button>}
       <img src="./logo-full.png" alt="NR Management, Leaders in Talent" style={{ height: 32, alignSelf: 'flex-start' }} />
       <div style={{ background: s.color, color: '#fff', borderRadius: 20, padding: 18, display: 'flex', gap: 14, alignItems: 'center' }}>
         <Avatar singer={s} size={86} ring={false} />

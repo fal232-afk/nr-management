@@ -93,14 +93,14 @@ export function ContractPaper({ text, lang, s, c, g, nr, phone }) {
       <div style={{ height: 56, borderBottom: '1px solid #222', display: 'flex', alignItems: 'flex-end' }}>
         {sig?.image ? <img src={sig.image} alt="" style={{ maxHeight: 54, maxWidth: '100%' }} /> : sig?.name ? <span style={{ fontFamily: 'cursive', fontSize: 20 }}>{sig.name}</span> : null}
       </div>
-      <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>{label}{name ? ` · ${name}` : ''}{sig?.at ? ` · ${sig.at}` : ''}</div>
+      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{label}{name ? ` · ${name}` : ''}{sig?.at ? ` · ${sig.at}` : ''}</div>
     </div>
   )
   return (
     <div className="doc print-area" dir={he ? 'rtl' : 'ltr'} style={{ fontSize: 13.5, lineHeight: 1.6 }}>
       <div className="kv" style={{ alignItems: 'center', borderBottom: '2px solid #2E3192', paddingBottom: 10 }}>
         <img src="./logo-full.png" alt="NR Management" style={{ height: 34 }} />
-        <div style={{ textAlign: he ? 'left' : 'right', fontSize: 11, color: '#555' }}>{s?.business_name || s?.full_name}<br />{g.title} · {long(g.event_date)}</div>
+        <div style={{ textAlign: he ? 'left' : 'right', fontSize: 11, color: 'var(--muted)' }}>{s?.business_name || s?.full_name}<br />{g.title} · {long(g.event_date)}</div>
       </div>
       <h2 style={{ textAlign: 'center', letterSpacing: '.08em', fontSize: 18, margin: '18px 0 10px' }}>{title}</h2>
       <div style={{ whiteSpace: 'pre-wrap' }}>{body.join('\n').trim()}</div>
@@ -109,7 +109,7 @@ export function ContractPaper({ text, lang, s, c, g, nr, phone }) {
         {line(he ? 'NR Management' : 'NR Management', c.office_signed, c.office_signed?.name)}
         {line(he ? 'הלקוח' : 'Client', c.client_signed, c.client_signed?.name)}
       </div>
-      {c.client_signed?.time && <div style={{ fontSize: 10, color: '#777', marginTop: 12 }}>Signed electronically {new Date(c.client_signed.time).toLocaleString('en-US')} · {c.client_signed.device}{c.version > 1 ? ` · version ${c.version}` : ''}</div>}
+      {c.client_signed?.time && <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 12 }}>Signed electronically {new Date(c.client_signed.time).toLocaleString('en-US')} · {c.client_signed.device}{c.version > 1 ? ` · version ${c.version}` : ''}</div>}
     </div>
   )
 }
@@ -122,11 +122,11 @@ export function NrPaper({ text, nr, c, phone }) {
   const cell = (content, label, lineBelow = true) => (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div style={{ height: 44, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', borderBottom: lineBelow ? '1px solid #222' : 0 }}>{content}</div>
-      <div style={{ fontSize: 11, color: '#444', marginTop: 4 }}>{label}</div>
+      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{label}</div>
     </div>
   )
   return (
-    <div className="print-area nr-paper" style={{ background: '#fff', color: '#222', fontFamily: 'Montserrat, Inter, sans-serif', borderRadius: 4, overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.12)' }}>
+    <div className="print-area nr-paper" style={{ background: 'var(--card)', color: '#222', fontFamily: 'Montserrat, Inter, sans-serif', borderRadius: 4, overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.12)' }}>
       {nr.header ? <img src={nr.header} alt="" style={{ width: '100%', display: 'block' }} />
         : <div style={{ background: '#2E3192', color: '#fff', padding: '18px 9%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 600, letterSpacing: '.04em' }}>{nr.artist.toUpperCase()}</span>
@@ -144,7 +144,7 @@ export function NrPaper({ text, nr, c, phone }) {
           {cell(nr.sig ? <img src={nr.sig} alt="Artist signature" style={{ maxHeight: 46, maxWidth: '100%' }} /> : <span style={{ fontFamily: 'cursive', fontSize: 20 }}>{nr.artist}</span>, nr.sigLabel || 'Artist Signature', false)}
           {cell(<span style={{ fontSize: 13 }}>{c.client_signed ? phone || '' : ''}</span>, nr.phoneLabel || 'Phone Number')}
         </div>
-        {c.client_signed?.time && <div style={{ fontSize: 9, color: '#777', marginBottom: 8 }}>Signed electronically by {c.client_signed.name} · {new Date(c.client_signed.time).toLocaleString('en-US')} · {c.client_signed.device}</div>}
+        {c.client_signed?.time && <div style={{ fontSize: 9, color: 'var(--muted)', marginBottom: 8 }}>Signed electronically by {c.client_signed.name} · {new Date(c.client_signed.time).toLocaleString('en-US')} · {c.client_signed.device}</div>}
       </div>
       {nr.footer ? <img src={nr.footer} alt="" style={{ width: '100%', display: 'block' }} /> : <div style={{ background: '#2E3192', height: 10 }} />}
     </div>

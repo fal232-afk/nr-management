@@ -23,7 +23,7 @@ export default function SignaturePad({ onChange, clearLabel = 'Clear', hint = 'S
   return (
     <div style={{ position: 'relative' }}>
       <canvas ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}
-        style={{ width: '100%', height: 150, background: '#fff', border: '1px dashed #B9BED3', borderRadius: 12, touchAction: 'none', display: 'block' }} />
+        style={{ width: '100%', height: 150, background: 'var(--card)', border: '1px dashed var(--field)', borderRadius: 12, touchAction: 'none', display: 'block' }} />
       {empty && <span className="mut" style={{ position: 'absolute', left: 0, right: 0, top: 62, textAlign: 'center', pointerEvents: 'none' }}>{hint}</span>}
       {!empty && <button className="link" onClick={clear} style={{ position: 'absolute', top: 8, insetInlineEnd: 12 }}>{clearLabel}</button>}
     </div>
@@ -35,7 +35,7 @@ export function SignatureShow({ sig }) {
   if (!sig) return null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {sig.image && <img src={sig.image} alt={`Signature of ${sig.name}`} style={{ maxWidth: 260, background: '#fff', border: '1px solid var(--line)', borderRadius: 8 }} />}
+      {sig.image && <img src={sig.image} alt={`Signature of ${sig.name}`} style={{ maxWidth: 260, background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} />}
       <span className="mut" style={{ fontSize: 12 }}>{sig.name} · {sig.time ? new Date(sig.time).toLocaleString('en-US') : sig.at}{sig.device ? ` · ${sig.device}` : ''}</span>
     </div>
   )

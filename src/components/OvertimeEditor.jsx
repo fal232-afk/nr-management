@@ -25,10 +25,10 @@ export default function OvertimeEditor({ singer, current, onSave, onCancel, onRe
   const chip = (on, label, onClick) => <button key={label} className={'chip' + (on ? ' on' : '')} style={{ minHeight: 34, padding: '5px 11px', fontSize: 13 }} onClick={onClick}>{label}</button>
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#F6F7FB', borderRadius: 12, padding: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--soft)', borderRadius: 12, padding: 12 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <b style={{ fontSize: 14 }}>{t('Overtime')}</b>
-        <button onClick={onCancel} aria-label="Cancel overtime" style={{ border: 0, background: '#E6E8F0', borderRadius: '50%', width: 32, height: 32, fontSize: 15, cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
+        <button onClick={onCancel} aria-label="Cancel overtime" style={{ border: 0, background: 'var(--soft)', borderRadius: '50%', width: 32, height: 32, fontSize: 15, cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
       </div>
       <div className="seg">
         <button className={mode === 'time' ? 'on' : ''} onClick={() => setMode('time')}>{t('By time')}</button>

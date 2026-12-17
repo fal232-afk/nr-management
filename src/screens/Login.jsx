@@ -15,7 +15,7 @@ export default function Login() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             {office.map(([n, role]) => (
               <button key={n} onClick={() => signIn({ role: 'office', name: n })} aria-label={`Office · ${n}`}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, border: '1px solid var(--line)', background: '#fff', cursor: 'pointer', textAlign: 'left' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--card)', cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ width: 48, height: 48, flex: 'none', borderRadius: '50%', background: 'var(--navy)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 600 }}>{n[0]}</span>
                 <span><b style={{ fontSize: 16, display: 'block' }}>{n}</b><span className="mut" style={{ fontSize: 12 }}>{role}</span></span>
               </button>

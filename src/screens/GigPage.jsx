@@ -173,7 +173,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
       </div>
 
       {/* Who's celebrating */}
-      <div className="card" style={g.dont_announce_names ? { borderColor: '#F3B4AD', background: '#FFF6F5' } : undefined}>
+      <div className="card" style={g.dont_announce_names ? { borderColor: '#F3B4AD', background: 'var(--due-bg)' } : undefined}>
         {Head("Who's celebrating", 'names', 'Edit', () => openForm('names'))}
         {edit === 'names'
           ? <CelebratingEditor g={g} onCancel={close} onSave={(patch) => { set(patch, 'updated names'); close() }} />
@@ -192,7 +192,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
         {client?.phone && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${client.phone}`}>{client.phone}</a></div>}
         {agent && <div className="kv"><span>{t('Agent')}</span><b>{agent.name}</b></div>}
         {g.shvoger?.name && edit !== 'client' && (
-          <div style={{ background: '#FFF6E8', border: '1px solid #F0D29C', borderRadius: 12, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div style={{ background: 'var(--note-bg)', border: '1px solid #F0D29C', borderRadius: 12, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div className="kv"><span style={{ color: 'var(--hold)', fontWeight: 700 }}>🙄 {t('Shvoger')}</span><b>{g.shvoger.name}</b></div>
             {g.shvoger.phone && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${g.shvoger.phone}`}>{g.shvoger.phone}</a></div>}
             <span className="mut" style={{ fontSize: 12 }}>{g.shvoger.note || t('Involved, not responsible. Check with the customer before acting on what he says.')}</span>
@@ -254,7 +254,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
               </select>
             )}
             {f.venue_id === '__new' && (
-              <div className="card" style={{ background: '#F6F7FB' }}>
+              <div className="card" style={{ background: 'var(--soft)' }}>
                 <input className="input" placeholder="Hall name (leave empty for a private home)" {...field('vname')} />
                 <input className="input" placeholder="Address" {...field('vaddr')} />
                 <div className="chips">
@@ -278,7 +278,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
         ) : (
           <>
             {g.agreed?.start
-              ? <div style={{ background: '#EEF0FA', borderRadius: 12, padding: '8px 12px' }}><span className="mut">{t('Booked for')}</span><div style={{ fontWeight: 700, fontSize: 16 }}><bdi dir="ltr">{agreedText(g.agreed, lang === 'he')}</bdi></div></div>
+              ? <div style={{ background: 'var(--soft)', borderRadius: 12, padding: '8px 12px' }}><span className="mut">{t('Booked for')}</span><div style={{ fontWeight: 700, fontSize: 16 }}><bdi dir="ltr">{agreedText(g.agreed, lang === 'he')}</bdi></div></div>
               : office && <button className="link" onClick={() => openForm('times', { times: g.times.length ? g.times : [{ label: 'Arrive', at: '' }], venue_id: g.venue_id || '', dress: g.dress_code || '', agreed: { start: '', hours: 4 } })}>+ Agreed hours with the client</button>}
             {g.times.length ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
@@ -319,7 +319,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
           const list = (g.musicians || []).filter((m) => m.role === role)
           if (!list.length) return null
           return (
-            <div key={role} style={role === 'addon' ? { paddingLeft: 12, borderLeft: '2px solid var(--line)' } : role === 'lead' ? { background: '#F6F7FB', borderRadius: 12, padding: 12 } : undefined}>
+            <div key={role} style={role === 'addon' ? { paddingLeft: 12, borderLeft: '2px solid var(--line)' } : role === 'lead' ? { background: 'var(--soft)', borderRadius: 12, padding: 12 } : undefined}>
               <div className="mut" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', marginBottom: 4 }}>{t(role === 'lead' ? 'MUSIC LEAD' : role === 'addon' ? 'ADD-ONS' : 'CHOIR')}</div>
               {list.map((m) => (
                 <div key={m.id} className="kv" style={{ alignItems: 'center', padding: '3px 0' }}>
@@ -388,7 +388,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
             {m.expenses > 0 && <div className="kv"><span>Expenses (singer paid)</span><span>{money(-m.expenses)}</span></div>}
             {m.musicians > 0 && <div className="kv"><span>Musicians (package)</span><span>{money(-m.musicians)}</span></div>}
             <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Subtotal')}</b><b>{money(m.subtotal)}</b></div>
-            <div className="kv"><span>{office ? `NR fee ${m.pct}%${m.musicNr ? ' + music' : ''}` : t('Owed to NR')}</span><b style={{ color: 'var(--navy)' }}>{money(m.nrFee)}</b></div>
+            <div className="kv"><span>{office ? `NR fee ${m.pct}%${m.musicNr ? ' + music' : ''}` : t('Owed to NR')}</span><b style={{ color: 'var(--title)' }}>{money(m.nrFee)}</b></div>
             {office && lead && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--soft)', paddingTop: 8 }}>
                 <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={!!g.is_package} onChange={(e) => set({ is_package: e.target.checked }, e.target.checked ? 'package price (includes music)' : 'not a package')} style={{ width: 20, height: 20 }} />Package price — includes the music</label>
@@ -422,14 +422,14 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
       <div className="card">
         {Head('Client payments', 'pay', payOpen ? null : '+ Payment', () => setPayOpen(true))}
         {payOpen && edit !== 'pay' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#F6F7FB', borderRadius: 14, padding: 10 }}>
-            {onPay && <button onClick={() => { setPayOpen(false); onPay() }} style={{ border: '2px dashed #B9BED3', borderRadius: 14, padding: '14px 10px', background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--soft)', borderRadius: 14, padding: 10 }}>
+            {onPay && <button onClick={() => { setPayOpen(false); onPay() }} style={{ border: '2px dashed var(--field)', borderRadius: 14, padding: '14px 10px', background: 'var(--card)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
               <span style={{ fontSize: 24 }}>📸</span><b>{t('Screenshot or check photo')}</b><span className="mut" style={{ fontSize: 12 }}>Zelle · QuickPay · PayPal · Venmo · {t('Check')} — {t('kept as proof')}</span>
             </button>}
-            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'payment', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: '#fff', cursor: 'pointer', textAlign: 'start' }}>
+            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'payment', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: 'var(--card)', cursor: 'pointer', textAlign: 'start' }}>
               <span style={{ fontSize: 20 }}>💵</span><span style={{ flex: 1 }}><b>{t('Cash')}</b><div className="mut" style={{ fontSize: 12 }}>{t('No picture needed')}</div></span><span className="mut">›</span>
             </button>
-            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'tip', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: '#fff', cursor: 'pointer', textAlign: 'start' }}>
+            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'tip', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: 'var(--card)', cursor: 'pointer', textAlign: 'start' }}>
               <span style={{ fontSize: 20 }}>🎁</span><span style={{ flex: 1 }}><b>{t('Tip')}</b><div className="mut" style={{ fontSize: 12 }}>{t('Never counted in NR’s fee')}</div></span><span className="mut">›</span>
             </button>
             <button className="link" style={{ color: 'var(--muted)' }} onClick={() => setPayOpen(false)}>{t('Cancel')}</button>

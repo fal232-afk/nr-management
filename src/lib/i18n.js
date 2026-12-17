@@ -181,6 +181,7 @@ const HE = {
   'Down': 'למטה',
   'Skip part': 'דלג על החלק',
   'Change song': 'החלף שיר',
+  Appearance: 'מראה', Light: 'בהיר', Dark: 'כהה', Auto: 'אוטומטי',
   Perform: 'הופעה', 'Nothing picked here — your choice.': 'לא נבחר כאן שיר — לבחירתך.', Exit: 'יציאה', NEXT: 'הבא', 'END OF LIST': 'סוף הרשימה', 'Auto-scroll': 'גלילה אוטומטית', Off: 'כבוי', 'MY VOICE NOTES': 'ההקלטות שלי', TRACK: 'טרק', 'My voice notes': 'ההקלטות שלי',
   'Tap and sing a note to yourself': 'לחץ ושיר הקלטה לעצמך', Recording: 'מקליט', 'tap to stop': 'לחץ לעצירה', 'Voice note': 'הקלטה', 'Sample voice note': 'הקלטה לדוגמה', 'No voice notes.': 'אין הקלטות.',
   'This preview window blocks the microphone. In the real app it records right here.': 'חלון התצוגה המקדימה חוסם את המיקרופון. באפליקציה האמיתית זה מקליט כאן.',

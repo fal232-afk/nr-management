@@ -33,7 +33,7 @@ export default class ErrorBoundary extends Component {
       <div className="page" style={{ paddingTop: 40 }}>
         <h1 className="h" style={{ fontSize: 24 }}>Something went wrong on this screen</h1>
         <p className="mut">Your data is safe. Tap "Back to the app" to continue. Please send us the details below so we can fix it.</p>
-        <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#F4F5FA', borderRadius: 10, padding: 12, maxHeight: 220, overflow: 'auto' }}>{text}</pre>
+        <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: 'var(--soft)', borderRadius: 10, padding: 12, maxHeight: 220, overflow: 'auto' }}>{text}</pre>
         <a className="btn" style={{ background: '#128C4A', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Send details by WhatsApp</a>
         <button className="btn ghost" onClick={async () => { try { await navigator.clipboard.writeText(text); this.setState({ copied: true }) } catch { /* select instead */ } }}>{this.state.copied ? 'Copied ✓' : 'Copy details'}</button>
         <button className="btn ghost" onClick={() => { this.setState({ err: null, copied: false }); this.props.onReset?.() }}>Back to the app</button>

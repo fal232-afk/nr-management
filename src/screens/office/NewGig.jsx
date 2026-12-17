@@ -132,7 +132,7 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
             })}
           </div>
           {clashes.map(([sid, g]) => { const s = db.singers.find((x) => x.id === sid); return (
-            <div key={sid} className="card" style={{ borderColor: '#F3B4AD', background: '#FFF4F2' }}>
+            <div key={sid} className="card" style={{ borderColor: '#F3B4AD', background: 'var(--due-bg)' }}>
               <div className="row"><Avatar singer={s} size={40} /><b style={{ color: 'var(--due)' }}>{s.full_name} already has {g.status === 'hold' ? 'a hold' : 'a gig'} on {nice(date)}</b></div>
               <div className="mut">{g.title}</div>
             </div>) })}
@@ -195,7 +195,7 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
           <div className="card">
             <p className="lbl">Or just a call — not a booking</p>
             <label className="row mut">Follow up on
-              <input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} style={{ border: '1px solid #D8DBE7', borderRadius: 10, padding: '6px 8px' }} />
+              <input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} style={{ border: '1px solid var(--field)', borderRadius: 10, padding: '6px 8px' }} />
             </label>
             <button className="btn ghost small" onClick={logCall}>Log call</button>
           </div>

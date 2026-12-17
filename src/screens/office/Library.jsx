@@ -142,7 +142,7 @@ function Gigs({ open }) {
       {groups.map((grp) => (
         <div key={grp.k || 'all'} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {group !== 'none' && (() => { const a = allIn(grp.k).filter((g) => g.status !== 'cancelled'); return (
-            <div className="kv" style={{ marginTop: 6 }}><b style={{ color: 'var(--navy)' }}>{group === 'month' ? monthName(grp.k) : grp.k}</b><span className="mut">{a.length} · {money(a.reduce((x, g) => x + fee(g), 0))}</span></div>) })()}
+            <div className="kv" style={{ marginTop: 6 }}><b style={{ color: 'var(--title)' }}>{group === 'month' ? monthName(grp.k) : grp.k}</b><span className="mut">{a.length} · {money(a.reduce((x, g) => x + fee(g), 0))}</span></div>) })()}
           {grp.items.map((g) => { const p = singer(g.singers[0]?.singer_id), v = venue(g.venue_id); return (
             <button key={g.id} onClick={() => open(g.id)} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer', textAlign: 'left', borderLeft: `5px solid ${p?.color || 'var(--line)'}` }}>
               <Avatar singer={p} size={34} />

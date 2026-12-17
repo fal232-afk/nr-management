@@ -176,7 +176,7 @@ export default function PaymentScan({ back, presetGig, open }) {
             </div>
           </div>
         ) : (
-          <label style={{ border: '2px dashed #B9BED3', borderRadius: 14, padding: '26px 12px', textAlign: 'center', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <label style={{ border: '2px dashed var(--field)', borderRadius: 14, padding: '26px 12px', textAlign: 'center', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 30 }}>📸</span><b>Add the screenshot or check photo</b><span className="mut" style={{ fontSize: 12 }}>QuickPay, Zelle, PayPal, Venmo, or a check. It's always kept as proof.</span>
             <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => e.target.files?.[0] && setProof(await shrink(e.target.files[0]))} />
           </label>
@@ -185,9 +185,9 @@ export default function PaymentScan({ back, presetGig, open }) {
 
       <div className="card">
         <p className="lbl">2 · What it says</p>
-        <div style={{ background: '#FFF8EC', border: '1px solid #F0D29C', borderRadius: 10, padding: '8px 10px', fontSize: 12 }}>
+        <div style={{ background: 'var(--note-bg)', border: '1px solid #F0D29C', borderRadius: 10, padding: '8px 10px', fontSize: 12 }}>
           In the live app these fill in by themselves from the picture. In this preview, type them or try a sample:
-          <div className="chips" style={{ marginTop: 6 }}>{SAMPLES.map((s) => chip(false, s.label, () => { setR({ ...r, ...s, to: office ? s.to : r.to }); setGigId(null); setRecv(null); setPayerMode(null); setPart(null); setOkMismatch(false); setOkDup(false) }, { minHeight: 30, fontSize: 12, background: '#fff' }))}</div>
+          <div className="chips" style={{ marginTop: 6 }}>{SAMPLES.map((s) => chip(false, s.label, () => { setR({ ...r, ...s, to: office ? s.to : r.to }); setGigId(null); setRecv(null); setPayerMode(null); setPart(null); setOkMismatch(false); setOkDup(false) }, { minHeight: 30, fontSize: 12, background: 'var(--card)' }))}</div>
         </div>
         {field('payer', 'From (as written)', { placeholder: 'ASHER SCHICK or the LLC' })}
         {office ? field('to', 'To (who received it)', { placeholder: 'Levy Falkowitz' }) : <div className="kv"><span className="mut">To</span><b>{singer(user.singer_id)?.full_name} (you)</b></div>}
@@ -228,7 +228,7 @@ export default function PaymentScan({ back, presetGig, open }) {
             : <b>{receiver?.name} (you)</b>}
           {r.to && office && !recvGuess && <span className="mut" style={{ color: 'var(--due)', fontSize: 12 }}>Couldn't tell who “{r.to}” is. Pick above.</span>}
           {mismatch && (
-            <div style={{ background: '#FFF4F2', border: '1px solid #F3B4AD', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ background: 'var(--due-bg)', border: '1px solid #F3B4AD', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <b style={{ color: 'var(--due)' }}>This was paid to {receiver.name}, but the {g.title} is {lead?.full_name}'s.</b>
               <label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={okMismatch} onChange={(e) => setOkMismatch(e.target.checked)} style={{ width: 20, height: 20 }} />I checked — save it on this gig anyway</label>
             </div>
@@ -251,7 +251,7 @@ export default function PaymentScan({ back, presetGig, open }) {
           {g.status === 'hold' && kind === 'deposit' && <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={confirmHold} onChange={(e) => setConfirmHold(e.target.checked)} style={{ width: 20, height: 20 }} />Deposit is in — confirm the gig (now on hold)</label>}
 
           {dup && (
-            <div style={{ background: '#FFF4F2', border: '1px solid #F3B4AD', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ background: 'var(--due-bg)', border: '1px solid #F3B4AD', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <b style={{ color: 'var(--due)' }}>#{r.ref} is already logged on {dup.x.title} ({money(dup.p.amount)}).</b>
               <label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={okDup} onChange={(e) => setOkDup(e.target.checked)} style={{ width: 20, height: 20 }} />It's a different payment — save anyway</label>
             </div>

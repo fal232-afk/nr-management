@@ -68,7 +68,7 @@ function SendPayInfo({ s, close }) {
   const [copied, setCopied] = useState(false)
   const text = `Payment for ${s.full_name || s.name}:\n` + opts.filter(([k]) => on.includes(k)).map(([, v]) => '• ' + v).join('\n')
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#F6F7FB', borderRadius: 12, padding: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--soft)', borderRadius: 12, padding: 12 }}>
       {opts.map(([k, v]) => (
         <label key={k} className="row" style={{ fontSize: 14, alignItems: 'flex-start' }}>
           <input type="checkbox" checked={on.includes(k)} onChange={(e) => setOn(e.target.checked ? [...on, k] : on.filter((x) => x !== k))} style={{ width: 20, height: 20, flex: 'none' }} />

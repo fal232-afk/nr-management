@@ -22,7 +22,7 @@ export default function SignLink({ gigId, backToApp }) {
 
   return (
     <div className="app" dir={lang === 'he' ? 'rtl' : 'ltr'}><div className="page" style={{ paddingBottom: 40 }}>
-      {backToApp && <button className="btn ghost small" dir="ltr" onClick={backToApp} style={{ background: '#FFF8EC', borderColor: '#F0D29C' }}>‹ Back to the app (test drive) · this is what the client sees</button>}
+      {backToApp && <button className="btn ghost small" dir="ltr" onClick={backToApp} style={{ background: 'var(--note-bg)', borderColor: '#F0D29C' }}>‹ Back to the app (test drive) · this is what the client sees</button>}
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <img src="./logo-full.png" alt="NR Management, Leaders in Talent" style={{ height: 34 }} />
         <button className="link" onClick={() => setLang(lang === 'he' ? 'en' : 'he')}>{lang === 'he' ? 'English' : 'עברית'}</button>

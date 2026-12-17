@@ -84,7 +84,7 @@ export default function TestDrive({ back, nav }) {
           {STEPS.filter((s) => s.area === a).map((s) => {
             const ok = isDone(s); const notes = beta.notes.filter((n) => n.step === s.id)
             return (
-              <div key={s.id} className="card" style={{ gap: 6, padding: 12, ...(ok ? { background: '#F3FAF6', borderColor: '#BFE3CD' } : {}) }}>
+              <div key={s.id} className="card" style={{ gap: 6, padding: 12, ...(ok ? { background: 'var(--ok-bg)', borderColor: '#BFE3CD' } : {}) }}>
                 <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
                   <button onClick={() => !s.check?.(db) && save({ done: { ...beta.done, [s.id]: !beta.done[s.id] } })} aria-label={ok ? 'Done' : 'Mark done'}
                     style={{ flex: 'none', width: 26, height: 26, borderRadius: '50%', border: ok ? 0 : '2px solid #C9CCDA', background: ok ? 'var(--ok)' : '#fff', color: '#fff', fontWeight: 700, cursor: 'pointer', marginTop: 1 }}>{ok ? '✓' : ''}</button>

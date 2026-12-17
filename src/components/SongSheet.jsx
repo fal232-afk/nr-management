@@ -12,7 +12,7 @@ const rootOf = (k) => (k || '').replace(/ frey$/, '').replace(/m$/, '')
 const withMode = (r, m) => (r ? r + (m === 'minor' ? 'm' : m === 'frey' ? ' frey' : '') : '')
 export const keyLabel = (k, long) => (!k ? '' : modeOf(k) === 'frey' ? `${rootOf(k)} ${long ? 'Freygish' : 'Frey'}` : k)
 
-export const LIGHT = { card: '#FFFFFF', ink: '#1B1E4B', muted: '#5B6178', line: '#D8DBE7', accent: '#2E3192', soft: '#F6F7FB', on: '#E4E5F3' }
+export const LIGHT = { card: 'var(--card)', ink: 'var(--ink)', muted: 'var(--muted)', line: 'var(--field)', accent: 'var(--navy)', soft: 'var(--soft)', on: 'var(--navy-soft)' }
 
 // Pick a key: note + Major / Minor / Freygish.
 export function KeyPicker({ value, onPick, t = (x) => x, th = LIGHT }) {
@@ -159,7 +159,7 @@ export function VoiceNotes({ notes, onAdd, onDelete, canEdit = true, who = '', t
       {notes.map((n) => <NotePlayer key={n.id} n={n} th={th} t={t} onDelete={canEdit && onDelete && !n.bank ? () => onDelete(n.id) : null} />)}
       {canEdit && (
         <button onClick={start} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, borderRadius: 16, border: rec ? 0 : `2px dashed ${th.line}`, background: rec ? '#C62828' : 'transparent', color: rec ? '#fff' : th.ink, fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
-          <span style={{ width: 30, height: 30, borderRadius: '50%', background: rec ? '#fff' : '#C62828', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{rec ? <span style={{ width: 10, height: 10, background: '#C62828', borderRadius: 2 }} /> : <span style={{ width: 12, height: 12, background: '#fff', borderRadius: '50%' }} />}</span>
+          <span style={{ width: 30, height: 30, borderRadius: '50%', background: rec ? '#fff' : '#C62828', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{rec ? <span style={{ width: 10, height: 10, background: '#C62828', borderRadius: 2 }} /> : <span style={{ width: 12, height: 12, background: 'var(--card)', borderRadius: '50%' }} />}</span>
           {rec ? `${t('Recording')} ${fmt(secs)} · ${t('tap to stop')}` : t(cta)}
         </button>
       )}
@@ -240,7 +240,7 @@ export default function SongSheet({ base, own = {}, onChange, onClose, canEdit =
             {s.artist && <div className="mut">{s.artist}</div>}
             {canEdit && <span style={{ fontSize: 14, color: 'var(--blue)', fontWeight: 600 }}>✎ {t('Edit name & details')}</span>}
           </button>
-          {s.note ? <div style={{ fontSize: 14, background: '#FFF8EC', border: '1px solid #F0D29C', borderRadius: 10, padding: '6px 10px' }}>📝 {s.note}</div>
+          {s.note ? <div style={{ fontSize: 14, background: 'var(--note-bg)', border: '1px solid #F0D29C', borderRadius: 10, padding: '6px 10px' }}>📝 {s.note}</div>
             : canEdit && <button className="link" style={{ alignSelf: 'flex-start', fontSize: 14 }} onClick={() => setInfo({ title: s.title, he: s.he, artist: s.artist, note: '' })}>+ {client ? t('Note for the singer') : t('Add a note')}</button>}
           {base && own.title && own.title !== base.title && <span className="mut" style={{ fontSize: 12 }}>{t('In the song bank as')} “{base.title}”</span>}
           {(saved || (!base && onSaveToBank)) && (saved ? <span className="pill ok" style={{ alignSelf: 'flex-start' }}>{t('Saved ✓ — it shows up in search now')}</span>
@@ -252,7 +252,7 @@ export default function SongSheet({ base, own = {}, onChange, onClose, canEdit =
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px' }}>
         <div className="row" style={{ gap: 10 }}>
           <span className="lbl">{t('Key')}</span>
-          <span style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 30, color: 'var(--navy)', lineHeight: 1 }} dir="ltr">{keyLabel(s.key, true) || '—'}</span>
+          <span style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 30, color: 'var(--title)', lineHeight: 1 }} dir="ltr">{keyLabel(s.key, true) || '—'}</span>
           {own.key && base?.key && own.key !== base.key && <span className="mut" style={{ fontSize: 12 }}>{t('usually')} {keyLabel(base.key)}</span>}
         </div>
         {canEdit && <button className="link" onClick={() => setKeyOpen(true)}>{s.key ? t('Change') : t('+ Add key')}</button>}
@@ -285,7 +285,7 @@ export default function SongSheet({ base, own = {}, onChange, onClose, canEdit =
         ) : <span className="mut">{t('No link yet.')}</span>}
         {id && !canEmbed() && <span className="mut" style={{ fontSize: 12 }}>{t('Plays inside the app once it’s on its own web address. In this preview it opens YouTube.')}</span>}
         {found && (
-          <div className="row" style={{ background: '#EEF0FA', borderRadius: 12, padding: '8px 10px', gap: 8 }}>
+          <div className="row" style={{ background: 'var(--soft)', borderRadius: 12, padding: '8px 10px', gap: 8 }}>
             <span style={{ flex: 1, fontSize: 13 }}>{t('Use the YouTube link you just copied?')}</span>
             <button className="btn small" onClick={() => { onChange({ youtube: found }); setFound(null) }}>{t('Use it')}</button>
             <button className="link" style={{ color: 'var(--muted)' }} onClick={() => setFound(null)} aria-label="Dismiss">✕</button>

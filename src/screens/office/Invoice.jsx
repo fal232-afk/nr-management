@@ -72,19 +72,19 @@ export default function Invoice({ gigId, back }) {
 
       <div className="doc print-area">
         <div className="kv" style={{ alignItems: 'flex-start' }}>
-          <div><h2 style={{ fontSize: 22 }}>{s?.business_name || s?.full_name}</h2><div style={{ color: '#555' }}>{s?.business_address}</div></div>
-          <div style={{ textAlign: 'right' }}><b style={{ fontSize: 18 }}>INVOICE</b><div style={{ color: '#555' }}>{number || 'New'}</div><div style={{ color: '#555' }}>{long(today())}</div></div>
+          <div><h2 style={{ fontSize: 22 }}>{s?.business_name || s?.full_name}</h2><div style={{ color: 'var(--muted)' }}>{s?.business_address}</div></div>
+          <div style={{ textAlign: 'right' }}><b style={{ fontSize: 18 }}>INVOICE</b><div style={{ color: 'var(--muted)' }}>{number || 'New'}</div><div style={{ color: 'var(--muted)' }}>{long(today())}</div></div>
         </div>
-        <div style={{ marginTop: 18 }}><span style={{ color: '#777', fontSize: 12, letterSpacing: '.08em' }}>BILL TO</span><div><b>{client?.name || '—'}</b></div></div>
-        <div style={{ marginTop: 10, color: '#444' }}>{g.title} · {long(g.event_date)}{v ? ` · ${v.name}` : ''}{g.agreed?.start ? ` · ${agreedText(g.agreed)}` : ''}</div>
+        <div style={{ marginTop: 18 }}><span style={{ color: 'var(--muted)', fontSize: 12, letterSpacing: '.08em' }}>BILL TO</span><div><b>{client?.name || '—'}</b></div></div>
+        <div style={{ marginTop: 10, color: 'var(--muted)' }}>{g.title} · {long(g.event_date)}{v ? ` · ${v.name}` : ''}{g.agreed?.start ? ` · ${agreedText(g.agreed)}` : ''}</div>
         <table style={{ marginTop: 14 }}><tbody>
           {shown.map((l) => <tr key={l.key}><td>{l.label}</td><td>{money(l.amount)}</td></tr>)}
           <tr><td><b>Total</b></td><td><b>{money(total)}</b></td></tr>
           {showPaid && paid > 0 && <><tr><td>Paid</td><td>{money(-paid)}</td></tr><tr><td><b>Balance due</b></td><td><b>{money(due)}</b></td></tr></>}
         </tbody></table>
         {note && <p style={{ marginTop: 14 }}>{note}</p>}
-        {s?.payment_instructions && <p style={{ marginTop: 14, color: '#444' }}><b>Payment:</b> {s.payment_instructions}</p>}
-        <div className="row" style={{ marginTop: 22, gap: 8, color: '#999', fontSize: 11 }}><img src="./logo-mark.png" alt="" style={{ height: 16 }} />Managed by NR Management</div>
+        {s?.payment_instructions && <p style={{ marginTop: 14, color: 'var(--muted)' }}><b>Payment:</b> {s.payment_instructions}</p>}
+        <div className="row" style={{ marginTop: 22, gap: 8, color: 'var(--muted)', fontSize: 11 }}><img src="./logo-mark.png" alt="" style={{ height: 16 }} />Managed by NR Management</div>
       </div>
 
       <div className="row no-print">

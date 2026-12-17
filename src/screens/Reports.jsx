@@ -90,7 +90,7 @@ export default function Reports({ open, onAvatar, mine = false, title, seg }) {
             <p className="lbl">Overtime courtesy</p>
             <div className="kv"><span>Played over</span><b>{played} min on {rows.length} gig{rows.length > 1 ? 's' : ''}</b></div>
             <div className="kv"><span>Charged</span><b>{charged} min</b></div>
-            <div className="kv"><span>Given free</span><b style={{ color: 'var(--navy)' }}>{played - charged} min{waived ? ` · ${waived} waived` : ''}</b></div>
+            <div className="kv"><span>Given free</span><b style={{ color: 'var(--title)' }}>{played - charged} min{waived ? ` · ${waived} waived` : ''}</b></div>
           </div>
         )
       })()}

@@ -85,14 +85,14 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
       <button onClick={() => setMenu(true)} aria-label="Add" className="fab">{Icon.plus}</button>
       {menu && (
         <div onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,45,.45)', zIndex: 40, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Add" style={{ background: '#fff', width: '100%', maxWidth: 480, borderRadius: '22px 22px 0 0', padding: '10px 16px calc(18px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ width: 40, height: 5, borderRadius: 3, background: '#D8DBE7', alignSelf: 'center', marginBottom: 6 }} />
+          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Add" style={{ background: 'var(--card)', width: '100%', maxWidth: 480, borderRadius: '22px 22px 0 0', padding: '10px 16px calc(18px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
             {[['📅', 'New inquiry, hold or booking', 'Someone asked about a date', () => go('new')],
               ['📸', 'Payment', 'Screenshot, check photo or cash', onPay],
               ['📞', 'Log a call', 'Just a call — not a booking yet', () => go('new')],
               ['📄', 'Contract or invoice', 'Pick a gig, then print or send', () => go('docs')]].map(([ic, l, sub, fn]) => (
               <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'left', cursor: 'pointer' }}>
-                <span style={{ width: 42, height: 42, borderRadius: 12, background: '#EEF0FA', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>
+                <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>
                 <span style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{l}</b><div className="mut" style={{ fontSize: 13 }}>{sub}</div></span>
               </button>
             ))}

@@ -62,7 +62,7 @@ export default function SongList({ slots, onChange, singerName, dontPlay = [], o
     const shown = more ? hits : hits.slice(0, 8)
     const row = { width: '100%', justifyContent: 'space-between', border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '9px 0', cursor: 'pointer', fontSize: 14, textAlign: 'start', gap: 8 }
     return (
-    <div style={{ background: '#fff', borderRadius: 10, padding: '8px 10px 10px', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ background: 'var(--card)', borderRadius: 10, padding: '8px 10px 10px', display: 'flex', flexDirection: 'column' }}>
       <div className="row" style={{ gap: 8 }}>
         <input className="input" style={{ flex: 1 }} autoFocus placeholder={s.kind === 'tune' ? t('Search a tune or composer') : t('Search, type a song, or paste a YouTube link')} value={draft}
           onPaste={(e) => { const x = e.clipboardData.getData('text').trim(); if (/youtu\.?be/i.test(x) && /^https?:/.test(x)) { e.preventDefault(); addItem(s, x) } }}
@@ -85,7 +85,7 @@ export default function SongList({ slots, onChange, singerName, dontPlay = [], o
         </button>
       ))}
       {q && !isLink && (
-        <button className="row" onClick={() => addItem(s, draft)} style={{ ...row, background: '#F6F7FB', borderRadius: 10, padding: '10px', marginTop: 8, border: '1px dashed #B9BED3' }}>
+        <button className="row" onClick={() => addItem(s, draft)} style={{ ...row, background: 'var(--soft)', borderRadius: 10, padding: '10px', marginTop: 8, border: '1px dashed var(--field)' }}>
           <span>＋ {t('Add')} “<b>{draft.trim()}</b>” {t('as a new song')}</span><span className="mut" style={{ fontSize: 12 }}>{t('details after')}</span>
         </button>
       )}
@@ -104,7 +104,7 @@ export default function SongList({ slots, onChange, singerName, dontPlay = [], o
       <div className="row" style={{ fontSize: 14, gap: 8 }}>
         {!noKeys && (
           <button onClick={locked ? undefined : () => setKeyFor({ slotId: s.id, i })} aria-label={'Key ' + (k || 'none')} dir="ltr"
-            style={{ flex: 'none', minWidth: 40, height: 30, borderRadius: 8, border: k ? 0 : '1px dashed #B9BED3', background: k ? 'var(--navy)' : 'transparent', color: k ? '#fff' : 'var(--muted)', fontWeight: 700, fontSize: 12.5, padding: '0 7px', cursor: locked ? 'default' : 'pointer', fontFamily: k ? 'Oswald, sans-serif' : undefined }}>{k ? keyLabel(k) : '+ ' + t('key')}</button>)}
+            style={{ flex: 'none', minWidth: 40, height: 30, borderRadius: 8, border: k ? 0 : '1px dashed var(--field)', background: k ? 'var(--navy)' : 'transparent', color: k ? '#fff' : 'var(--muted)', fontWeight: 700, fontSize: 12.5, padding: '0 7px', cursor: locked ? 'default' : 'pointer', fontFamily: k ? 'Oswald, sans-serif' : undefined }}>{k ? keyLabel(k) : '+ ' + t('key')}</button>)}
         <button onClick={() => { setSheet({ slotId: s.id, i }); setMenu(null) }} style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', background: 'none', border: 0, padding: 0, textAlign: 'start', cursor: 'pointer', fontSize: 14, color: 'var(--ink)' }}>
           <span style={{ fontWeight: 600 }}>{/^https?:/.test(it.title) ? t('YouTube link') : it.title}</span>
           {m.length > 0 && <span className="mut" style={{ marginInlineStart: 8, fontSize: 12 }}>{m.join(' ')}</span>}
@@ -114,7 +114,7 @@ export default function SongList({ slots, onChange, singerName, dontPlay = [], o
         {!locked && <button aria-label="Song options" onClick={() => setMenu(open ? null : `${s.id}:${i}`)} style={{ border: 0, background: open ? 'var(--soft)' : 'none', borderRadius: 8, width: 34, height: 32, cursor: 'pointer', fontSize: 18, color: 'var(--muted)', flex: 'none' }}>⋯</button>}
       </div>
       {open && (
-        <div className="row" style={{ background: '#F6F7FB', borderRadius: 10, gap: 0, flexWrap: 'wrap' }}>
+        <div className="row" style={{ background: 'var(--soft)', borderRadius: 10, gap: 0, flexWrap: 'wrap' }}>
           <button style={mb} onClick={() => { setSheet({ slotId: s.id, i }); setMenu(null) }}>✎ {t('Edit')}</button>
           {s.items.length > 1 && <button style={{ ...mb, opacity: i ? 1 : 0.35 }} disabled={!i} aria-label="Move up" onClick={() => move(s, i, -1)}>↑ {t('Up')}</button>}
           {s.items.length > 1 && <button style={{ ...mb, opacity: i < s.items.length - 1 ? 1 : 0.35 }} disabled={i === s.items.length - 1} aria-label="Move down" onClick={() => move(s, i, 1)}>↓ {t('Down')}</button>}
@@ -125,7 +125,7 @@ export default function SongList({ slots, onChange, singerName, dontPlay = [], o
   ) }) : <div className="mut" style={{ fontSize: 13 }}>{t('Not chosen')} · {t('singer’s choice')}{singerName ? ` (${singerName})` : ''}</div>
 
   const Slot = ({ s, n }) => s.enabled ? (
-    <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', background: '#FBFBFD', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', background: 'var(--soft)', display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
         <b style={{ fontSize: 14 }}>{n}. {t(s.label)}</b>
         <span className="row" style={{ gap: 8 }}>
@@ -162,7 +162,7 @@ export default function SongList({ slots, onChange, singerName, dontPlay = [], o
     <>
       {kIt && <KeySheet value={kIt.key || kBase?.key} usual={kBase?.key} title={/^https?:/.test(kIt.title) ? t('YouTube link') : kIt.title} t={t} onClose={() => setKeyFor(null)}
         onPick={(k) => { const items = kSlot.items.map((x, j) => j === keyFor.i ? { ...x, key: k } : x); onChange(slots.map((z) => z.id === kSlot.id ? { ...z, items } : z)) }} />}
-      {locked && <div className="card" style={{ background: '#FFF8EC', borderColor: '#F0D29C' }}><b>{t('This list is locked')}</b><span className="mut">{t('Changes now go through the office or the singer.')}</span></div>}
+      {locked && <div className="card" style={{ background: 'var(--note-bg)', borderColor: '#F0D29C' }}><b>{t('This list is locked')}</b><span className="mut">{t('Changes now go through the office or the singer.')}</span></div>}
       <div className="card">
         <p className="lbl">{t('Parts of the night · tap to add or remove')}</p>
         <div className="chips">

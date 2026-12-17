@@ -34,7 +34,7 @@ export default function SingerPage({ id, back, open, newFor }) {
             <div style={{ fontSize: 12, opacity: .85, marginTop: 4 }}>Managed by {managerOf(s)} · {up.length} upcoming</div>
           </div>
         </div>
-        <button className="btn" onClick={() => newFor(s.id)} style={{ background: '#fff', color: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        <button className="btn" onClick={() => newFor(s.id)} style={{ background: 'var(--card)', color: s.color, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           {Icon.plus} New inquiry for {first}
         </button>
       </div>

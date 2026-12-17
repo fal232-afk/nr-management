@@ -82,7 +82,7 @@ export default function Calendar({ open, onAvatar, onNewOn }) {
           <p className="lbl">{nice(sel)} · {hebrew(sel)}</p>
           {office && onNewOn && <button className="btn small" style={{ whiteSpace: 'nowrap', fontSize: 13 }} onClick={() => onNewOn(sel)}>+ Inquiry, hold or booking on {nice(sel)}</button>}
           {calls[sel] && (
-            <div className="card" style={{ borderColor: '#F0D29C', background: '#FFF8EC' }}>
+            <div className="card" style={{ borderColor: '#F0D29C', background: 'var(--note-bg)' }}>
               <b>Hot date: {calls[sel].length} call{calls[sel].length > 1 ? 's' : ''} about this day</b>
               {calls[sel].map((c) => <div key={c.id} className="mut">{c.caller} · {(c.singer_ids || []).map((id) => singer(id)?.name).join(', ')}{c.note ? ` · ${c.note}` : ''}</div>)}
             </div>

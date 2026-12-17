@@ -17,6 +17,7 @@ import Invoice from './screens/office/Invoice.jsx'
 import Contract from './screens/office/Contract.jsx'
 import Money from './screens/office/Money.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { getTheme, setTheme } from './lib/theme.js'
 import MyLibrary from './screens/singer/MyLibrary.jsx'
 import SignLink from './screens/SignLink.jsx'
 import { buildIcs, downloadIcs } from './lib/ics.js'
@@ -34,6 +35,15 @@ import { setLocale } from './lib/dates.js'
 
 const OFFICE_TABS = [['home', 'Home', 'home'], ['calendar', 'Calendar', 'cal'], ['todo', 'To-do', 'todo'], ['library', 'Library', 'book'], ['reports', 'Money', 'chart']]
 const SINGER_TABS = [['gigs', 'My Gigs', 'note'], ['calendar', 'Calendar', 'cal'], ['library', 'Library', 'book'], ['numbers', 'My Numbers', 'chart'], ['profile', 'Profile', 'user']]
+
+function Appearance({ t = (x) => x }) {
+  const [v, setV] = useState(getTheme())
+  return (
+    <div className="seg" style={{ width: 210, flex: 'none' }} onClick={(e) => e.stopPropagation()}>
+      {[['light', t('Light')], ['dark', t('Dark')], ['auto', t('Auto')]].map(([k, l]) => <button key={k} className={v === k ? 'on' : ''} onClick={() => { setTheme(k); setV(k) }}>{l}</button>)}
+    </div>
+  )
+}
 
 function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
   const { db, user, singer, venue, signOut, resetDemo, updateSinger } = useStore()
@@ -81,6 +91,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
           <span className="mut">{t('Singer')} · {t('demo account')}</span>
         </div>
         <div className="card" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          <Row icon="🌓" label={t('Appearance')} right={<Appearance t={t} />} />
           <Row icon="🌐" label={t('Language')} right={
             <span className="seg" style={{ flex: 'none' }} onClick={(e) => e.stopPropagation()}>
               <button className={(s.lang || 'en') === 'en' ? 'on' : ''} onClick={() => updateSinger(s.id, { lang: 'en' })}>EN</button>
@@ -108,8 +119,9 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
         <button onClick={onBeta} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer', textAlign: 'left', background: 'linear-gradient(90deg,#EEF0FA,#E6F4FC)', borderColor: '#C9CCE3', padding: '10px 14px' }}>
           <span style={{ fontSize: 24 }}>🧪</span>
           <span style={{ flex: 1 }}><b>Test drive</b><div className="mut" style={{ fontSize: 12 }}>{d} of {n} features tried · tap to continue</div></span>
-          <b style={{ color: 'var(--navy)' }}>{Math.round((d / n) * 100)}%</b>
+          <b style={{ color: 'var(--title)' }}>{Math.round((d / n) * 100)}%</b>
         </button>) })()}
+      <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>Appearance</b><Appearance /></div>
       <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
       <div className="card">
         <p className="lbl">Calendar</p>

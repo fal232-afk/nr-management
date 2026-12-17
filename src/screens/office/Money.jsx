@@ -211,18 +211,18 @@ export function StatementDoc({ sid, periodKey, back, open, readOnly }) {
         </div>
       )}
 
-      <div className="paper" style={{ background: '#fff', borderRadius: 6, boxShadow: '0 2px 14px rgba(20,28,80,.12)', padding: '22px 18px', color: '#1B1E4B', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="paper" style={{ background: 'var(--card)', borderRadius: 6, boxShadow: '0 2px 14px rgba(20,28,80,.12)', padding: '22px 18px', color: 'var(--ink)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <img src="./logo-full.png" alt="NR Management" style={{ height: 38 }} />
           <div style={{ textAlign: 'right', fontSize: 12 }}><b style={{ fontSize: 15, letterSpacing: '.06em' }}>STATEMENT</b><div>{no}</div><div>{r.sent_on ? `Sent ${nice(r.sent_on)}` : `Date ${nice(today())}`}</div></div>
         </div>
         <div style={{ fontSize: 13 }}><div className="mut" style={{ fontSize: 11, letterSpacing: '.08em' }}>FOR</div><b>{s.full_name}</b>{s.business_name ? <div>{s.business_name}</div> : null}<div className="mut">{r.label} · NR fee {s.nr_pct}% of subtotal</div></div>
         <div>
-          <div style={{ ...row, borderTop: 0, fontWeight: 700, fontSize: 11, color: '#5B6178', letterSpacing: '.04em' }}><span>DATE</span><span>GIG</span><span style={{ textAlign: 'right' }}>SUBTOTAL</span><span style={{ textAlign: 'right' }}>NR FEE</span></div>
+          <div style={{ ...row, borderTop: 0, fontWeight: 700, fontSize: 11, color: 'var(--muted)', letterSpacing: '.04em' }}><span>DATE</span><span>GIG</span><span style={{ textAlign: 'right' }}>SUBTOTAL</span><span style={{ textAlign: 'right' }}>NR FEE</span></div>
           {r.lines.map(({ g, m }) => (
             <button key={g.id} onClick={readOnly || !open ? undefined : () => open(g.id)} style={{ ...row, width: '100%', background: 'none', border: 0, borderTop: '1px solid #E6E8F0', textAlign: 'left', cursor: open && !readOnly ? 'pointer' : 'default', color: 'inherit' }}>
               <span>{nice(g.event_date).replace(/^\w+, /, '')}</span>
-              <span style={{ minWidth: 0 }}>{g.title}<div style={{ fontSize: 11, color: '#5B6178' }}>{$(m.gross)}{m.commission ? ` − ${$(m.commission)} agent` : ''}{m.expenses + m.musicians ? ` − ${$(m.expenses + m.musicians)} costs` : ''}</div></span>
+              <span style={{ minWidth: 0 }}>{g.title}<div style={{ fontSize: 11, color: 'var(--muted)' }}>{$(m.gross)}{m.commission ? ` − ${$(m.commission)} agent` : ''}{m.expenses + m.musicians ? ` − ${$(m.expenses + m.musicians)} costs` : ''}</div></span>
               <span style={{ textAlign: 'right' }}>{$(m.subtotal)}</span><b style={{ textAlign: 'right' }}>{$(m.nrFee)}</b>
             </button>
           ))}
@@ -239,7 +239,7 @@ export function StatementDoc({ sid, periodKey, back, open, readOnly }) {
           <div className="kv" style={{ fontSize: 17, marginTop: 4 }}><b>{r.closed ? 'Amount due' : 'So far (period still open)'}</b><b style={{ color: r.open + before ? '#B3261E' : '#1D6B43' }}>{r.open + before ? $(r.open + before) : 'Paid ✓'}</b></div>
           {r.closed && r.open > 0 && <div className="mut" style={{ fontSize: 12 }}>Due by {nice(r.due)}</div>}
         </div>
-        {db.settings.nr_pay_to && <div style={{ fontSize: 12, background: '#F4F5FA', borderRadius: 8, padding: '8px 10px' }}><b>How to pay NR: </b>{db.settings.nr_pay_to}</div>}
+        {db.settings.nr_pay_to && <div style={{ fontSize: 12, background: 'var(--soft)', borderRadius: 8, padding: '8px 10px' }}><b>How to pay NR: </b>{db.settings.nr_pay_to}</div>}
         <div style={{ fontSize: 10.5, color: '#8A8FA8' }}>Gig money is the singer's. This statement covers only NR's management fee.</div>
       </div>
     </div>

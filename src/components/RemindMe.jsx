@@ -22,10 +22,10 @@ export default function RemindMe({ gigId, contactId, owner, onDone }) {
   const chip = (on, label, onClick) => <button key={label} className={'chip' + (on ? ' on' : '')} style={{ minHeight: 34, padding: '5px 11px', fontSize: 13 }} onClick={onClick}>{label}</button>
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#F6F7FB', borderRadius: 12, padding: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--soft)', borderRadius: 12, padding: 12 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <b style={{ fontSize: 14 }}>Remind me</b>
-        <button onClick={() => onDone(false)} aria-label="Cancel" style={{ border: 0, background: '#E6E8F0', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
+        <button onClick={() => onDone(false)} aria-label="Cancel" style={{ border: 0, background: 'var(--soft)', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', color: 'var(--muted)' }}>✕</button>
       </div>
       <div className="chips">
         {quick.map(([l, d]) => chip(!pick && due === d, l, () => { setPick(false); setDue(d) }))}
