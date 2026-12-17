@@ -5,5 +5,7 @@ import { applyTheme } from './lib/theme.js'
 applyTheme()
 import { watchLayout } from './lib/layout.js'
 watchLayout()
+import { watchSwipeBack } from './lib/swipeBack.js'
+watchSwipeBack()
 
 createRoot(document.getElementById('root')).render(<App />)
