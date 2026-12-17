@@ -1,0 +1,56 @@
+import { today, addDays, daysBetween } from './dates.js'
+import { managerOf, songListDays } from './store.jsx'
+import { singerBalance } from './books.js'
+
+// One list of everything the office has to do. Home and To-do both count from here,
+// so the numbers always match.
+export function todoItems(db, user) {
+  const t = today()
+  const singerOf = (id) => db.singers.find((s) => s.id === id)
+  const gigMine = (g) => g.singers.some((s) => managerOf(singerOf(s.singer_id)) === user.name)
+  const items = []
+  for (const r of db.reminders || []) if (!r.done)
+    items.push({ key: 'r' + r.id, kind: 'rem', due: r.due, mine: r.owner === user.name || (r.loop || []).includes(user.name), r })
+  for (const c of db.calls) if (c.outcome === 'open')
+    items.push({ key: 'c' + c.id, kind: 'call', due: c.follow_up_on || t, mine: (c.singer_ids || []).some((id) => managerOf(singerOf(id)) === user.name) || !(c.singer_ids || []).length, c })
+  for (const g of db.gigs) {
+    if (g.status === 'hold')
+      items.push({ key: 'h' + g.id, kind: 'hold', due: addDays(g.hold_since || t, g.hold_remind_days || 3), mine: gigMine(g), g })
+    if (g.status === 'inquiry' && g.event_date >= t)
+      items.push({ key: 'i' + g.id, kind: 'inq', due: g.follow_up_on || addDays(g.inquiry_since || t, 3), mine: gigMine(g), g })
+    if (g.status === 'confirmed' && g.event_date >= t && g.song_list !== 'received') {
+      const sent = g.song_list === 'requested' && g.song_list_sent_at
+      const due = sent ? addDays(g.song_list_sent_at, 7) : addDays(g.event_date, -songListDays(g, db.settings))
+      if (daysBetween(t, due) <= 14) items.push({ key: 's' + g.id, kind: 'songs', due, mine: gigMine(g), g })
+    }
+    if (g.checkin === 'unpaid') items.push({ key: 'u' + g.id, kind: 'unpaid', due: g.event_date < t ? g.event_date : t, mine: gigMine(g), g })
+    for (const p of g.payments || []) if (['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on)
+      items.push({ key: 'p' + p.id, kind: 'held', due: addDays(p.paid_on || t, 7), mine: gigMine(g), g, p })
+  }
+  for (const s of db.singers) {
+    const late = singerBalance(db, s).rows.filter((r) => r.open > 0 && r.due < t)
+    if (late.length) items.push({ key: 'st' + s.id, kind: 'stmt', due: late[late.length - 1].due, mine: managerOf(s) === user.name, s, rows: late, amount: late.reduce((a, r) => a + r.open, 0) })
+  }
+  return items.sort((a, b) => a.due.localeCompare(b.due))
+}
+
+export const TODO_CHIPS = [
+  ['all', 'All', () => true],
+  ['mine', 'Mine', (i) => i.mine],
+  ['holds', 'Holds', (i) => i.kind === 'hold' || i.kind === 'inq'],
+  ['money', 'Money', (i) => i.kind === 'unpaid' || i.kind === 'held' || i.kind === 'stmt'],
+  ['songs', 'Songs', (i) => i.kind === 'songs'],
+  ['calls', 'Calls', (i) => i.kind === 'call' || i.kind === 'rem'],
+]
+
+// Numbers for the Home screen — same source as the To-do list
+export function todoCounts(db, user) {
+  const t = today()
+  const all = todoItems(db, user)
+  return {
+    dueToday: all.filter((i) => i.due <= t).length,
+    holds: all.filter((i) => i.kind === 'hold' || i.kind === 'inq').length,
+    holdsLate: all.filter((i) => (i.kind === 'hold' || i.kind === 'inq') && i.due <= t).length,
+    songs: all.filter((i) => i.kind === 'songs').length,
+  }
+}

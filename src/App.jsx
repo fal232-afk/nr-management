@@ -1,0 +1,228 @@
+import { useEffect, useState } from 'react'
+import { StoreProvider, useStore, otRule } from './lib/store.jsx'
+import { money } from './lib/dates.js'
+import { TabBar, Header, Avatar } from './components/ui.jsx'
+import Login from './screens/Login.jsx'
+import Home from './screens/office/Home.jsx'
+import Todo from './screens/office/Todo.jsx'
+import NewGig from './screens/office/NewGig.jsx'
+import Contacts from './screens/office/Contacts.jsx'
+import Calendar from './screens/Calendar.jsx'
+import Reports from './screens/Reports.jsx'
+import GigPage from './screens/GigPage.jsx'
+import ClientLink from './screens/ClientLink.jsx'
+import MyGigs from './screens/singer/MyGigs.jsx'
+import StageView from './screens/singer/StageView.jsx'
+import Invoice from './screens/office/Invoice.jsx'
+import Contract from './screens/office/Contract.jsx'
+import Money from './screens/office/Money.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
+import MyLibrary from './screens/singer/MyLibrary.jsx'
+import SignLink from './screens/SignLink.jsx'
+import { buildIcs, downloadIcs } from './lib/ics.js'
+import SingerPage from './screens/office/SingerPage.jsx'
+import Settings from './screens/office/Settings.jsx'
+import DocPicker from './screens/office/DocPicker.jsx'
+import Library from './screens/office/Library.jsx'
+import TestDrive, { testDriveProgress } from './screens/office/TestDrive.jsx'
+import PaymentScan from './screens/PaymentScan.jsx'
+import { PressKitPage, PressKitEditor } from './components/PressKit.jsx'
+import { templateFor, fillContract } from './lib/contract.js'
+import BusinessProfile from './components/BusinessProfile.jsx'
+import { useT } from './lib/i18n.js'
+import { setLocale } from './lib/dates.js'
+
+const OFFICE_TABS = [['home', 'Home', 'home'], ['calendar', 'Calendar', 'cal'], ['todo', 'To-do', 'todo'], ['library', 'Library', 'book'], ['reports', 'Money', 'chart']]
+const SINGER_TABS = [['gigs', 'My Gigs', 'note'], ['calendar', 'Calendar', 'cal'], ['library', 'Library', 'book'], ['numbers', 'My Numbers', 'chart'], ['profile', 'Profile', 'user']]
+
+function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
+  const { db, user, singer, venue, signOut, resetDemo, updateSinger } = useStore()
+  const { t } = useT()
+  const s = user.singer_id && singer(user.singer_id)
+  const [sub, setSub] = useState(null)
+  const exportCal = () => {
+    const gigs = s ? db.gigs.filter((g) => g.singers.some((x) => x.singer_id === s.id)) : db.gigs
+    downloadIcs(buildIcs(gigs.filter((g) => g.event_date >= new Date().toISOString().slice(0, 10)), venue), s ? `${s.name.split(' ')[0]}-gigs.ics` : 'nr-gigs.ics')
+  }
+  const field = (k, label) => (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="lbl">{label}</span>
+      <input className="input" value={s[k] || ''} onChange={(e) => updateSinger(s.id, { [k]: e.target.value })} /></label>
+  )
+  if (s) {
+    const back = <button className="link" onClick={() => setSub(null)}>{t('‹ Back')}</button>
+    if (sub === 'biz') return (
+      <div className="page">{back}
+        <h1 className="h" style={{ fontSize: 24 }}>{t('My business info')}</h1>
+        <div className="card">
+          <p className="lbl">{t('Invoices go out as')}</p>
+          {field('business_name', t('Business name (you or your corp)'))}
+          {field('business_address', t('Address'))}
+          {field('payment_instructions', t('How to pay you (Zelle, checks payable to…)'))}
+          <div className="kv"><span>W-9</span><span className="pill">{t('Upload in the live version')}</span></div>
+          <div className="kv"><span>{t('Overtime rate')}</span><span>{money(otRule(s).rate)} / {otRule(s).block} {t('min')}</span></div>
+        </div>
+        <BusinessProfile s={s} canEdit={false} t={t} />
+      </div>)
+    if (sub === 'press') return <div className="page">{back}<h1 className="h" style={{ fontSize: 24 }}>{t('My press kit')}</h1><PressKitEditor s={s} /></div>
+    const Row = ({ icon, label, sub: hint, onClick, right, danger }) => (
+      <button onClick={onClick} className="row" style={{ gap: 12, border: 0, borderTop: '1px solid var(--line)', background: 'none', padding: '13px 14px', width: '100%', textAlign: 'start', cursor: onClick ? 'pointer' : 'default' }}>
+        <span style={{ width: 34, height: 34, borderRadius: 10, background: danger ? '#FDECEC' : '#EEF0FA', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{icon}</span>
+        <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15, color: danger ? 'var(--due)' : 'var(--ink)' }}>{label}</b>{hint && <div className="mut" style={{ fontSize: 12 }}>{hint}</div>}</span>
+        {right ?? (onClick && <span className="mut" style={{ fontSize: 18 }}>›</span>)}
+      </button>
+    )
+    const pk = s.press || {}
+    return (
+      <div className="page">
+        {asTab ? <Header title={t('Profile')} onAvatar={onAvatar} /> : <button className="link" onClick={close}>{t('‹ Back')}</button>}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '6px 0' }}>
+          <Avatar singer={s} size={92} />
+          <b style={{ fontSize: 20 }}>{s.full_name}</b>
+          <span className="mut">{t('Singer')} · {t('demo account')}</span>
+        </div>
+        <div className="card" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          <Row icon="🌐" label={t('Language')} right={
+            <span className="seg" style={{ flex: 'none' }} onClick={(e) => e.stopPropagation()}>
+              <button className={(s.lang || 'en') === 'en' ? 'on' : ''} onClick={() => updateSinger(s.id, { lang: 'en' })}>EN</button>
+              <button className={s.lang === 'he' ? 'on' : ''} onClick={() => updateSinger(s.id, { lang: 'he' })}>עב</button>
+            </span>} />
+          <Row icon="📅" label={t('Add to my calendar')} sub={t('Apple or Google Calendar')} onClick={exportCal} />
+          <Row icon="💼" label={t('My business info')} sub={s.business_name || t('Invoices, W-9, how to pay you')} onClick={() => setSub('biz')} />
+          <Row icon="🎤" label={t('My press kit')} sub={[(pk.headshots || []).length && `${pk.headshots.length + (s.photo ? 1 : 0)} ${t('photos')}`, pk.bio && t('Bio')].filter(Boolean).join(' · ') || t('Headshot, bio, videos')} onClick={() => setSub('press')} />
+        </div>
+        <div className="card" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          <Row icon="↺" label={t('Reset sample data')} onClick={() => { resetDemo(); close?.() }} />
+          <Row icon="⎋" label={t('Sign out')} onClick={signOut} danger />
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="page">
+      {asTab ? <Header title={t('Profile')} onAvatar={onAvatar} /> : <button className="link" onClick={close}>{t('‹ Back')}</button>}
+      <div className="card">
+        <b style={{ fontSize: 18 }}>{user.name}</b>
+        <span className="mut">NR office · demo account</span>
+      </div>
+      {onBeta && (() => { const [d, n] = testDriveProgress(db); return (
+        <button onClick={onBeta} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer', textAlign: 'left', background: 'linear-gradient(90deg,#EEF0FA,#E6F4FC)', borderColor: '#C9CCE3', padding: '10px 14px' }}>
+          <span style={{ fontSize: 24 }}>🧪</span>
+          <span style={{ flex: 1 }}><b>Test drive</b><div className="mut" style={{ fontSize: 12 }}>{d} of {n} features tried · tap to continue</div></span>
+          <b style={{ color: 'var(--navy)' }}>{Math.round((d / n) * 100)}%</b>
+        </button>) })()}
+      <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
+      <div className="card">
+        <p className="lbl">Calendar</p>
+        <span className="mut">Add all upcoming gigs and holds to Apple or Google Calendar. In the live version this becomes a link that keeps itself up to date.</span>
+        <button className="btn ghost" onClick={exportCal}>Add to my calendar</button>
+      </div>
+      <div className="card">
+        <button className="btn ghost" onClick={() => { resetDemo(); close?.() }}>Reset sample data</button>
+        <button className="btn" onClick={signOut}>Sign out</button>
+      </div>
+    </div>
+  )
+}
+
+function Shell() {
+  const { db, user, signIn, gig, singer: singerOf, contact, venue, updateGig, storage } = useStore()
+  const [tab, setTab] = useState(null)
+  const [gigId, setGigId] = useState(null)
+  const [stage, setStage] = useState(false)
+  const [todoChip, setTodoChip] = useState(null)
+  const [libStart, setLibStart] = useState(null)
+  const [overlay, setOverlay] = useState(null) // 'new' | 'account' | 'statements'
+  const [doc, setDoc] = useState(null) // 'invoice' | 'contract' on the open gig
+  const [singerId, setSingerId] = useState(null) // office: a singer's page
+  const [preset, setPreset] = useState(null)
+  const [presetDate, setPresetDate] = useState(null)
+  const [payFor, setPayFor] = useState(null)
+  const [singerFrom, setSingerFrom] = useState(null)
+  const { t, dir } = useT()
+  setLocale(dir === 'rtl' ? 'he-IL' : 'en-US')
+  useEffect(() => { window.scrollTo(0, 0) }, [tab, gigId, overlay, stage, doc, singerId])
+  if (!user) return <Login />
+
+  const office = user.role === 'office'
+  const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i])
+  const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
+  const open = (id) => { setOverlay(null); setStage(false); setDoc(null); setGigId(id) }
+  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); setPreset(null); k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
+  const openSinger = (id) => { setSingerFrom(gigId); setGigId(null); setOverlay(null); setSingerId(id) }
+  // The test drive jumps around the app with these
+  const nav = {
+    tab: (k) => { setOverlay(null); setSingerId(null); go(k) },
+    gig: (id) => { setSingerId(null); open(id) },
+    doc: (id, d) => { setSingerId(null); open(id); setDoc(d) },
+    docs: () => { setSingerId(null); setGigId(null); setOverlay('docs') },
+    pay: () => { setSingerId(null); setGigId(null); setOverlay('pay') },
+    settings: () => { setSingerId(null); setGigId(null); setOverlay('settings') },
+    singer: (id) => { setOverlay(null); openSinger(id) },
+    as: (sid) => { const s = singerOf(sid); signIn({ role: 'singer', name: s.name, singer_id: sid }) },
+    asOffice: (n) => signIn({ role: 'office', name: n }),
+    client: (gid) => { location.hash = 'song/' + gid },
+    sign: (gid) => {
+      const g = gig(gid)
+      if (!g.contract?.sent_at) {
+        const s = singerOf(g.singers[0]?.singer_id), dep = (g.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0)
+        updateGig(gid, { contract: { ...(g.contract || {}), text: g.contract?.text || fillContract(templateFor(db.settings, s, 'en'), { g, s, client: contact(g.client_id), venue: venue(g.venue_id), deposit: dep, lang: 'en' }), lang: 'en', sent_at: new Date().toISOString().slice(0, 10), office_signed: { name: user.name, at: new Date().toISOString().slice(0, 10) } } }, `${user.name}: sent the contract for signature`)
+      }
+      setTimeout(() => { location.hash = 'sign/' + gid }, 50)
+    },
+  }
+  const onAvatar = () => setOverlay('account')
+
+  if (stage && gigId) return <StageView id={gigId} back={() => setStage(false)} />
+
+  let body
+  if (overlay === 'account') body = <Account close={() => setOverlay(null)} onSettings={() => setOverlay('settings')} onBeta={() => setOverlay('beta')} />
+  else if (overlay === 'pay') body = <PaymentScan back={() => { setOverlay(null); setPayFor(null) }} presetGig={payFor} open={(id) => { setOverlay(null); setPayFor(null); open(id) }} />
+  else if (overlay === 'beta') body = <TestDrive back={() => setOverlay(null)} nav={nav} />
+  else if (overlay === 'settings') body = <Settings back={() => setOverlay('account')} />
+  else if (overlay === 'docs') body = <DocPicker back={() => setOverlay(null)} pick={(id, d) => { setOverlay(null); setGigId(id); setDoc(d) }} />
+  else if (overlay === 'new') body = <NewGig done={() => { setOverlay(null); setPreset(null); setPresetDate(null) }} open={(id) => { setPreset(null); setPresetDate(null); setSingerId(null); open(id) }} presetSinger={preset} presetDate={presetDate} />
+  else if (gigId && doc === 'invoice') body = <Invoice gigId={gigId} back={() => setDoc(null)} />
+  else if (gigId && doc === 'contract') body = <Contract gigId={gigId} back={() => setDoc(null)} />
+  else if (gigId) body = <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} />
+  else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); setOverlay('new') }} />
+  else if (current === 'home') body = <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} />
+  else if (current === 'library') body = office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary open={open} onAvatar={onAvatar} />
+  else if (current === 'todo') body = <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} />
+  else if (current === 'calendar') body = <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} />
+  else if (current === 'reports') body = <Money open={open} onAvatar={onAvatar} />
+  else if (current === 'gigs') body = <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} />
+  else if (current === 'numbers') body = <Reports open={open} onAvatar={onAvatar} mine />
+  else body = <Account asTab onAvatar={onAvatar} />
+
+  return (
+    <div className="app" dir={dir} lang={dir === 'rtl' ? 'he' : 'en'}>
+      {(!storage.ok || storage.mb > 4.2) && (
+        <div role="alert" style={{ background: storage.ok ? '#FFF4DB' : '#FDECEC', color: storage.ok ? '#7A5200' : '#9B1C1C', fontSize: 13, fontWeight: 600, padding: '8px 14px', borderBottom: '1px solid rgba(0,0,0,.08)' }}>
+          {storage.ok ? `⚠️ This phone’s demo storage is almost full (${storage.mb.toFixed(1)} of ~5 MB). Big photos may stop saving.` : '⚠️ Your last change didn’t save — this phone’s demo storage is full. Remove some photos or screenshots, or reset sample data in your profile.'}
+          <div style={{ fontWeight: 400, opacity: .85 }}>The live version keeps photos online, so this goes away.</div>
+        </div>
+      )}
+      {body}
+      {overlay !== 'new' && <TabBar tabs={tabs} current={gigId || singerId ? null : current} go={go} />}
+    </div>
+  )
+}
+
+// A fresh shell per signed-in user, so nothing from the last user's screen carries over
+function Keyed() {
+  const { user } = useStore()
+  const [hash, setHash] = useState(location.hash)
+  const [n, setN] = useState(0)
+  useEffect(() => { const f = () => setHash(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  if (!user) setLocale('en-US')
+  const backToApp = user ? () => { history.replaceState(null, '', location.pathname); setHash('') } : null
+  const page = hash.startsWith('#song/') ? <ClientLink gigId={hash.slice(6)} backToApp={backToApp} />
+    : hash.startsWith('#sign/') ? <SignLink gigId={hash.slice(6)} backToApp={backToApp} />
+    : hash.startsWith('#press/') ? <PressKitPage singerId={hash.slice(7)} backToApp={backToApp} /> : null
+  if (page) return <ErrorBoundary key={'p' + n} onReset={() => setN(n + 1)}>{page}</ErrorBoundary>
+  return <ErrorBoundary key={n} onReset={() => setN(n + 1)}><Shell key={user ? user.role + user.name : 'out'} /></ErrorBoundary>
+}
+
+export default function App() {
+  return <StoreProvider><Keyed /></StoreProvider>
+}

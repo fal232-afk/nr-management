@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { useStore } from '../../lib/store.jsx'
+import { today, addDays, daysBetween, nice, money } from '../../lib/dates.js'
+import { Header } from '../../components/ui.jsx'
+import RemindMe from '../../components/RemindMe.jsx'
+import Reach from '../../components/Reach.jsx'
+import { todoItems, TODO_CHIPS } from '../../lib/todo.js'
+
+export default function Todo({ open, onAvatar, startChip, onMoney }) {
+  const { db, user, singer, contact, gig, updateGig, updateCall, addGig, updateReminder } = useStore()
+  const t = today()
+  const [chip, setChip] = useState(startChip || (user.name === 'Nachman' ? 'all' : 'mine'))
+  const [adding, setAdding] = useState(false)
+  const [snooze, setSnooze] = useState(null)
+  const [closing, setClosing] = useState(null)
+
+  const names = (g) => g.singers.map((s) => singer(s.singer_id)?.name).join(' + ')
+  const full = (g) => g.singers.map((s) => singer(s.singer_id)?.full_name).join(' & ')
+  const first = (n) => (n || '').split(' ')[0]
+  // Who to reach on a gig: the agent if there is one (for holds), otherwise the customer
+  const whoFor = (g, preferAgent) => { const a = contact(g.agent_id), c = contact(g.client_id), r = contact(g.referrer_id); return (preferAgent && a?.phone ? a : preferAgent && r?.phone ? r : c?.phone ? c : a?.phone ? a : r) || null }
+  const logContact = (g, who, how) => g && updateGig(g.id, {}, `${user.name}: ${how === 'call' ? 'called' : 'WhatsApp to'} ${who?.name || ''}`)
+  const songLink = (g) => `${location.href.split('#')[0]}#song/${g.id}`
+
+  const items = todoItems(db, user)
+  const [, , test] = TODO_CHIPS.find(([k]) => k === chip) || TODO_CHIPS[0]
+  const shown = items.filter(test)
+  const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
+  const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }
+  const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
+  const When = ({ d }) => <span className={'pill ' + (d < t ? 'due' : d === t ? 'hold' : '')}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
+  const Top = ({ i, title, sub, onOpen }) => (
+    <button className="row" onClick={onOpen} style={{ justifyContent: 'space-between', alignItems: 'flex-start', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: onOpen ? 'pointer' : 'default', width: '100%' }}>
+      <div style={{ minWidth: 0 }}><div className="row" style={{ gap: 6 }}><Tag i={i} /><b style={{ fontSize: 15, color: 'var(--ink)' }}>{title}</b></div><div className="mut">{sub}</div></div>
+      <When d={i.due} />
+    </button>
+  )
+
+  const Card = ({ i }) => {
+    const late = i.due <= t
+    if (i.kind === 'rem') { const r = i.r, g = r.gig_id && gig(r.gig_id), c = r.contact_id && contact(r.contact_id); const w = c?.phone ? c : g ? whoFor(g) : null; return (
+      <div className={'card' + (late ? ' hold-card' : '')}>
+        <Top i={i} title={r.note || (g ? g.title : c ? c.name : 'Reminder')} sub={[g && `${g.title} · ${nice(g.event_date)}`, c && c.name, `for ${r.owner}${(r.loop || []).length ? ' + ' + r.loop.join(', ') : ''}`].filter(Boolean).join(' · ')} onOpen={g ? () => open(g.id) : undefined} />
+        {w && snooze !== r.id && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={g ? `Hi ${first(w.name)}, following up about ${g.title} on ${nice(g.event_date)}.` : `Hi ${first(w.name)}, just following up.`} />}
+        {snooze === r.id
+          ? <div className="chips">{[['Tomorrow', 1], ['3 days', 3], ['1 week', 7], ['1 month', 30]].map(([l, n]) => <button key={l} className="chip" style={{ minHeight: 34, padding: '5px 11px', fontSize: 13 }} onClick={() => { updateReminder(r.id, { due: addDays(t, n) }); setSnooze(null) }}>{l}</button>)}</div>
+          : <div className="row"><button className="btn ghost small" style={btn} onClick={() => setSnooze(r.id)}>Snooze</button><button className="btn small" style={btn} onClick={() => updateReminder(r.id, { done: true, done_at: t })}>Done ✓</button></div>}
+      </div>) }
+    if (i.kind === 'call') { const c = i.c; return (
+      <div className="card">
+        <Top i={i} title={c.caller} sub={[c.dates?.map(nice).join(', '), c.singer_ids?.map((id) => singer(id)?.name).join(', '), c.note].filter(Boolean).join(' · ')} />
+        {closing !== c.id && <Reach phone={contact(c.contact_id)?.phone || c.phone} name={c.caller} text={`Hi ${first(c.caller)}, following up on your call about ${c.singer_ids?.map((id) => singer(id)?.full_name).join(' / ') || 'a date'}${c.dates?.length ? ` for ${c.dates.map(nice).join(', ')}` : ''}.`} />}
+        {closing === c.id ? (
+          <div className="chips">{['Too expensive', 'Not available', 'Went elsewhere', 'Just checking'].map((r) => <button key={r} className="chip" style={{ minHeight: 34, padding: '6px 11px', fontSize: 13 }} onClick={() => { updateCall(c.id, { outcome: r === 'Just checking' ? 'just_checking' : 'lost', lost_reason: r }); setClosing(null) }}>{r}</button>)}</div>
+        ) : (
+          <div className="row">
+            <button className="btn ghost small" style={btn} onClick={() => updateCall(c.id, { follow_up_on: addDays(t, 7) })}>In a week</button>
+            <button className="btn ghost small" style={btn} onClick={() => setClosing(c.id)}>Close</button>
+            <button className="btn small" style={btn} disabled={!c.dates?.length} onClick={() => {
+              const caller = db.contacts.find((x) => x.id === c.contact_id)
+              const g = addGig({ title: `${(c.caller || '').split(' ').slice(-1)[0]} booking`, status: 'hold', event_date: c.dates[0], event_type: 'Wedding',
+                client_id: caller?.kind === 'agent' ? null : caller?.id, agent_id: caller?.kind === 'agent' ? caller.id : null,
+                agent_commission_pct: caller?.default_commission_flat == null ? caller?.default_commission_pct ?? null : null, agent_commission_flat: caller?.default_commission_flat ?? null, source: caller?.kind === 'agent' ? 'agent' : null,
+                singers: (c.singer_ids || []).slice(0, 1).map((sid) => ({ singer_id: sid, final_fee: db.singers.find((x) => x.id === sid)?.base ?? null, overtime_amount: 0 })) })
+              updateCall(c.id, { outcome: 'held', gig_id: g.id }); open(g.id)
+            }}>Make it a hold</button>
+          </div>
+        )}
+      </div>) }
+    if (i.kind === 'hold') { const g = i.g, w = whoFor(g, true); return (
+      <div className={'card' + (late ? ' hold-card' : '')}>
+        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · ${daysBetween(g.hold_since || t, t)} days on hold`} onOpen={() => open(g.id)} />
+        {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, checking in on the hold for ${full(g)} on ${nice(g.event_date)}. Should we confirm it?`} />}
+        <div className="row">
+          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { hold_since: t, hold_remind_days: 3 }, 'Hold: remind again in 3 days')}>In 3 days</button>
+          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Hold released' }, 'Hold released')}>Release</button>
+          <button className="btn small" style={btn} onClick={() => updateGig(g.id, { status: 'confirmed' }, 'Confirmed')}>Confirm</button>
+        </div>
+      </div>) }
+    if (i.kind === 'inq') { const g = i.g, w = whoFor(g, true); return (
+      <div className="card" style={{ borderStyle: 'dashed' }}>
+        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)}`} onOpen={() => open(g.id)} />
+        {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, following up on ${full(g)} for ${nice(g.event_date)}. Would you like us to hold the date?`} />}
+        <div className="row">
+          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Inquiry closed' }, 'Inquiry closed')}>Close</button>
+          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'hold', hold_since: t, hold_remind_days: 3 }, 'Inquiry → hold')}>Make it a hold</button>
+          <button className="btn small" style={btn} onClick={() => updateGig(g.id, { status: 'confirmed' }, 'Confirmed')}>Confirm</button>
+        </div>
+      </div>) }
+    if (i.kind === 'songs') { const g = i.g, w = whoFor(g), sent = g.song_list === 'requested'; return (
+      <div className="card">
+        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · ${sent ? 'link sent, follow up' : 'send the link'}`} onOpen={() => open(g.id)} />
+        {w && <Reach phone={w.phone} name={w.name}
+          onSent={(how) => { if (how === 'whatsapp' && !sent) updateGig(g.id, { song_list: 'requested', song_list_sent_at: t }, `${user.name}: song-list link sent by WhatsApp to ${w.name}`); else logContact(g, w, how) }}
+          text={sent ? `Hi ${first(w.name)}, just a reminder to fill in the song list for ${g.title} (${nice(g.event_date)}): ${songLink(g)}`
+            : `Hi ${first(w.name)}! Mazel tov. Here’s the link to fill in the song list for ${g.title} on ${nice(g.event_date)}. No login needed, it saves as you go: ${songLink(g)}`} />}
+      </div>) }
+    if (i.kind === 'unpaid') { const g = i.g, w = whoFor(g); return (
+      <div className="card">
+        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · singer says not paid`} onOpen={() => open(g.id)} />
+        {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, hope the simcha was beautiful! A quick reminder about the balance for ${full(g)} at ${g.title}. Thank you!`} />}
+      </div>) }
+    if (i.kind === 'held') { const { g, p } = i; const w = db.contacts.find((x) => x.name === p.holder) || (p.received_by === 'agent' ? contact(g.agent_id) : null); return (
+      <div className="card">
+        <Top i={i} title={`${p.holder || p.received_by} holds $${Number(p.amount).toLocaleString()}`} sub={`${g.title} · held ${p.paid_on ? daysBetween(p.paid_on, t) + ' days' : ''}`} onOpen={() => open(g.id)} />
+        {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, checking on the $${Number(p.amount).toLocaleString()} for ${g.title} (${nice(g.event_date)}). When can it be passed to ${full(g)}?`} />}
+      </div>) }
+    if (i.kind === 'stmt') { const { s, rows, amount } = i; return (
+      <div className="card">
+        <Top i={i} title={`${s.full_name} owes NR ${money(amount)}`} sub={rows.map((r) => r.label).join(', ') + ' · statement overdue'} onOpen={onMoney} />
+        <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(`Hi ${first(s.full_name)}, a reminder: NR's fee of ${money(amount)} for ${rows.map((r) => r.label).join(', ')} is past due. ${db.settings.nr_pay_to || ''} Thank you!`)}`} target="_blank" rel="noreferrer" style={{ background: '#128C4A', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>WhatsApp {first(s.full_name)}</a>
+      </div>) }
+    return null
+  }
+
+  return (
+    <div className="page">
+      <Header title="To-do" onAvatar={onAvatar} />
+      <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
+        {TODO_CHIPS.map(([k, l, f]) => <button key={k} className={'chip' + (chip === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => setChip(k)}>{l} {items.filter(f).length}</button>)}
+      </div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>{!adding && <button className="link" onClick={() => setAdding(true)}>+ New reminder</button>}</div>
+      {adding && <RemindMe onDone={() => setAdding(false)} />}
+      {shown.length === 0 && <p className="mut">Nothing here. Add a reminder from any gig or contact with “Remind me”.</p>}
+      {groups.map(([label, list]) => list.length > 0 && (
+        <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p className="lbl" style={{ margin: '6px 0 0' }}>{label} · {list.length}</p>
+          {list.map((i) => <Card key={i.key} i={i} />)}
+        </div>
+      ))}
+    </div>
+  )
+}

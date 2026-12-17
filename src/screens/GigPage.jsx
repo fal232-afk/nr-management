@@ -1,0 +1,562 @@
+import { useState } from 'react'
+import { useStore, gigMoney, agreedText, managerOf, songListDays } from '../lib/store.jsx'
+import { long, hebrew, money, today, addDays, nice, daysBetween } from '../lib/dates.js'
+import { useT, hebrewHe, longHe } from '../lib/i18n.js'
+import AgreedTime from '../components/AgreedTime.jsx'
+import RemindMe from '../components/RemindMe.jsx'
+import Feedback from '../components/Feedback.jsx'
+import { CelebratingView, CelebratingEditor } from '../components/Celebrating.jsx'
+import { buildSlots } from '../lib/songTemplate.js'
+import { StatusPill, Avatar } from '../components/ui.jsx'
+import SongList from './SongList.jsx'
+import { visibleSongs, typedHistory } from '../lib/library.js'
+import { VoiceNotes } from '../components/SongSheet.jsx'
+import OvertimeEditor, { otLine } from '../components/OvertimeEditor.jsx'
+
+const STAGES = ['inquiry', 'hold', 'confirmed', 'done', 'settled']
+const BOOKED = [['management', 'Management'], ['singer', 'Singer'], ['client', 'Client'], ['recommended', 'Recommended']]
+const METHODS = ['zelle', 'paypal', 'card', 'cash', 'check', 'other']
+const HOLDERS = [['singer', 'Singer'], ['nr', 'NR'], ['agent', 'Agent'], ['band', 'Band'], ['other', 'Other']]
+const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}` }
+const uid = () => Math.random().toString(36).slice(2, 9)
+const REGIONS = {
+  Brooklyn: ['Williamsburg', 'Boro Park', 'Flatbush', 'Crown Heights', 'Other Brooklyn'],
+  'Rockland / Orange': ['Monsey', 'Monroe', 'New Square', 'Other'],
+  'New Jersey': ['Lakewood', 'Toms River', 'Passaic', 'Teaneck', 'Other NJ'],
+  Upstate: ['Catskills', 'Other upstate'],
+  'Long Island / Queens': ['Five Towns', 'Far Rockaway', 'Queens', 'Other'],
+  'Other US': ['LA', 'Chicago', 'Miami', 'Baltimore', 'Other'],
+  Overseas: ['Israel', 'England', 'Antwerp', 'Montreal / Canada', 'Other'],
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1)
+
+// One gig. Office sees and edits everything. A singer sees everything on his gig and edits
+// times, names, music, song list, payment proof and notes — never status, fee, commission or client.
+export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
+  const [bigProof, setBigProof] = useState(null)
+  const [tab, setTab] = useState('details')
+  const [payOpen, setPayOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
+  const { db, gig, user, singer, contact, venue, updateGig, addVenue, addContact, reminders, addSong } = useStore()
+  const { t, lang } = useT()
+  const [remind, setRemind] = useState(false)
+  const [remSaved, setRemSaved] = useState(false)
+  const g = gig(id)
+  const office = user.role === 'office'
+  const [edit, setEdit] = useState(null)       // which section is in edit mode
+  const [f, setF] = useState({})                // the open form's fields
+  const [songs, setSongs] = useState(false)
+  const [copied, setCopied] = useState(false)
+  if (!g) return <div className="page"><button className="link" onClick={back}>{t('‹ Back')}</button><p>Not found.</p></div>
+
+  const set = (patch, log) => updateGig(g.id, patch, log ? `${user.name}: ${log}` : null)
+  const openForm = (key, init = {}) => { setEdit(key); setF(init) }
+  const close = () => { setEdit(null); setF({}) }
+  const field = (k) => ({ value: f[k] ?? '', onChange: (e) => setF({ ...f, [k]: e.target.value }) })
+
+  const client = contact(g.client_id), agent = contact(g.agent_id), v = venue(g.venue_id)
+  const mine = office ? g.singers : g.singers.filter((s) => s.singer_id === user.singer_id)
+  const leadSinger = singer(g.singers[0]?.singer_id)
+
+  if (songs) {
+    const slots = g.slots || buildSlots(g.event_type, g.with_chuppah)
+    return (
+      <div className="page">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <button className="link" onClick={() => setSongs(false)}>‹ {g.title}</button><b>{t('Song list')}</b>
+          <button className="btn small" onClick={onStage} style={{ padding: '0 14px' }}>▶ {t('Perform')}</button>
+        </div>
+        <SongList t={t} bank={visibleSongs(db, user)} history={typedHistory(db, user)} who={user.name}
+          onSaveToBank={(x) => addSong(office ? x : { ...x, owner: user.singer_id })} saveLabel={office ? t('Save to NR song bank') : t('Save to my songs')} slots={slots} style={g.community} gigTitle={g.title} prefs={singer(user.singer_id || g.singers[0]?.singer_id)?.song_prefs || {}} singerName={leadSinger?.name?.split(' ')[0]}
+          onChange={(s) => set({ slots: s, song_list: g.song_list === 'none' ? 'started' : g.song_list })}
+          dontPlay={g.dont_play || []} onDontPlay={(d) => set({ dont_play: d })} />
+      </div>
+    )
+  }
+
+  const Head = (title, key, action = 'Edit', onClick) => (
+    <div className="row" style={{ justifyContent: 'space-between' }}>
+      <p className="lbl">{t(title)}</p>
+      {edit !== key && action && <button className="link" onClick={onClick}>{t(action)}</button>}
+    </div>
+  )
+  const SaveRow = (onSave) => (
+    <div className="row">
+      <button className="btn ghost small" style={{ flex: 1 }} onClick={close}>{t('Cancel')}</button>
+      <button className="btn small" style={{ flex: 1 }} onClick={() => { onSave(); close() }}>{t('Save')}</button>
+    </div>
+  )
+  const Chips = (opts, k) => (
+    <div className="chips">
+      {opts.map(([val, label]) => <button key={val} className={'chip' + (f[k] === val ? ' on' : '')} style={{ minHeight: 34, padding: '6px 11px', fontSize: 13 }} onClick={() => setF({ ...f, [k]: val })}>{label}</button>)}
+    </div>
+  )
+
+  const linkUrl = `${location.origin}${location.pathname}#song/${g.id}`
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(linkUrl); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { setCopied(false) }
+    if (g.song_list === 'none') set({ song_list: 'requested', song_list_sent_at: today() }, 'sent the song-list link')
+  }
+
+  return (
+    <div className="page" style={{ paddingTop: 0 }}>
+      {(() => {
+        const gross = g.singers.reduce((a, r) => a + (gigMoney(g, r, singer(r.singer_id)).gross || 0), 0)
+        const paid = (g.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0)
+        const bal = gross - paid
+        const showBal = gross > 0 && (office || g.singers.length === 1)
+        const c = g.contract
+        const col = leadSinger?.color || 'var(--navy)'
+        return (
+          <div style={{ background: col, color: '#fff', margin: '0 -16px', padding: '10px 16px 0', display: 'flex', flexDirection: 'column', gap: 8, position: 'sticky', top: 0, zIndex: 5 }}>
+            <button className="link" onClick={back} style={{ color: '#fff', opacity: .85, alignSelf: 'flex-start' }}>{t('‹ Back')}</button>
+            <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+              <span style={{ display: 'flex' }}>{g.singers.map((r, i) => { const p = singer(r.singer_id); return p && (
+                <button key={p.id} onClick={office && onSinger ? () => onSinger(p.id) : undefined} aria-label={p.full_name} style={{ border: 0, background: 'none', padding: 0, marginInlineStart: i ? -14 : 0, cursor: office ? 'pointer' : 'default' }}>
+                  <span style={{ display: 'block', borderRadius: '50%', border: '3px solid #fff' }}><Avatar singer={p} size={g.singers.length > 1 ? 44 : 54} ring={false} /></span>
+                </button>) })}</span>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 24, lineHeight: 1.05 }}>{g.title}</div>
+                <div style={{ fontSize: 13, opacity: .88 }}>{g.singers.map((r) => singer(r.singer_id)?.name).join(' + ')} · {lang === 'he' ? `${longHe(g.event_date)} · ${hebrewHe(g.event_date)}` : `${nice(g.event_date)}, ${g.event_date.slice(0, 4)} · ${hebrew(g.event_date)}`}{v ? ` · ${v.name}` : ''}</div>
+              </div>
+            </div>
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <button onClick={office ? () => setStatusOpen(!statusOpen) : undefined} style={{ border: 0, cursor: office ? 'pointer' : 'default', padding: 0, background: 'none' }}><StatusPill gig={g} />{office && <span style={{ color: '#fff', fontSize: 11, marginInlineStart: 2 }}>▾</span>}</button>
+              {showBal && <span className="pill" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{bal > 0 ? `${t('Balance')} ${money(bal)}` : t('Paid in full')}</span>}
+              {office && <span className="pill" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{c?.client_signed ? 'Contract ✓' : c?.sent_at ? 'Contract sent' : 'No contract'}</span>}
+              {office && <button onClick={() => setRemind(true)} aria-label="Remind me" style={{ marginInlineStart: 'auto', border: 0, background: 'rgba(255,255,255,.18)', color: '#fff', borderRadius: 999, padding: '3px 10px', fontSize: 13, cursor: 'pointer' }}>⏰</button>}
+            </div>
+            {office && statusOpen && (
+              <div className="chips" style={{ paddingBottom: 4 }}>
+                {STAGES.map((st) => (
+                  <button key={st} className={'chip' + (g.status === st ? ' on' : '')} style={{ padding: '5px 10px', minHeight: 32, fontSize: 12, background: g.status === st ? '#fff' : 'transparent', color: g.status === st ? 'var(--navy)' : '#fff', borderColor: 'rgba(255,255,255,.5)' }}
+                    onClick={() => { set({ status: st, ...(st === 'hold' && !g.hold_since ? { hold_since: today() } : {}) }, `status → ${st}`); setStatusOpen(false) }}>{cap(st)}</button>
+                ))}
+              </div>
+            )}
+            <div className="row" style={{ gap: 0, margin: '0 -16px', background: 'rgba(0,0,0,.16)' }}>
+              {[['details', t('Details')], ['money', t('Money')], ['music', t('Music & songs')], ['papers', office ? t('Papers') : t('Notes')]].map(([k, l]) => (
+                <button key={k} onClick={() => { setTab(k); close() }} style={{ flex: 1, border: 0, background: 'none', color: '#fff', opacity: tab === k ? 1 : .72, fontWeight: tab === k ? 700 : 500, fontSize: 14, padding: '11px 0 9px', borderBottom: `3px solid ${tab === k ? '#7FD3FF' : 'transparent'}`, cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
+
+      {office && remind && <RemindMe gigId={g.id} owner={managerOf(leadSinger)} onDone={(ok) => { setRemind(false); if (ok) { setRemSaved(true); setTimeout(() => setRemSaved(false), 2500) } }} />}
+      {office && (remSaved || (db.reminders || []).some((r) => r.gig_id === g.id && !r.done)) && (
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {remSaved && <span className="pill ok">Reminder saved ✓</span>}
+          {(db.reminders || []).filter((r) => r.gig_id === g.id && !r.done).map((r) => <span key={r.id} className="pill hold">⏰ {nice(r.due)} · {r.owner}</span>)}
+        </div>
+      )}
+
+      {tab === 'details' && <>
+      <div className="chips">
+        {[t(g.event_type), t(g.community), v?.region_sub, agent && `${t('via')} ${agent.name}`].filter(Boolean).map((x) => <span key={x} className="pill">{x}</span>)}
+        {g.event_type === 'Wedding' && (office
+          ? [[true, 'With chuppah'], [false, 'No chuppah'], [null, 'Chuppah: not sure']].map(([val, l]) => <button key={l} className={'chip' + ((g.with_chuppah ?? null) === val ? ' on' : '')} style={{ padding: '3px 9px', minHeight: 28, fontSize: 12 }} onClick={() => set({ with_chuppah: val }, `chuppah → ${l.toLowerCase()}`)}>{t(l)}</button>)
+          : <span className="pill">{t(g.with_chuppah === true ? 'With chuppah' : g.with_chuppah === false ? 'No chuppah' : 'Chuppah: not sure yet')}</span>)}
+      </div>
+      {!office && (
+        <button className="btn" onClick={onStage} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 54, fontSize: 17 }}>
+          <span style={{ fontSize: 16 }}>▶</span> {t('Perform')}
+        </button>
+      )}
+
+      <div className="card">
+        <p className="lbl" style={{ margin: 0 }}>🎤 {t('Voice notes for this booking')}</p>
+        <span className="mut" style={{ fontSize: 12, marginTop: -4 }}>{t('A quick reminder in your voice. Seen by the singer and the office only.')}</span>
+        <VoiceNotes notes={g.voice_notes || []} who={user.name} t={t}
+          onAdd={(n) => updateGig(g.id, { voice_notes: [...(g.voice_notes || []), n] }, `${user.name}: voice note`)}
+          onDelete={(id) => updateGig(g.id, { voice_notes: (g.voice_notes || []).filter((x) => x.id !== id) })} />
+      </div>
+
+      {/* Who's celebrating */}
+      <div className="card" style={g.dont_announce_names ? { borderColor: '#F3B4AD', background: '#FFF6F5' } : undefined}>
+        {Head("Who's celebrating", 'names', 'Edit', () => openForm('names'))}
+        {edit === 'names'
+          ? <CelebratingEditor g={g} onCancel={close} onSave={(patch) => { set(patch, 'updated names'); close() }} />
+          : <CelebratingView g={g} t={t} />}
+        <label className="row" style={{ fontSize: 14, cursor: 'pointer' }}>
+          <input type="checkbox" checked={!!g.dont_announce_names} onChange={(e) => set({ dont_announce_names: e.target.checked }, e.target.checked ? 'asked not to announce names' : 'names may be announced')} style={{ width: 20, height: 20 }} />
+          {t("Don't announce names")}
+        </label>
+      </div>
+
+      {/* Client & booking */}
+      <div className="card">
+        {Head('Client & booking', 'client', office ? 'Edit' : null, () => openForm('client', { cust: g.client_id || '', pct: g.agent_commission_pct ?? '', flat: g.agent_commission_flat ?? '', cmode: g.agent_commission_flat != null ? 'flat' : 'pct', type: g.event_type, community: g.community, title: g.title, sv_name: g.shvoger?.name || '', sv_phone: g.shvoger?.phone || '', sv_note: g.shvoger?.note || '' }))}
+        {g.referrer_id && contact(g.referrer_id) && <div className="kv"><span>{t('Called in by')}</span><span style={{ textAlign: 'right' }}><b>{contact(g.referrer_id).name}</b>{contact(g.referrer_id).phone && <> · <a dir="ltr" href={`tel:${contact(g.referrer_id).phone}`}>{contact(g.referrer_id).phone}</a></>}</span></div>}
+        <div className="kv"><span>{t('Customer')}</span>{client?.name ? <b>{client.name}</b> : office ? <button className="link" onClick={() => openForm('client', { pct: g.agent_commission_pct ?? '', flat: g.agent_commission_flat ?? '', cmode: g.agent_commission_flat != null ? 'flat' : 'pct', type: g.event_type, community: g.community, title: g.title, sv_name: '', sv_phone: '', sv_note: '', cust: '' })}>+ Add the customer</button> : <b>—</b>}</div>
+        {client?.phone && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${client.phone}`}>{client.phone}</a></div>}
+        {agent && <div className="kv"><span>{t('Agent')}</span><b>{agent.name}</b></div>}
+        {g.shvoger?.name && edit !== 'client' && (
+          <div style={{ background: '#FFF6E8', border: '1px solid #F0D29C', borderRadius: 12, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div className="kv"><span style={{ color: 'var(--hold)', fontWeight: 700 }}>🙄 {t('Shvoger')}</span><b>{g.shvoger.name}</b></div>
+            {g.shvoger.phone && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${g.shvoger.phone}`}>{g.shvoger.phone}</a></div>}
+            <span className="mut" style={{ fontSize: 12 }}>{g.shvoger.note || t('Involved, not responsible. Check with the customer before acting on what he says.')}</span>
+          </div>
+        )}
+        {edit === 'client' ? (
+          <>
+            <input className="input" placeholder="Gig title" {...field('title')} />
+            <p className="lbl">Event type</p>
+            {Chips(db.lists.event_type.map((x) => [x, x]), 'type')}
+            <p className="lbl">Community</p>
+            {Chips(db.lists.community.map((x) => [x, x]), 'community')}
+            <p className="lbl">Customer (decides and pays)</p>
+            <input className="input" list="nr-clients" placeholder="Type a name to pick or add" value={f.custName ?? (contact(f.cust)?.name || '')} onChange={(e) => setF({ ...f, custName: e.target.value })} />
+            <datalist id="nr-clients">{db.contacts.filter((x) => ['client', 'planner', 'organization'].includes(x.kind)).map((x) => <option key={x.id} value={x.name} />)}</datalist>
+            {f.custName && !db.contacts.some((x) => x.name.toLowerCase() === f.custName.trim().toLowerCase()) && <input className="input" placeholder="New customer's phone (optional)" inputMode="tel" value={f.custPhone || ''} onChange={(e) => setF({ ...f, custPhone: e.target.value })} />}
+            <p className="lbl">🙄 Shvoger (optional)</p>
+            <span className="mut" style={{ fontSize: 12 }}>The relative who pokes in but isn't responsible. The singer sees this, the client never does.</span>
+            <div className="row"><input className="input" placeholder="Name" {...field('sv_name')} /><input className="input" style={{ width: 150 }} placeholder="Phone" inputMode="tel" {...field('sv_phone')} /></div>
+            <input className="input" placeholder="Note (e.g. the kallah's uncle, will ask for changes)" {...field('sv_note')} />
+            {agent && <>
+              <p className="lbl">Agent commission · {agent.name}</p>
+              <div className="row">
+                <div className="seg" style={{ flex: 1 }}>
+                  <button className={f.cmode !== 'flat' ? 'on' : ''} onClick={() => setF({ ...f, cmode: 'pct' })}>Percent</button>
+                  <button className={f.cmode === 'flat' ? 'on' : ''} onClick={() => setF({ ...f, cmode: 'flat' })}>Flat $</button>
+                </div>
+                {f.cmode === 'flat'
+                  ? <input className="input" style={{ width: 110, padding: 8 }} inputMode="decimal" placeholder="$" {...field('flat')} />
+                  : <input className="input" style={{ width: 90, padding: 8 }} inputMode="decimal" placeholder="%" {...field('pct')} />}
+              </div>
+              <span className="mut" style={{ fontSize: 12 }}>{agent.name}'s usual: {agent.default_commission_flat != null ? `${money(agent.default_commission_flat)} flat` : `${agent.default_commission_pct ?? '—'}%`}. Change it here for this gig only; change the usual on the agent's contact.</span>
+            </>}
+            {SaveRow(() => set({ client_id: (() => { const n = (f.custName ?? '').trim(); if (f.custName === undefined) return g.client_id; if (!n) return null; const ex = db.contacts.find((x) => x.name.toLowerCase() === n.toLowerCase()); return ex ? ex.id : addContact({ name: n, phone: f.custPhone || '', kind: 'client' }).id })(), title: f.title || g.title, event_type: f.type, community: f.community, agent_commission_pct: f.cmode === 'flat' || f.pct === '' ? null : Number(f.pct), agent_commission_flat: f.cmode === 'flat' && f.flat !== '' ? Number(f.flat) : null, shvoger: f.sv_name?.trim() ? { name: f.sv_name.trim(), phone: f.sv_phone, note: f.sv_note } : null }, `booking details updated`))}
+          </>
+        ) : agent && (() => { const m = gigMoney(g, g.singers[0], leadSinger); const usual = agent.default_commission_pct; const custom = agent.default_commission_flat != null ? g.agent_commission_flat !== agent.default_commission_flat : g.agent_commission_flat != null || (usual != null && g.agent_commission_pct !== usual); return (
+          <div className="kv"><span>{t('Commission')}</span><span>{g.agent_commission_flat != null ? `${money(g.agent_commission_flat)} flat` : `${g.agent_commission_pct ?? 0}% · ${money(m.commission)}`}{office && custom && <span className="pill hold" style={{ marginInlineStart: 6 }}>custom</span>}</span></div>) })()}
+        {g.source && <div className="kv"><span>{t('How they found us')}</span><span>{t(cap(g.source))}</span></div>}
+      </div>
+
+      {/* When & where */}
+      <div className="card">
+        {Head('When & where', 'times', 'Edit', () => openForm('times', { times: g.times.length ? g.times : [{ label: 'Arrive', at: '' }], venue_id: g.venue_id || '', dress: g.dress_code || '', agreed: g.agreed || {} }))}
+        {edit === 'times' ? (
+          <>
+            {office && <><span className="lbl">Agreed with the client</span><AgreedTime value={f.agreed} onChange={(a) => setF({ ...f, agreed: a })} /><span className="lbl">Schedule</span></>}
+            {f.times.map((t, i) => (
+              <div key={i} className="row">
+                <input className="input" style={{ flex: 1 }} value={t.label} placeholder={t('Label')} onChange={(e) => setF({ ...f, times: f.times.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} />
+                <input className="input" style={{ width: 120 }} type="time" value={t.at} onChange={(e) => setF({ ...f, times: f.times.map((x, j) => j === i ? { ...x, at: e.target.value } : x) })} />
+              </div>
+            ))}
+            <button className="link" onClick={() => setF({ ...f, times: [...f.times, { label: '', at: '' }] })}>{t('+ Add a time')}</button>
+            {office && (
+              <select className="input" value={f.venue_id} onChange={(e) => setF({ ...f, venue_id: e.target.value })}>
+                <option value="">Hall…</option>
+                {db.venues.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.region_sub}</option>)}
+                <option value="__new">+ New hall or address…</option>
+              </select>
+            )}
+            {f.venue_id === '__new' && (
+              <div className="card" style={{ background: '#F6F7FB' }}>
+                <input className="input" placeholder="Hall name (leave empty for a private home)" {...field('vname')} />
+                <input className="input" placeholder="Address" {...field('vaddr')} />
+                <div className="chips">
+                  {Object.entries(REGIONS).map(([area]) => <button key={area} className={'chip' + (f.varea === area ? ' on' : '')} style={{ minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => setF({ ...f, varea: area, vsub: '' })}>{area}</button>)}
+                </div>
+                {f.varea && <div className="chips">{REGIONS[f.varea].map((sub) => <button key={sub} className={'chip' + (f.vsub === sub ? ' on' : '')} style={{ minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => setF({ ...f, vsub: sub })}>{sub}</button>)}</div>}
+                <input className="input" placeholder="Hall notes: parking, load-in, sound… (optional)" {...field('vnotes')} />
+              </div>
+            )}
+            <input className="input" placeholder={t('Dress code')} {...field('dress')} />
+            {SaveRow(() => {
+              if (f.venue_id === '__new' && f.vaddr) {
+                const nv = addVenue({ name: f.vname || null, address: f.vaddr, region_area: f.varea, region_sub: f.vsub || f.varea, notes: f.vnotes })
+                f.venue_id = nv.id
+              }
+              const before = g.times.map((t) => `${t.label} ${fmtTime(t.at)}`).join(', ')
+              const after = f.times.filter((t) => t.label && t.at)
+              set({ times: after, agreed: f.agreed?.start ? f.agreed : null, venue_id: f.venue_id && f.venue_id !== '__new' ? f.venue_id : g.venue_id, dress_code: f.dress }, `times: ${before || 'none'} → ${after.map((t) => `${t.label} ${fmtTime(t.at)}`).join(', ')}${f.agreed?.start ? ` · agreed ${agreedText(f.agreed)}` : ''}`)
+            })}
+          </>
+        ) : (
+          <>
+            {g.agreed?.start
+              ? <div style={{ background: '#EEF0FA', borderRadius: 12, padding: '8px 12px' }}><span className="mut">{t('Booked for')}</span><div style={{ fontWeight: 700, fontSize: 16 }}><bdi dir="ltr">{agreedText(g.agreed, lang === 'he')}</bdi></div></div>
+              : office && <button className="link" onClick={() => openForm('times', { times: g.times.length ? g.times : [{ label: 'Arrive', at: '' }], venue_id: g.venue_id || '', dress: g.dress_code || '', agreed: { start: '', hours: 4 } })}>+ Agreed hours with the client</button>}
+            {g.times.length ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
+                {g.times.map((x, i) => <div key={i}><div className="mut">{t(x.label)}</div><div className="h" style={{ fontSize: 20 }}>{fmtTime(x.at)}</div></div>)}
+              </div>
+            ) : <span className="mut">{t('No times yet.')}</span>}
+            {v && <div><b style={{ fontSize: 14 }}>{v.name || t('Private address')}</b><div className="mut">{v.address}</div>{v.notes && <div className="mut">{v.notes}</div>}
+              <a href={`https://maps.google.com/?q=${encodeURIComponent(v.address)}`} target="_blank" rel="noreferrer" style={{ fontSize: 14, fontWeight: 600 }}>{t('Map')}</a></div>}
+            {g.dress_code && <div className="kv"><span>{t('Dress')}</span><span>{g.dress_code}</span></div>}
+          </>
+        )}
+      </div>
+
+      {/* Rehearsal */}
+      {(g.rehearsal || edit === 'reh' || g.length === 'long_day') && (
+        <div className="card">
+          {Head('Rehearsal', 'reh', g.rehearsal ? 'Edit' : 'Add', () => openForm('reh', g.rehearsal || {}))}
+          {edit === 'reh' ? (
+            <>
+              <div className="row"><input className="input" type="date" {...field('on_date')} /><input className="input" type="time" {...field('starts')} /></div>
+              <input className="input" placeholder={t('Place')} {...field('place')} />
+              <input className="input" placeholder={t("Who's coming (band, choir…)")} {...field('who')} />
+              {SaveRow(() => set({ rehearsal: { ...f } }, 'set the rehearsal'))}
+            </>
+          ) : g.rehearsal ? (
+            <div style={{ fontSize: 14 }}><b>{g.rehearsal.on_date && long(g.rehearsal.on_date)} {fmtTime(g.rehearsal.starts)}</b><div className="mut">{[g.rehearsal.place, g.rehearsal.who].filter(Boolean).join(' · ')}</div></div>
+          ) : <span className="mut">{t('No rehearsal yet.')}</span>}
+        </div>
+      )}
+
+      </>}
+
+      {tab === 'music' && <>
+      {/* Music */}
+      <div className="card">
+        {Head('Music', 'music', '+ Add musician', () => openForm('music', { role: 'lead', booked: 'client' }))}
+        {['lead', 'addon', 'choir'].map((role) => {
+          const list = (g.musicians || []).filter((m) => m.role === role)
+          if (!list.length) return null
+          return (
+            <div key={role} style={role === 'addon' ? { paddingLeft: 12, borderLeft: '2px solid var(--line)' } : role === 'lead' ? { background: '#F6F7FB', borderRadius: 12, padding: 12 } : undefined}>
+              <div className="mut" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', marginBottom: 4 }}>{t(role === 'lead' ? 'MUSIC LEAD' : role === 'addon' ? 'ADD-ONS' : 'CHOIR')}</div>
+              {list.map((m) => (
+                <div key={m.id} className="kv" style={{ alignItems: 'center', padding: '3px 0' }}>
+                  <span style={{ color: 'var(--ink)' }}><b>{m.name}</b>{[m.instrument, m.size].filter(Boolean).map((x) => ` · ${x}`)}{m.fee ? ` · ${money(m.fee)}` : ''}</span>
+                  <span className="row" style={{ gap: 6 }}>
+                    <span className="pill">{t(BOOKED.find((b) => b[0] === m.booked)?.[1])}</span>
+                    <button className="link" style={{ color: 'var(--muted)' }} aria-label="Remove" onClick={() => set({ musicians: g.musicians.filter((x) => x.id !== m.id) }, `removed ${m.name}`)}>✕</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+        {!(g.musicians || []).length && edit !== 'music' && <span className="mut">{t('No music added yet.')}</span>}
+        {edit === 'music' && (
+          <>
+            {Chips([['lead', t('Music lead')], ['addon', t('Add-on')], ['choir', t('Choir')]], 'role')}
+            <input className="input" list="music-contacts" placeholder={t(f.role === 'lead' ? 'Band or one-man band' : f.role === 'choir' ? 'Choir' : 'Musician')} {...field('name')} />
+            <datalist id="music-contacts">{db.contacts.filter((c) => ['band', 'one_man_band', 'choir', 'musician'].includes(c.kind)).map((c) => <option key={c.id} value={c.name} />)}</datalist>
+            <div className="row">
+              <input className="input" placeholder={t(f.role === 'addon' ? 'Instrument' : 'Size (8 pc, 6 boys)')} {...field(f.role === 'addon' ? 'instrument' : 'size')} />
+              <input className="input" style={{ width: 110 }} placeholder={t('Fee $')} inputMode="decimal" {...field('fee')} />
+            </div>
+            <p className="lbl">{t('Booked by')}</p>
+            {Chips(BOOKED.map(([k, l]) => [k, t(l)]), 'booked')}
+            {SaveRow(() => f.name && set({ musicians: [...(g.musicians || []), { id: uid(), role: f.role, name: f.name, instrument: f.instrument, size: f.size, fee: f.fee ? Number(f.fee) : null, booked: f.booked }] }, `added ${f.name}`))}
+          </>
+        )}
+      </div>
+
+      </>}
+
+      {tab === 'money' && <>
+      {/* Money, per singer */}
+      {mine.map((row) => {
+        const s = singer(row.singer_id); const m = gigMoney(g, row, s); const lead = row.singer_id === g.singers[0]?.singer_id
+        return (
+          <div key={row.singer_id} className="card">
+            {Head(`${t('Money')} · ${s?.name}`, 'money' + row.singer_id, office ? 'Edit' : null, () => openForm('money' + row.singer_id, { fee: row.final_fee ?? '' }))}
+            {edit === 'money' + row.singer_id ? (
+              <>
+                <label className="kv" style={{ alignItems: 'center' }}><span>{t('Agreed fee')}</span><input className="input" style={{ width: 130, padding: 8, textAlign: 'right' }} inputMode="decimal" {...field('fee')} /></label>
+                {SaveRow(() => set({ singers: g.singers.map((x) => x.singer_id === row.singer_id ? { ...x, final_fee: f.fee === '' ? null : Number(f.fee) } : x) }, `fee for ${s?.name} → ${money(f.fee)}`))}
+              </>
+            ) : <div className="kv"><span>{t('Fee')}</span><span>{money(m.fee)}</span></div>}
+            {lead && (g.addons || []).map((a) => (
+              <div key={a.id} className="kv"><span>{a.label}</span><span className="row" style={{ gap: 8 }}>{money(a.amount)}
+                {office && <button className="link" style={{ color: 'var(--muted)' }} aria-label="Remove" onClick={() => set({ addons: g.addons.filter((x) => x.id !== a.id) })}>✕</button>}</span></div>
+            ))}
+            {office && lead && (edit === 'addon' ? (
+              <>
+                <div className="row"><input className="input" placeholder="Add-on (rehearsal, extra hour…)" {...field('label')} /><input className="input" style={{ width: 100 }} placeholder="$" inputMode="decimal" {...field('amount')} /></div>
+                {SaveRow(() => f.label && set({ addons: [...(g.addons || []), { id: uid(), label: f.label, amount: Number(f.amount || 0) }] }, `added ${f.label}`))}
+              </>
+            ) : <button className="link" onClick={() => openForm('addon')}>+ Custom add-on</button>)}
+            <div className="kv"><span>{t('Overtime')}</span>
+              {edit === 'ot' + row.singer_id ? <span /> : <span className="row" style={{ gap: 8 }}>{row.ot?.mode === 'waived' ? <span className="pill">Waived</span> : m.ot ? money(m.ot) : '—'}<button className="link" onClick={() => openForm('ot' + row.singer_id)}>{m.ot || row.ot ? t('Change') : t('+ Add')}</button></span>}
+            </div>
+            {row.ot && edit !== 'ot' + row.singer_id && <div className="mut" style={{ marginTop: -6 }}>{otLine(row.ot)}</div>}
+            {edit === 'ot' + row.singer_id && (
+              <OvertimeEditor t={t} singer={s} current={row.ot || row.overtime_amount} onCancel={close}
+                onRemove={() => { set({ singers: g.singers.map((x) => x.singer_id === row.singer_id ? { ...x, overtime_amount: 0, ot: null } : x) }, `removed overtime for ${s?.name}`); close() }}
+                onSave={(ot) => { set({ singers: g.singers.map((x) => x.singer_id === row.singer_id ? { ...x, overtime_amount: ot.amount, ot } : x) }, `overtime ${money(ot.amount)} (${otLine(ot)})`); close() }} />
+            )}
+            {m.commission > 0 && <div className="kv"><span>{t('Agent commission')}</span><span>{money(-m.commission)}</span></div>}
+            {m.expenses > 0 && <div className="kv"><span>Expenses (singer paid)</span><span>{money(-m.expenses)}</span></div>}
+            {m.musicians > 0 && <div className="kv"><span>Musicians (package)</span><span>{money(-m.musicians)}</span></div>}
+            <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Subtotal')}</b><b>{money(m.subtotal)}</b></div>
+            <div className="kv"><span>{office ? `NR fee ${m.pct}%${m.musicNr ? ' + music' : ''}` : t('Owed to NR')}</span><b style={{ color: 'var(--navy)' }}>{money(m.nrFee)}</b></div>
+            {office && lead && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--soft)', paddingTop: 8 }}>
+                <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={!!g.is_package} onChange={(e) => set({ is_package: e.target.checked }, e.target.checked ? 'package price (includes music)' : 'not a package')} style={{ width: 20, height: 20 }} />Package price — includes the music</label>
+                {g.is_package && (
+                  <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={!!g.nr_music_on} onChange={(e) => set({ nr_music_on: e.target.checked, nr_music_pct: g.nr_music_pct ?? 10 })} style={{ width: 20, height: 20 }} />NR fee includes music bookings{g.nr_music_on && ` (${g.nr_music_pct ?? 10}%)`}</label>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      {/* Expenses */}
+      <div className="card">
+        {Head('Expenses', 'exp', '+ Add', () => openForm('exp', { paid: 'singer' }))}
+        {(g.expenses || []).map((x) => (
+          <div key={x.id} className="kv"><span>{x.label} · {t('paid by')} {t(x.paid)}</span><span className="row" style={{ gap: 8 }}>{money(x.amount)}
+            <button className="link" style={{ color: 'var(--muted)' }} aria-label="Remove" onClick={() => set({ expenses: g.expenses.filter((e) => e.id !== x.id) })}>✕</button></span></div>
+        ))}
+        {!(g.expenses || []).length && edit !== 'exp' && <span className="mut">{t('Flights, hotel, car… none yet.')}</span>}
+        {edit === 'exp' && (
+          <>
+            <div className="row"><input className="input" placeholder={t('Flight, hotel, car…')} {...field('label')} /><input className="input" style={{ width: 100 }} placeholder="$" inputMode="decimal" {...field('amount')} /></div>
+            {Chips([['singer', t('Singer paid')], ['client', t('Client paid')], ['nr', t('NR paid')]], 'paid')}
+            {SaveRow(() => f.label && set({ expenses: [...(g.expenses || []), { id: uid(), label: f.label, amount: Number(f.amount || 0), paid: f.paid }] }, `expense ${f.label}`))}
+          </>
+        )}
+      </div>
+
+      {/* Payments */}
+      <div className="card">
+        {Head('Client payments', 'pay', payOpen ? null : '+ Payment', () => setPayOpen(true))}
+        {payOpen && edit !== 'pay' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#F6F7FB', borderRadius: 14, padding: 10 }}>
+            {onPay && <button onClick={() => { setPayOpen(false); onPay() }} style={{ border: '2px dashed #B9BED3', borderRadius: 14, padding: '14px 10px', background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+              <span style={{ fontSize: 24 }}>📸</span><b>{t('Screenshot or check photo')}</b><span className="mut" style={{ fontSize: 12 }}>Zelle · QuickPay · PayPal · Venmo · {t('Check')} — {t('kept as proof')}</span>
+            </button>}
+            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'payment', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: '#fff', cursor: 'pointer', textAlign: 'start' }}>
+              <span style={{ fontSize: 20 }}>💵</span><span style={{ flex: 1 }}><b>{t('Cash')}</b><div className="mut" style={{ fontSize: 12 }}>{t('No picture needed')}</div></span><span className="mut">›</span>
+            </button>
+            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'tip', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: '#fff', cursor: 'pointer', textAlign: 'start' }}>
+              <span style={{ fontSize: 20 }}>🎁</span><span style={{ flex: 1 }}><b>{t('Tip')}</b><div className="mut" style={{ fontSize: 12 }}>{t('Never counted in NR’s fee')}</div></span><span className="mut">›</span>
+            </button>
+            <button className="link" style={{ color: 'var(--muted)' }} onClick={() => setPayOpen(false)}>{t('Cancel')}</button>
+          </div>
+        )}
+        {bigProof && <div onClick={() => setBigProof(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><img src={bigProof} alt="Proof" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 8 }} /></div>}
+        {(g.payments || []).map((p) => {
+          const held = ['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on
+          return (
+            <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--soft)', paddingTop: 8 }}>
+              <div className="kv"><span>{t(p.kind === 'tip' ? 'Tip' : 'Payment')} · {t(cap(p.method || 'other'))} · {p.paid_on ? nice(p.paid_on) : ''}</span><b>{money(p.amount)}</b></div>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <span className={'pill ' + (held ? 'hold' : 'ok')}>{held ? `${t('Held by')} ${p.holder || t(cap(p.received_by))}` : p.received_by === 'singer' ? t('With singer') : p.passed_on ? `${t('Passed to singer')} ${nice(p.passed_on)}` : `${t('With')} ${t(cap(p.received_by))}`}</span>
+                {p.proof && (String(p.proof).startsWith('data:image') ? <button onClick={() => setBigProof(p.proof)} style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }} aria-label="See proof"><img src={p.proof} alt="Proof" style={{ height: 34, borderRadius: 6, border: '1px solid var(--line)' }} /></button> : <span className="pill">{t('Proof ✓')}</span>)}
+                {p.payer && <span className="mut" style={{ fontSize: 12 }}>{t('from')} {p.payer}{p.ref ? ` · #${p.ref}` : ''}</span>}
+                {held && <button className="link" onClick={() => set({ payments: g.payments.map((x) => x.id === p.id ? { ...x, passed_on: today(), passed_amount: x.amount } : x) }, `${p.holder || p.received_by} passed ${money(p.amount)} to singer`)}>{t('Mark passed to singer')}</button>}
+              </div>
+            </div>
+          )
+        })}
+        {!(g.payments || []).length && edit !== 'pay' && <span className="mut">{t('No payments logged yet.')}</span>}
+        {(g.payments || []).length > 0 && (() => { const m = gigMoney(g, g.singers[0], leadSinger); return (
+          <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Balance due')}</b><b style={{ color: m.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(m.balance)}</b></div>) })()}
+        {edit === 'pay' && (
+          <>
+            {Chips([['payment', t('Payment')], ['tip', t('Tip')]], 'kind')}
+            <div className="row"><input className="input" placeholder={t('Amount $')} inputMode="decimal" {...field('amount')} /><input className="input" type="date" {...field('paid_on')} /></div>
+            <p className="lbl">{t('Method')}</p>
+            {Chips(METHODS.map((x) => [x, t(cap(x))]), 'method')}
+            <p className="lbl">{t('Who received it')}</p>
+            {Chips(HOLDERS.map(([k, l]) => [k, t(l)]), 'received_by')}
+            {['agent', 'band', 'other'].includes(f.received_by) && <input className="input" placeholder={t('Which agent / band?')} {...field('holder')} />}
+            <label className="btn ghost small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+              {f.proof ? `${t('Proof')}: ${f.proof}` : t('Add a screenshot or check photo (optional)')}
+              <input type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={(e) => setF({ ...f, proof: e.target.files?.[0]?.name })} />
+            </label>
+            {SaveRow(() => f.amount && set({ payments: [...(g.payments || []), { id: uid(), kind: f.kind, amount: Number(f.amount), paid_on: f.paid_on, method: f.method, received_by: f.received_by, holder: f.holder, proof: f.proof }] }, `logged ${f.kind} ${money(f.amount)}`))}
+          </>
+        )}
+      </div>
+
+      </>}
+
+      {tab === 'music' && <>
+      {/* Song list */}
+      <div className="card">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <p className="lbl">{t('Song list')}</p>
+          <span className={'pill ' + (g.song_list === 'received' ? 'ok' : g.song_list === 'requested' ? 'hold' : '')}>{t({ none: 'Not sent', requested: 'Link sent', started: 'Started', received: 'Received' }[g.song_list] || g.song_list)}</span>
+        </div>
+        {office && g.song_list !== 'received' && (() => {
+          const days = songListDays(g, db.settings); const on = addDays(g.event_date, -days)
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="mut">⏰ {g.song_list === 'requested' && g.song_list_sent_at ? `Link sent ${nice(g.song_list_sent_at)} · follow up ${nice(addDays(g.song_list_sent_at, 7))}` : `Ask for it ${days >= 7 && days % 7 === 0 ? days / 7 + ' weeks' : days + ' days'} before · ${nice(on)}`}</span>
+              {g.song_list !== 'requested' && <div className="chips">
+                {[14, 21, 28, 56].map((d) => <button key={d} className={'chip' + (days === d ? ' on' : '')} style={{ minHeight: 30, padding: '3px 10px', fontSize: 12 }} onClick={() => set({ songlist_days: d }, `song-list reminder ${d / 7} weeks before`)}>{d / 7} wks</button>)}
+              </div>}
+            </div>
+          )
+        })()}
+        {g.slots && <div className="mut">{g.slots.filter((s) => s.enabled && s.items.length).length} {t('parts filled')}</div>}
+        <button className="btn" onClick={onStage} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <span style={{ fontSize: 15 }}>▶</span> {t('Perform')}
+        </button>
+        <div className="row">
+          <button className="btn ghost small" style={{ flex: 1 }} onClick={() => setSongs(true)}>{t('Edit list')}</button>
+          {office && <button className="btn ghost small" style={{ flex: 1 }} onClick={copyLink}>{copied ? 'Link copied ✓' : 'Copy client link'}</button>}
+        </div>
+        {office && (
+          <div className="row" style={{ gap: 6 }}>
+            <span className="mut">Client pages in</span>
+            {[['en', 'English'], ['he', 'עברית']].map(([k, l]) => <button key={k} className={'chip' + ((g.client_lang || 'en') === k ? ' on' : '')} style={{ minHeight: 30, padding: '3px 10px', fontSize: 12 }}
+              onClick={() => set({ client_lang: k, contract_lang: k }, `client pages in ${l}`)}>{l}</button>)}
+          </div>
+        )}
+      </div>
+
+      </>}
+
+      {tab === 'papers' && <>
+      {office && (() => {
+        const c = g.contract, inv = (g.invoices || [])[0]
+        const docBtn = (label, state, cls, onClick) => (
+          <button className="card" onClick={onClick} style={{ flex: 1, cursor: 'pointer', textAlign: 'left', gap: 4, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="2" aria-hidden="true"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></svg>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}><b style={{ fontSize: 15 }}>{label}</b><span className={'pill ' + cls}>{state}</span></span>
+          </button>
+        )
+        return (
+          <div className="row" style={{ alignItems: 'stretch' }}>
+            {docBtn('Contract', c?.client_signed ? 'Signed ✓' : c?.sent_at ? 'Sent, not signed' : c ? 'Draft' : 'Create', c?.client_signed ? 'ok' : c?.sent_at ? 'hold' : 'navy', () => onDoc('contract'))}
+            {docBtn('Invoice', inv ? `${inv.number} · ${inv.status}` : 'Create', inv?.status === 'sent' ? 'ok' : 'navy', () => onDoc('invoice'))}
+          </div>
+        )
+      })()}
+      {g.event_date <= today() && <Feedback g={g} t={t} />}
+
+      {office && (
+        <div className="card">
+          <div className="kv" style={{ alignItems: 'center' }}><span>W-9</span>
+            <span className="row" style={{ gap: 8 }}>
+              {g.w9_sent && <span className="pill ok">Sent {g.w9_sent}</span>}
+              <button className="link" onClick={() => set({ w9_sent: today() }, `sent ${leadSinger?.name}'s W-9, dated ${today()}`)}>{g.w9_sent ? 'Send again' : "Send with today's date"}</button>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {office && (
+        <div className="card">
+          <p className="lbl">Office notes · only you see this</p>
+          <textarea className="input" rows={2} value={g.office_notes || ''} onChange={(e) => updateGig(g.id, { office_notes: e.target.value })} />
+        </div>
+      )}
+      <div className="card">
+        <p className="lbl">{t('Notes for the singer')}</p>
+        <textarea className="input" rows={2} value={g.singer_notes || ''} placeholder={t('Requests, timing, special moments…')} onChange={(e) => updateGig(g.id, { singer_notes: e.target.value })} />
+      </div>
+
+      {(g.log || []).length > 0 && (
+        <div className="card">
+          <p className="lbl">{t('Activity')}</p>
+          {g.log.slice(0, 8).map((l, i) => <div key={i} className="mut">{l.at} · {l.text}</div>)}
+        </div>
+      )}
+      </>}
+    </div>
+  )
+}
