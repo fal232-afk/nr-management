@@ -1,6 +1,7 @@
 // App data. In demo mode everything lives on this phone (localStorage).
 // Next step: the same functions talk to Supabase instead.
 import { addRealNames } from './realNames.js'
+import { LOCK } from './lock.js'
 import { addPersonal } from './samplePersonal.js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { makeDemo, addSamples } from './demoData.js'
@@ -23,7 +24,7 @@ export function StoreProvider({ children }) {
     try { const d = JSON.parse(localStorage.getItem(KEY)); return addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo())))) } catch { return addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))) }
   })
   const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(KEY + '-user')) } catch { return null }
+    try { const u = JSON.parse(localStorage.getItem(KEY + '-user')); return LOCK && u?.singer_id !== LOCK ? null : u } catch { return null }
   })
   // Watch the phone's storage: about 5 MB. Photos and screenshots fill it fast.
   const [storage, setStorage] = useState({ ok: true, mb: 0 })
@@ -37,7 +38,8 @@ export function StoreProvider({ children }) {
   const api = {
     storage,
     db, user,
-    signIn: (u) => setUser(u),
+    locked: LOCK,
+    signIn: (u) => { if (LOCK && u.singer_id !== LOCK) return; setUser(u) },
     signOut: () => setUser(null),
     resetDemo: () => setDb(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))),
     singer: (id) => db.singers.find((s) => s.id === id),

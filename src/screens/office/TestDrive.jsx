@@ -2,11 +2,19 @@ import { useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
 import { today } from '../../lib/dates.js'
 import { Avatar } from '../../components/ui.jsx'
+import { singerLink } from '../../lib/lock.js'
 
 const logHas = (db, re) => db.gigs.some((g) => (g.log || []).some((l) => re.test(l.text)))
 
 // Each step: what to try, a button that takes you there, and (where possible) an automatic tick.
 const STEPS = [
+  { area: 'New this week', id: 'singeradd', title: 'Check a booking a singer added', how: 'First, as Beri: My Gigs → + → add a hold. Then as Nachman: To-do → “To check” → open it → Looks right ✓.', go: (n) => n.tab('todo'), check: (db) => db.gigs.some((g) => g.review === 'ok' && g.added_by) },
+  { area: 'New this week', id: 'payroll', title: 'Pay Yehuda (Nachman only)', how: 'Tap your initial (top right) → Yehuda’s pay → + Payment. A late salary also shows in To-do.', go: (n) => n.account(), check: (db) => ((db.payroll || {}).yehuda?.payments || []).some((p) => /^pp\d{10,}/.test(p.id)) },
+  { area: 'New this week', id: 'nolog', title: 'Find expenses with no receipt', how: 'Money → Expenses → “⚠ No receipt”. Open one, add a photo. Try the search too.', go: (n) => n.tab('reports') },
+  { area: 'New this week', id: 'repeat', title: 'Set a monthly expense', how: 'Money → Expenses → + Expense → tick “Repeats every month”. It fills itself in each month.', go: (n) => n.tab('reports'), check: (db) => (db.nr_expenses || []).some((e) => e.repeat === 'monthly' && /^x\d{10,}/.test(e.id)) },
+  { area: 'New this week', id: 'maaser', title: 'See a singer’s spending & maaser', how: 'Switch to Beri → My Numbers → Spending and Maaser. In the real app NR never sees these.', go: (n) => n.as('s1') },
+  { area: 'New this week', id: 'bigscreen', title: 'Try it on an iPad or computer', how: 'Open the link on a big screen (or the open iPhone Duo): menu on the left, list and gig side by side, 2-week grid of all singers.', go: (n) => n.tab('home') },
+  { area: 'New this week', id: 'swipe', title: 'Swipe right to go back', how: 'Open any gig, then swipe right instead of tapping ‹ Back.', go: (n) => n.tab('home') },
   { area: 'Booking', id: 'free', title: "Check who's free on a date", how: 'Home → type a date like "next Sunday" in Who\'s free.', go: (n) => n.tab('home') },
   { area: 'Booking', id: 'new', title: 'Book a new inquiry for Beri', how: 'Open Beri’s page → "New inquiry for Beri". Try a date he’s already booked to see the warning.', go: (n) => n.singer('s1'), check: (db) => db.gigs.some((g) => /^g\d{10,}/.test(g.id)) },
   { area: 'Booking', id: 'hold', title: 'Confirm or release a hold', how: 'To-do → Holds chip. Confirm one, release another.', go: (n) => n.tab('todo'), check: (db) => logHas(db, /^Confirmed$|status → confirmed|Hold released/) },
@@ -25,7 +33,7 @@ const STEPS = [
   { area: 'Money', id: 'bank', title: 'Reveal a singer’s bank details', how: 'Beri’s page → Business → Reveal. Then check Settings → who looked.', go: (n) => n.singer('s1'), check: (db) => (db.reveal_log || []).length > 0 },
   { area: 'Follow-ups', id: 'remind', title: 'Set a reminder', how: 'Any gig → ⏰ (top right) → 1 week.', go: (n) => n.gig('g3'), check: (db) => (db.reminders || []).length > 2 },
   { area: 'Follow-ups', id: 'todo', title: 'Clear your To-do', how: 'To-do → Today: Done or Snooze each one. Try the "Mine" chip.', go: (n) => n.tab('todo'), check: (db) => (db.reminders || []).some((r) => r.done) },
-  { area: 'Library', id: 'lib', title: 'Find all Lakewood weddings this year', how: 'Library → Gigs → Filters: Region Lakewood, Year. Try Group by hall.', go: (n) => n.tab('library') },
+  { area: 'Library', id: 'lib', title: 'Find all Williamsburg weddings this year', how: 'Library → Gigs → Filters: Region Williamsburg, Year. Try Group by hall.', go: (n) => n.tab('library') },
   { area: 'Library', id: 'unpaid', title: 'Find every gig with a balance due', how: 'Library → Gigs → "Balance due". Check the totals bar.', go: (n) => n.tab('library') },
   { area: 'Songs', id: 'practice', title: 'Practice a song with an A–B loop', how: 'Library → Songs → any song with ♪ → play, tap A, then B.', go: (n) => n.tab('library') },
   { area: 'Songs', id: 'yt', title: 'Add a YouTube link by pasting', how: 'Copy a link in YouTube, come back, open a song → Paste link.', go: (n) => n.tab('library'), check: (db) => (db.songs || []).some((s) => /youtu\.be|watch\?v=|shorts\//.test(s.youtube || '')) || db.gigs.some((g) => (g.slots || []).some((sl) => sl.items.some((i) => /youtu/.test(i.youtube || '')))) },
@@ -76,6 +84,17 @@ export default function TestDrive({ back, nav }) {
           <button className="chip" onClick={() => nav.client('g1')}>Client page</button>
           <button className="chip" onClick={() => nav.sign('g1')}>Sign as client</button>
         </div>
+      </div>
+
+      <div className="card">
+        <p className="lbl">Test links for singers</p>
+        <span className="mut" style={{ fontSize: 13 }}>Each singer gets his own link. It opens only his side of the app (no office screens), with sample data on his own phone, and his own test drive under Profile.</span>
+        {db.singers.map((s) => { const link = singerLink(s.id); return (
+          <div key={s.id} className="row" style={{ gap: 10 }}>
+            <Avatar singer={s} size={34} />
+            <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{s.full_name}</b><div className="mut" style={{ fontSize: 11.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{link}</div></span>
+            <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(`${s.lang === 'he' ? `שלום ${s.full_name.split(' ')[0]}, זה הקישור לנסות את האפליקציה של NR (נתוני דוגמה בלבד): ` : `Hi ${s.full_name.split(' ')[0]}, here's your link to try the NR app (sample data only): `}${link}`)}`} target="_blank" rel="noreferrer" style={{ background: '#128C4A', textDecoration: 'none', display: 'flex', alignItems: 'center', padding: '0 12px', minHeight: 38 }}>WhatsApp</a>
+          </div>) })}
       </div>
 
       {areas.map((a) => (

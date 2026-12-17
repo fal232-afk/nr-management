@@ -16,14 +16,14 @@ export const Icon = {
 }
 
 export function Header({ title, right, onAvatar }) {
-  const { user, singer, signIn } = useStore()
+  const { user, singer, signIn, locked } = useStore()
   const { t } = useT()
   return (
     <div className="header">
       <img src="./logo-mark.png" alt="NR Management" />
       <h1 className="h">{t(title)}</h1>
       {right}
-      {user?.singer_id && <button className="chip" dir="ltr" onClick={() => signIn({ role: 'office', name: 'Nachman' })} style={{ minHeight: 30, padding: '3px 10px', fontSize: 12, background: 'var(--note-bg)', borderColor: '#F0D29C' }}>🧪 Office</button>}
+      {user?.singer_id && !locked && <button className="chip" dir="ltr" onClick={() => signIn({ role: 'office', name: 'Nachman' })} style={{ minHeight: 30, padding: '3px 10px', fontSize: 12, background: 'var(--note-bg)', borderColor: '#F0D29C' }}>🧪 Office</button>}
       {user?.singer_id
         ? <button onClick={onAvatar} aria-label="Account" style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}><Avatar singer={singer(user.singer_id)} size={34} /></button>
         : <button className="avatar" onClick={onAvatar} aria-label="Account">{user?.name?.[0] || '?'}</button>}

@@ -10,6 +10,7 @@ import Overview from './components/Overview.jsx'
 import MyNumbers from './screens/singer/MyNumbers.jsx'
 import Payroll from './screens/office/Payroll.jsx'
 import { payrollState } from './lib/personal.js'
+import SingerTestDrive from './screens/singer/SingerTestDrive.jsx'
 import NewGig from './screens/office/NewGig.jsx'
 import { useWide } from './lib/layout.js'
 import Contacts from './screens/office/Contacts.jsx'
@@ -51,8 +52,8 @@ function Appearance({ t = (x) => x }) {
   )
 }
 
-function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
-  const { db, user, singer, venue, signOut, resetDemo, updateSinger } = useStore()
+function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
+  const { db, user, singer, venue, signOut, resetDemo, updateSinger, locked } = useStore()
   const { t } = useT()
   const s = user.singer_id && singer(user.singer_id)
   const [sub, setSub] = useState(null)
@@ -79,6 +80,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
         </div>
         <BusinessProfile s={s} canEdit={false} t={t} />
       </div>)
+    if (sub === 'beta') return <SingerTestDrive back={() => setSub(null)} nav={{ ...nav, tab: (k) => { setSub(null); nav?.tab(k) } }} />
     if (sub === 'press') return <div className="page">{back}<h1 className="h" style={{ fontSize: 24 }}>{t('My press kit')}</h1><PressKitEditor s={s} /></div>
     const Row = ({ icon, label, sub: hint, onClick, right, danger }) => (
       <button onClick={onClick} className="row" style={{ gap: 12, border: 0, borderTop: '1px solid var(--line)', background: 'none', padding: '13px 14px', width: '100%', textAlign: 'start', cursor: onClick ? 'pointer' : 'default' }}>
@@ -108,8 +110,9 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta }) {
           <Row icon="🎤" label={t('My press kit')} sub={[(pk.headshots || []).length && `${pk.headshots.length + (s.photo ? 1 : 0)} ${t('photos')}`, pk.bio && t('Bio')].filter(Boolean).join(' · ') || t('Headshot, bio, videos')} onClick={() => setSub('press')} />
         </div>
         <div className="card" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          {nav && <Row icon="🧪" label={t('Test drive')} sub={t('Try every feature and send NR your notes')} onClick={() => setSub('beta')} />}
           <Row icon="↺" label={t('Reset sample data')} onClick={() => { resetDemo(); close?.() }} />
-          <Row icon="⎋" label={t('Sign out')} onClick={signOut} danger />
+          {!locked && <Row icon="⎋" label={t('Sign out')} onClick={signOut} danger />}
         </div>
       </div>
     )
@@ -184,6 +187,7 @@ function Shell() {
     pay: () => { setSingerId(null); setGigId(null); setOverlay('pay') },
     settings: () => { setSingerId(null); setGigId(null); setOverlay('settings') },
     singer: (id) => { setOverlay(null); openSinger(id) },
+    account: () => { setSingerId(null); setGigId(null); setOverlay('account') },
     as: (sid) => { const s = singerOf(sid); signIn({ role: 'singer', name: s.name, singer_id: sid }) },
     asOffice: (n) => signIn({ role: 'office', name: n }),
     client: (gid) => { location.hash = 'song/' + gid },
@@ -208,11 +212,11 @@ function Shell() {
     current === 'reports' ? <Money open={open} onAvatar={onAvatar} /> :
     current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} /> :
     current === 'numbers' ? <MyNumbers open={open} onAvatar={onAvatar} /> :
-    <Account asTab onAvatar={onAvatar} />
+    <Account asTab onAvatar={onAvatar} nav={nav} />
   const splitTab = wide && ['home', 'todo', 'gigs', 'calendar'].includes(current) && !overlay && !doc && !singerId
   const gigEl = gigId ? <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} onOpen={(id) => setGigId(id)} /> : null
   let body
-  if (overlay === 'account') body = <Account close={() => setOverlay(null)} onSettings={() => setOverlay('settings')} onBeta={() => setOverlay('beta')} />
+  if (overlay === 'account') body = <Account close={() => setOverlay(null)} onSettings={() => setOverlay('settings')} onBeta={() => setOverlay('beta')} nav={nav} />
   else if (overlay === 'pay') body = <PaymentScan back={() => { setOverlay(null); setPayFor(null) }} presetGig={payFor} open={(id) => { setOverlay(null); setPayFor(null); open(id) }} />
   else if (overlay === 'beta') body = <TestDrive back={() => setOverlay(null)} nav={nav} />
   else if (overlay === 'settings') body = <Settings back={() => setOverlay('account')} />

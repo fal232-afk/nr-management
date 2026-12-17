@@ -2,8 +2,21 @@ import { useStore } from '../lib/store.jsx'
 
 // Demo sign-in. With Supabase connected this becomes email + password (accounts made by the office).
 export default function Login() {
-  const { db, signIn } = useStore()
+  const { db, signIn, locked } = useStore()
   const office = [['Nachman', 'Owner'], ['Yehuda', 'Office']]
+  const me = locked && db.singers.find((s) => s.id === locked)
+  if (me) { const he = me.lang === 'he'; return (
+    <div className="app" dir={he ? 'rtl' : 'ltr'} style={{ minHeight: '100dvh', background: 'linear-gradient(180deg, var(--navy) 0, var(--navy) 210px, var(--bg) 210px)' }}>
+      <div className="page" style={{ paddingTop: 28, paddingBottom: 40, gap: 18, alignItems: 'center', textAlign: 'center' }}>
+        <img src="./logo-white.png" alt="NR Management, Leaders in Talent" style={{ width: '62%' }} />
+        <div className="card" style={{ alignItems: 'center', gap: 10, padding: 20, width: '100%' }}>
+          {me.photo && <img src={me.photo} alt="" style={{ width: 110, height: 110, borderRadius: '50%', objectFit: 'cover', border: `4px solid ${me.color}` }} />}
+          <b style={{ fontSize: 22 }}>{he ? `שלום ${me.full_name.split(' ')[0]}` : `Hi ${me.full_name.split(' ')[0]}`}</b>
+          <span className="mut" style={{ fontSize: 14 }}>{he ? 'זו גרסת ניסיון עם נתוני דוגמה. מה שתשנה נשמר רק בטלפון שלך.' : "This is a test version with sample data. Anything you change stays on your phone only."}</span>
+          <button className="btn" style={{ width: '100%' }} onClick={() => signIn({ role: 'singer', name: me.name, singer_id: me.id })}>{he ? 'התחל' : 'Start'}</button>
+        </div>
+      </div>
+    </div>) }
   return (
     <div className="app" style={{ minHeight: '100dvh', background: 'linear-gradient(180deg, var(--navy) 0, var(--navy) 210px, var(--bg) 210px)' }}>
       <div className="page" style={{ paddingTop: 28, paddingBottom: 40, gap: 18 }}>
