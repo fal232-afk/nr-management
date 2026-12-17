@@ -9,7 +9,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
   const { db, user, singer, contact } = useStore()
   const t = today()
   const [q, setQ] = useState('')
-  const [freeDate, setFreeDate] = useState(addDays(t, 30))
+  const [freeDate, setFreeDate] = useState(() => { try { const d = sessionStorage.getItem('nr-free-date'); if (d && d >= t) return d } catch {} return addDays(t, 30) })
   const [menu, setMenu] = useState(false)
   const n = todoCounts(db, user)
 
@@ -24,8 +24,12 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
     : null
 
   const statusOn = (sid, date) => {
-    const g = active.find((x) => x.event_date === date && x.singers.some((s) => s.singer_id === sid))
-    return !g ? ['free', 'ok'] : g.status === 'hold' ? ['on hold', 'hold'] : ['booked', 'due']
+    // Same rule as the new-booking screen: only holds and bookings take a date. An inquiry is just someone asking.
+    const day = active.filter((x) => x.event_date === date && x.singers.some((s) => s.singer_id === sid))
+    if (day.some((x) => !['hold', 'inquiry'].includes(x.status))) return ['booked', 'due']
+    if (day.some((x) => x.status === 'hold')) return ['on hold', 'hold']
+    if (day.length) return ['free · asked about', 'ok']
+    return ['free', 'ok']
   }
 
   return (
@@ -49,8 +53,8 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
         <>
           <div className="card">
             <p className="lbl">Who's free?</p>
-            <DateField value={freeDate} onChange={setFreeDate} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
+            <DateField value={freeDate} onChange={(d) => { setFreeDate(d); try { d ? sessionStorage.setItem('nr-free-date', d) : sessionStorage.removeItem('nr-free-date') } catch {} }} strict />
+            {freeDate && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
               {db.singers.map((s) => {
                 const [txt, cls] = statusOn(s.id, freeDate)
                 return (
@@ -60,7 +64,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
                   </div>
                 )
               })}
-            </div>
+            </div>}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>

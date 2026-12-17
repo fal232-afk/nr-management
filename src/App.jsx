@@ -5,6 +5,8 @@ import { TabBar, Header, Avatar } from './components/ui.jsx'
 import Login from './screens/Login.jsx'
 import Home from './screens/office/Home.jsx'
 import Todo from './screens/office/Todo.jsx'
+import { today } from './lib/dates.js'
+import Overview from './components/Overview.jsx'
 import NewGig from './screens/office/NewGig.jsx'
 import { useWide } from './lib/layout.js'
 import Contacts from './screens/office/Contacts.jsx'
@@ -211,10 +213,10 @@ function Shell() {
   else if (splitTab) body = (
     <div className="split">
       <div className="pane-list">{tabBody}</div>
-      <div className="pane-detail">{gigId ? gigEl : <div className="pane-empty" style={{ height: '100%' }}><span style={{ fontSize: 40 }}>🎤</span><b style={{ color: 'var(--ink)' }}>{t('Tap a gig to see it here')}</b></div>}</div>
+      <div className="pane-detail">{gigId ? gigEl : <Overview open={open} go={go} singerId={office ? null : user.singer_id} />}</div>
     </div>)
   else if (gigId) body = gigEl
-  else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); setOverlay('new') }} />
+  else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); let d = null; try { d = sessionStorage.getItem('nr-free-date') } catch {} setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} />
   else body = tabBody
 
   return (

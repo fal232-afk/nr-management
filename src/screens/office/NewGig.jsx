@@ -120,7 +120,7 @@ export default function NewGig({ done, open, presetSinger, presetDate, me }) {
         <>
           <h2 className="h" style={{ fontSize: 22 }}>{me ? 'Which date?' : 'Which date and singer?'}</h2>
           <p className="mut" style={{ margin: 0 }}>{who?.name}</p>
-          <DateField value={date} onChange={setDate} autoFocus />
+          <DateField value={date} onChange={setDate} autoFocus strict />
           {me && date && !clashes.length && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>You're free on {nice(date)} ✓</span>}
           <div style={{ display: me ? 'none' : 'flex', flexDirection: 'column', gap: 8 }}>
             {db.singers.map((s) => {

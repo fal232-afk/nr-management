@@ -83,14 +83,19 @@ export default function Reports({ open, onAvatar, mine = false, title, seg }) {
         const rows = db.gigs.flatMap((g) => g.singers.filter((r) => r.ot?.played).map((r) => ({ g, r })))
         if (!rows.length) return null
         const played = rows.reduce((a, x) => a + Number(x.r.ot.played || 0), 0)
-        const charged = rows.reduce((a, x) => a + (x.r.ot.mode === 'waived' ? 0 : Number(x.r.ot.charged ?? x.r.ot.played)), 0)
+        const chg = (x) => (x.r.ot.mode === 'waived' ? 0 : Number(x.r.ot.charged ?? x.r.ot.played))
+        const charged = rows.reduce((a, x) => a + chg(x), 0)
+        // per gig: playing 20 and charging a 30-min block is "rounded up", not negative free time
+        const free = rows.reduce((a, x) => a + Math.max(0, Number(x.r.ot.played || 0) - chg(x)), 0)
+        const roundedUp = rows.reduce((a, x) => a + Math.max(0, chg(x) - Number(x.r.ot.played || 0)), 0)
         const waived = rows.filter((x) => x.r.ot.mode === 'waived').length
         return (
           <div className="card">
             <p className="lbl">Overtime courtesy</p>
             <div className="kv"><span>Played over</span><b>{played} min on {rows.length} gig{rows.length > 1 ? 's' : ''}</b></div>
             <div className="kv"><span>Charged</span><b>{charged} min</b></div>
-            <div className="kv"><span>Given free</span><b style={{ color: 'var(--title)' }}>{played - charged} min{waived ? ` · ${waived} waived` : ''}</b></div>
+            <div className="kv"><span>Given free</span><b style={{ color: 'var(--title)' }}>{free} min{waived ? ` · ${waived} waived` : ''}</b></div>
+            {roundedUp > 0 && <div className="kv"><span>Rounded up (charged a full block)</span><b>+{roundedUp} min</b></div>}
           </div>
         )
       })()}

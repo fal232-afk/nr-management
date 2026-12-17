@@ -13,6 +13,7 @@ import { visibleSongs, typedHistory } from '../lib/library.js'
 import { VoiceNotes } from '../components/SongSheet.jsx'
 import OvertimeEditor, { otLine } from '../components/OvertimeEditor.jsx'
 import { reviewChecks } from '../lib/review.js'
+import { liveTimes } from '../lib/times.js'
 
 const STAGES = ['inquiry', 'hold', 'confirmed', 'done', 'settled']
 const BOOKED = [['management', 'Management'], ['singer', 'Singer'], ['client', 'Client'], ['recommended', 'Recommended']]
@@ -302,9 +303,9 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             {g.agreed?.start
               ? <div style={{ background: 'var(--soft)', borderRadius: 12, padding: '8px 12px' }}><span className="mut">{t('Booked for')}</span><div style={{ fontWeight: 700, fontSize: 16 }}><bdi dir="ltr">{agreedText(g.agreed, lang === 'he')}</bdi></div></div>
               : office && <button className="link" onClick={() => openForm('times', { times: g.times.length ? g.times : [{ label: 'Arrive', at: '' }], venue_id: g.venue_id || '', dress: g.dress_code || '', agreed: { start: '', hours: 4 } })}>+ Agreed hours with the client</button>}
-            {g.times.length ? (
+            {liveTimes(g).length ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
-                {g.times.map((x, i) => <div key={i}><div className="mut">{t(x.label)}</div><div className="h" style={{ fontSize: 20 }}>{fmtTime(x.at)}</div></div>)}
+                {liveTimes(g).map((x, i) => <div key={i}><div className="mut">{t(x.label)}</div><div className="h" style={{ fontSize: 20 }}>{fmtTime(x.at)}</div></div>)}
               </div>
             ) : <span className="mut">{t('No times yet.')}</span>}
             {v && <div><b style={{ fontSize: 14 }}>{v.name || t('Private address')}</b><div className="mut">{v.address}</div>{v.notes && <div className="mut">{v.notes}</div>}

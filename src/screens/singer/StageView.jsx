@@ -1,3 +1,4 @@
+import { liveTimes } from '../../lib/times.js'
 import { useWide } from '../../lib/layout.js'
 import { useEffect, useRef, useState } from 'react'
 import { useStore, agreedText } from '../../lib/store.jsx'
@@ -141,7 +142,7 @@ export default function StageView({ id, back }) {
   const listEl = (
     <div style={{ padding: '12px 14px 40px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div>
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: c.muted }}>{nice(g.event_date).toUpperCase()}{g.times.length ? ' · ' + g.times.map((x) => `${t(x.label)} ${fmtTime(x.at)}`).join(' · ') : ''}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: c.muted }}>{nice(g.event_date).toUpperCase()}{liveTimes(g).length ? ' · ' + liveTimes(g).map((x) => `${t(x.label)} ${fmtTime(x.at)}`).join(' · ') : ''}</div>
         <h1 style={{ ...H, fontSize: 26, margin: '2px 0 0' }}>{g.title}</h1>
         {g.agreed?.start && <div style={{ fontSize: 14, color: c.muted }}>{t('Booked for')} <bdi dir="ltr">{agreedText(g.agreed, dir === 'rtl')}</bdi></div>}
       </div>
