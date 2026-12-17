@@ -1,5 +1,6 @@
 // App data. In demo mode everything lives on this phone (localStorage).
 // Next step: the same functions talk to Supabase instead.
+import { addRealNames } from './realNames.js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { makeDemo, addSamples } from './demoData.js'
 import { addSampleBooks } from './books.js'
@@ -18,7 +19,7 @@ function tidy(d) {
 
 export function StoreProvider({ children }) {
   const [db, setDb] = useState(() => {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); return addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo())) } catch { return addSampleLists(addSampleBooks(makeDemo())) }
+    try { const d = JSON.parse(localStorage.getItem(KEY)); return addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo()))) } catch { return addRealNames(addSampleLists(addSampleBooks(makeDemo()))) }
   })
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem(KEY + '-user')) } catch { return null }
@@ -37,7 +38,7 @@ export function StoreProvider({ children }) {
     db, user,
     signIn: (u) => setUser(u),
     signOut: () => setUser(null),
-    resetDemo: () => setDb(addSampleLists(addSampleBooks(makeDemo()))),
+    resetDemo: () => setDb(addRealNames(addSampleLists(addSampleBooks(makeDemo())))),
     singer: (id) => db.singers.find((s) => s.id === id),
     contact: (id) => db.contacts.find((c) => c.id === id),
     venue: (id) => db.venues.find((v) => v.id === id),
