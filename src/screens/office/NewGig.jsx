@@ -6,7 +6,9 @@ import { Avatar } from '../../components/ui.jsx'
 import AgreedTime from '../../components/AgreedTime.jsx'
 
 // Spec "New gig — quick flow": who → date + singer(s) → event type → length → save.
-export default function NewGig({ done, open, presetSinger, presetDate }) {
+// With `me` (a singer id) it's the singer's own version: only his clients, only his schedule,
+// he can add the price he agreed, and the result goes to the office to check (review: 'pending').
+export default function NewGig({ done, open, presetSinger, presetDate, me }) {
   const { db, addContact, addGig, addCall } = useStore()
   const [step, setStep] = useState(1)
   const [q, setQ] = useState('')
@@ -15,7 +17,8 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [date, setDate] = useState(presetDate || '')
-  const [singers, setSingers] = useState(presetSinger ? [presetSinger] : [])
+  const [singers, setSingers] = useState(me ? [me] : presetSinger ? [presetSinger] : [])
+  const [price, setPrice] = useState('')
   const [agreed, setAgreed] = useState({})
   const [showAgreed, setShowAgreed] = useState(false)
   const [type, setType] = useState('')
@@ -28,9 +31,11 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
 
   const CALLERS = [['client', 'Client'], ['agent', 'Agent'], ['band', 'Band'], ['one_man_band', 'One-man band'], ['musician', 'Musician'], ['choir', 'Choir'], ['planner', 'Planner'], ['organization', 'Organization']]
   const MUSIC = ['band', 'one_man_band', 'musician', 'choir']
-  const people = db.contacts.filter((c) => CALLERS.some(([k]) => k === c.kind))
+  const myGigs = me ? db.gigs.filter((g) => g.singers.some((r) => r.singer_id === me)) : []
+  const myPeople = new Set(myGigs.flatMap((g) => [g.client_id, g.agent_id, g.referrer_id]).filter(Boolean))
+  const people = db.contacts.filter((c) => CALLERS.some(([k]) => k === c.kind) && (!me || myPeople.has(c.id)))
   const matches = q.trim() ? people.filter((c) => (c.name + ' ' + (c.phone || '')).toLowerCase().includes(q.toLowerCase())).slice(0, 5) : []
-  const pastGigs = (cid) => db.gigs.filter((g) => g.client_id === cid || g.agent_id === cid).length
+  const pastGigs = (cid) => (me ? myGigs : db.gigs).filter((g) => g.client_id === cid || g.agent_id === cid).length
 
   // Top 5 event types by use, then the rest behind "More"
   const types = useMemo(() => {
@@ -40,7 +45,7 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
   }, [db])
   const shownTypes = more ? types : types.slice(0, 5)
 
-  const clash = (sid) => date && db.gigs.find((x) => !['cancelled', 'inquiry'].includes(x.status) && x.event_date === date && x.singers.some((s) => s.singer_id === sid))
+  const clash = (sid) => date && db.gigs.find((x) => (me ? x.status !== 'cancelled' : !['cancelled', 'inquiry'].includes(x.status)) && x.event_date === date && x.singers.some((s) => s.singer_id === sid))
   const avail = (sid) => { const g = clash(sid); return !g ? null : g.status === 'hold' ? 'on hold' : 'booked' }
   const clashes = singers.map((sid) => [sid, clash(sid)]).filter(([, g]) => g)
   const toggleSinger = (id) => setSingers(singers.includes(id) ? singers.filter((x) => x !== id) : [...singers, id])
@@ -62,8 +67,8 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
       agent_commission_pct: isAgent && who.default_commission_flat == null ? who.default_commission_pct ?? 10 : null,
       agent_commission_flat: isAgent && who.default_commission_flat != null ? who.default_commission_flat : null,
       source: isAgent ? 'agent' : isMusic ? (who.kind === 'musician' ? 'musician' : 'band') : pastGigs(who.id) ? 'repeat' : null,
-      singers: singers.map((sid) => ({ singer_id: sid, final_fee: db.singers.find((x) => x.id === sid)?.base ?? null, overtime_amount: 0 })),
-      office_notes: note,
+      singers: singers.map((sid) => ({ singer_id: sid, final_fee: me && price ? Number(price) : me ? null : db.singers.find((x) => x.id === sid)?.base ?? null, overtime_amount: 0 })),
+      ...(me ? { singer_notes: note, review: 'pending', added_by: me, added_on: today(), log: [{ at: today(), text: `${db.singers.find((x) => x.id === me)?.name} added this as ${status === 'confirmed' ? 'booked' : 'a ' + status} — waiting for the office to check` }] } : { office_notes: note }),
       agreed: agreed.start ? agreed : null,
     })
     open(g.id)
@@ -77,7 +82,7 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
     <div className="page">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <button className="link" onClick={() => (step > 1 ? setStep(step - 1) : done())}>‹ {step > 1 ? 'Back' : 'Cancel'}</button>
-        <b>New inquiry</b>
+        <b>{me ? 'Add a booking' : 'New inquiry'}</b>
         <span className="mut">{step} of 4</span>
       </div>
       <div className="steps">{[1, 2, 3, 4].map((n) => <span key={n} className={n <= step ? 'on' : ''} />)}</div>
@@ -113,10 +118,11 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
 
       {step === 2 && (
         <>
-          <h2 className="h" style={{ fontSize: 22 }}>Which date and singer?</h2>
+          <h2 className="h" style={{ fontSize: 22 }}>{me ? 'Which date?' : 'Which date and singer?'}</h2>
           <p className="mut" style={{ margin: 0 }}>{who?.name}</p>
           <DateField value={date} onChange={setDate} autoFocus />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {me && date && !clashes.length && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>You're free on {nice(date)} ✓</span>}
+          <div style={{ display: me ? 'none' : 'flex', flexDirection: 'column', gap: 8 }}>
             {db.singers.map((s) => {
               const a = avail(s.id); const on = singers.includes(s.id)
               return (
@@ -133,13 +139,13 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
           </div>
           {clashes.map(([sid, g]) => { const s = db.singers.find((x) => x.id === sid); return (
             <div key={sid} className="card" style={{ borderColor: '#F3B4AD', background: 'var(--due-bg)' }}>
-              <div className="row"><Avatar singer={s} size={40} /><b style={{ color: 'var(--due)' }}>{s.full_name} already has {g.status === 'hold' ? 'a hold' : 'a gig'} on {nice(date)}</b></div>
+              <div className="row"><Avatar singer={s} size={40} /><b style={{ color: 'var(--due)' }}>{me ? 'You' : s.full_name} already {me ? 'have' : 'has'} {g.status === 'hold' ? 'a hold' : g.status === 'inquiry' ? 'an inquiry' : 'a gig'} on {nice(date)}</b></div>
               <div className="mut">{g.title}</div>
             </div>) })}
           {clashes.length > 0 && (
             <label className="row" style={{ fontSize: 14, cursor: 'pointer' }}>
               <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} style={{ width: 20, height: 20 }} />
-              I know — book anyway (two gigs that day)
+              {me ? 'I know — add it anyway (the office will check)' : 'I know — book anyway (two gigs that day)'}
             </label>
           )}
           {(() => { const ok = date && singers.length && (!clashes.length || override); return (
@@ -174,7 +180,8 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
           {showAgreed
             ? <div className="card"><p className="lbl">Agreed hours (optional)</p><AgreedTime value={agreed} onChange={setAgreed} /></div>
             : <button className="link" onClick={() => setShowAgreed(true)}>+ Agreed hours (start, how long)</button>}
-          <textarea className="input" rows={2} placeholder="Note (optional) — budget, what they asked…" value={note} onChange={(e) => setNote(e.target.value)} />
+          {me && <input className="input" inputMode="numeric" placeholder="Price you agreed (optional)" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} />}
+          <textarea className="input" rows={2} placeholder={me ? 'Note for the office (optional) — hall, deposit, what they asked…' : 'Note (optional) — budget, what they asked…'} value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="lbl">Check before saving</p>
           {singers.map((id) => { const s = db.singers.find((x) => x.id === id); return (
             <div key={id} className="row" style={{ background: s.color, color: '#fff', borderRadius: 18, padding: '12px 14px', gap: 14 }}>
@@ -192,13 +199,14 @@ export default function NewGig({ done, open, presetSinger, presetDate }) {
             <button className="btn" style={{ flex: 1, whiteSpace: 'nowrap', fontSize: 14 }} onClick={() => save('confirmed')}>Confirmed</button>
           </div>
           <span className="mut" style={{ fontSize: 12 }}>Inquiry = they asked · Hold = date saved for them · Confirmed = already booked</span>
-          <div className="card">
+          {me && <span className="mut" style={{ fontSize: 12 }}>It goes straight onto your calendar and to the office to check.</span>}
+          {!me && <div className="card">
             <p className="lbl">Or just a call — not a booking</p>
             <label className="row mut">Follow up on
               <input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} style={{ border: '1px solid var(--field)', borderRadius: 10, padding: '6px 8px' }} />
             </label>
             <button className="btn ghost small" onClick={logCall}>Log call</button>
-          </div>
+          </div>}
         </>
       )}
     </div>

@@ -98,7 +98,7 @@ export function GigCard({ gig, onOpen, showSingers = true }) {
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <b style={{ fontSize: 15 }}>{gig.title}</b><StatusPill gig={gig} />
+          <b style={{ fontSize: 15 }}>{gig.title}</b><span className="row" style={{ gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>{gig.review === 'pending' && <span className="pill navy" style={{ fontSize: 10 }}>{t('To check')}</span>}<StatusPill gig={gig} /></span>
         </div>
         <div className="mut">{[v?.name, v?.region_sub, t(gig.event_type)].filter(Boolean).join(' · ')}</div>
         {showSingers && <div className="chips" style={{ marginTop: 8 }}>{people.map((p) => <SingerTag key={p.id} singer={p} />)}</div>}

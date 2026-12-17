@@ -105,7 +105,7 @@ const HE = {
   '📋 Paste link': '📋 הדבקת קישור', 'Use the YouTube link you just copied?': 'להשתמש בקישור היוטיוב שהעתקת?', 'Use it': 'כן', 'Long-press the box and tap Paste.': 'לחיצה ארוכה על התיבה ואז הדבק.',
   'My press kit': 'ערכת העיתונות שלי',
   'Called in by': 'הוזמן דרך', Band: 'להקה', Musician: 'נגן',
-  'From a screenshot or check': 'מצילום מסך או צ׳ק', from: 'מ-', 'Log a payment I received': 'רישום תשלום שקיבלתי',
+  'From a screenshot or check': 'מצילום מסך או צ׳ק', from: 'מ-', 'Log a payment I received': 'רישום תשלום שקיבלתי', 'New inquiry, hold or booking': 'פנייה, שמירת תאריך או הזמנה', 'A client called you directly': 'לקוח פנה אליך ישירות', 'A client confirmed': 'לקוח אישר', 'Pick the hold, then tap Client confirmed': 'בחר את התאריך השמור ולחץ ״הלקוח אישר״', 'Payment I received': 'תשלום שקיבלתי', 'Anything you add goes to the office to check.': 'כל מה שתוסיף נשלח למשרד לבדיקה.', 'Sent to the office — waiting for them to check': 'נשלח למשרד — ממתין לבדיקה', 'Checked by the office': 'נבדק על ידי המשרד', 'Client confirmed': 'הלקוח אישר', 'Hold the date': 'שמור את התאריך', 'Not happening': 'לא יוצא לפועל', 'To check': 'לבדיקה', Add: 'הוסף',
   'My business info': 'פרטי העסק שלי', 'Apple or Google Calendar': 'יומן אפל או גוגל', 'Invoices, W-9, how to pay you': 'חשבוניות, W-9, איך משלמים לך', 'Headshot, bio, videos': 'תמונות, ביוגרפיה, סרטונים', photos: 'תמונות', Bio: 'ביוגרפיה', Balance: 'יתרה', Notes: 'הערות', Tip: 'טיפ', Cash: 'מזומן', Check: 'צ׳ק',
   'I owe': 'אני חייב', 'Paid up': 'הכל שולם', 'Part paid': 'שולם חלקית', Overdue: 'באיחור', 'This period': 'תקופה נוכחית',
   'Library': 'ספרייה',

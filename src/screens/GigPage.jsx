@@ -12,6 +12,7 @@ import SongList from './SongList.jsx'
 import { visibleSongs, typedHistory } from '../lib/library.js'
 import { VoiceNotes } from '../components/SongSheet.jsx'
 import OvertimeEditor, { otLine } from '../components/OvertimeEditor.jsx'
+import { reviewChecks } from '../lib/review.js'
 
 const STAGES = ['inquiry', 'hold', 'confirmed', 'done', 'settled']
 const BOOKED = [['management', 'Management'], ['singer', 'Singer'], ['client', 'Client'], ['recommended', 'Recommended']]
@@ -32,7 +33,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1)
 
 // One gig. Office sees and edits everything. A singer sees everything on his gig and edits
 // times, names, music, song list, payment proof and notes — never status, fee, commission or client.
-export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
+export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onOpen }) {
   const [bigProof, setBigProof] = useState(null)
   const [tab, setTab] = useState('details')
   const [payOpen, setPayOpen] = useState(false)
@@ -150,6 +151,27 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay }) {
           {(db.reminders || []).filter((r) => r.gig_id === g.id && !r.done).map((r) => <span key={r.id} className="pill hold">⏰ {nice(r.due)} · {r.owner}</span>)}
         </div>
       )}
+
+      {office && g.review === 'pending' && (() => { const by = singer(g.added_by), checks = reviewChecks(db, g); return (
+        <div className="card" style={{ borderColor: 'var(--blue)', background: 'var(--info-bg)' }}>
+          <b>{by?.name || 'A singer'} added this{g.added_on ? ` · ${nice(g.added_on)}` : ''} — please check it</b>
+          {checks.length === 0 && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>No clashes, nothing missing ✓</span>}
+          {checks.map((c, i) => (
+            <div key={i} className="row" style={{ gap: 8, alignItems: 'flex-start', fontSize: 14, color: c.bad ? 'var(--due)' : 'var(--ink)' }}>
+              <span aria-hidden="true">{c.bad ? '⚠️' : '•'}</span>
+              <span style={{ flex: 1 }}>{c.text}{c.gig && <> · <button className="link" onClick={() => onOpen?.(c.gig)}>open</button></>}</span>
+            </div>))}
+          <span className="mut" style={{ fontSize: 12 }}>Fix anything below, then tap Looks right.</span>
+          <button className="btn" onClick={() => set({ review: 'ok', reviewed_by: user.name, reviewed_on: today() }, 'checked the singer\'s booking ✓')}>Looks right ✓</button>
+        </div>) })()}
+      {!office && g.review === 'pending' && <span className="pill hold" style={{ alignSelf: 'flex-start' }}>{t('Sent to the office — waiting for them to check')}</span>}
+      {!office && g.review === 'ok' && g.added_by && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>{t('Checked by the office')} ✓</span>}
+      {!office && ['inquiry', 'hold'].includes(g.status) && g.event_date >= today() && (
+        <div className="row">
+          <button className="btn ghost small" style={{ flex: 1 }} onClick={() => set({ status: 'cancelled', cancelled_reason: 'Released by singer', review: 'pending', added_by: user.singer_id, added_on: today() }, g.status === 'hold' ? 'released the hold' : 'closed the inquiry')}>{t(g.status === 'hold' ? 'Release' : 'Not happening')}</button>
+          {g.status === 'inquiry' && <button className="btn ghost small" style={{ flex: 1 }} onClick={() => set({ status: 'hold', hold_since: today(), review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'made it a hold')}>{t('Hold the date')}</button>}
+          <button className="btn small" style={{ flex: 1 }} onClick={() => set({ status: 'confirmed', review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'client confirmed')}>{t('Client confirmed')} ✓</button>
+        </div>)}
 
       {tab === 'details' && <>
       <div className="chips">

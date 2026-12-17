@@ -192,17 +192,17 @@ function Shell() {
   else if (overlay === 'beta') body = <TestDrive back={() => setOverlay(null)} nav={nav} />
   else if (overlay === 'settings') body = <Settings back={() => setOverlay('account')} />
   else if (overlay === 'docs') body = <DocPicker back={() => setOverlay(null)} pick={(id, d) => { setOverlay(null); setGigId(id); setDoc(d) }} />
-  else if (overlay === 'new') body = <NewGig done={() => { setOverlay(null); setPreset(null); setPresetDate(null) }} open={(id) => { setPreset(null); setPresetDate(null); setSingerId(null); open(id) }} presetSinger={preset} presetDate={presetDate} />
+  else if (overlay === 'new') body = <NewGig done={() => { setOverlay(null); setPreset(null); setPresetDate(null) }} open={(id) => { setPreset(null); setPresetDate(null); setSingerId(null); open(id) }} presetSinger={preset} presetDate={presetDate} me={office ? null : user.singer_id} />
   else if (gigId && doc === 'invoice') body = <Invoice gigId={gigId} back={() => setDoc(null)} />
   else if (gigId && doc === 'contract') body = <Contract gigId={gigId} back={() => setDoc(null)} />
-  else if (gigId) body = <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} />
+  else if (gigId) body = <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} onOpen={(id) => setGigId(id)} />
   else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); setOverlay('new') }} />
   else if (current === 'home') body = <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} />
   else if (current === 'library') body = office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary open={open} onAvatar={onAvatar} />
   else if (current === 'todo') body = <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} />
   else if (current === 'calendar') body = <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} />
   else if (current === 'reports') body = <Money open={open} onAvatar={onAvatar} />
-  else if (current === 'gigs') body = <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} />
+  else if (current === 'gigs') body = <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} />
   else if (current === 'numbers') body = <Reports open={open} onAvatar={onAvatar} mine />
   else body = <Account asTab onAvatar={onAvatar} />
 

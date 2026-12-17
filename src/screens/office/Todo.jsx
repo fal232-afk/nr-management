@@ -4,6 +4,7 @@ import { today, addDays, daysBetween, nice, money } from '../../lib/dates.js'
 import { Header } from '../../components/ui.jsx'
 import RemindMe from '../../components/RemindMe.jsx'
 import Reach from '../../components/Reach.jsx'
+import { reviewChecks } from '../../lib/review.js'
 import { todoItems, TODO_CHIPS } from '../../lib/todo.js'
 
 export default function Todo({ open, onAvatar, startChip, onMoney }) {
@@ -27,7 +28,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const shown = items.filter(test)
   const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
   const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }
-  const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
+  const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], review: ['From singer', 'navy'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
   const When = ({ d }) => <span className={'pill ' + (d < t ? 'due' : d === t ? 'hold' : '')}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
     <button className="row" onClick={onOpen} style={{ justifyContent: 'space-between', alignItems: 'flex-start', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: onOpen ? 'pointer' : 'default', width: '100%' }}>
@@ -66,6 +67,16 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
             }}>Make it a hold</button>
           </div>
         )}
+      </div>) }
+    if (i.kind === 'review') { const g = i.g, by = db.singers.find((s) => s.id === g.added_by), checks = reviewChecks(db, g), bad = checks.filter((c) => c.bad); return (
+      <div className="card" style={{ borderColor: bad.length ? '#F3B4AD' : 'var(--blue)' }}>
+        <Top i={i} title={g.title} sub={`${by?.name || 'Singer'} · ${g.status === 'confirmed' ? 'booked' : g.status === 'cancelled' ? 'released' : g.status} · ${nice(g.event_date)}`} onOpen={() => open(g.id)} />
+        {bad.map((c, k) => <div key={k} style={{ fontSize: 14, color: 'var(--due)' }}>⚠️ {c.text}</div>)}
+        {!bad.length && <span className="mut" style={{ fontSize: 13 }}>No clashes{checks.length ? ` · ${checks.length} thing${checks.length > 1 ? 's' : ''} missing` : ' ✓'}</span>}
+        <div className="row">
+          <button className="btn ghost small" style={btn} onClick={() => open(g.id)}>Open</button>
+          <button className="btn small" style={btn} onClick={() => updateGig(g.id, { review: 'ok', reviewed_by: user.name, reviewed_on: t }, `${user.name}: checked the singer's booking ✓`)}>Looks right ✓</button>
+        </div>
       </div>) }
     if (i.kind === 'hold') { const g = i.g, w = whoFor(g, true); return (
       <div className={'card' + (late ? ' hold-card' : '')}>

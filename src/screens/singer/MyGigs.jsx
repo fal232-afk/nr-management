@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useStore, visibleGigs } from '../../lib/store.jsx'
 import { today, daysBetween, nice } from '../../lib/dates.js'
-import { Header, GigCard } from '../../components/ui.jsx'
+import { Header, GigCard, Icon } from '../../components/ui.jsx'
 import OvertimeEditor, { otLine } from '../../components/OvertimeEditor.jsx'
 import { useT, longHe } from '../../lib/i18n.js'
 
-export default function MyGigs({ open, onAvatar, onPay }) {
+export default function MyGigs({ open, onAvatar, onPay, onNew }) {
+  const [menu, setMenu] = useState(false)
   const { db, user, singer, updateGig } = useStore()
   const { t, lang } = useT()
   const day = (d) => lang === 'he' ? longHe(d) : nice(d)
@@ -25,7 +26,6 @@ export default function MyGigs({ open, onAvatar, onPay }) {
   return (
     <div className="page">
       <Header title={t('My Gigs')} onAvatar={onAvatar} />
-      {onPay && <button className="btn ghost small" onClick={onPay}>📸 {t('Log a payment I received')}</button>}
 
       {ask.map((g) => (
         <div key={g.id} className="card banner">
@@ -59,6 +59,24 @@ export default function MyGigs({ open, onAvatar, onPay }) {
       </div>
       {list.length === 0 && <p className="mut">{t('Nothing here yet.')}</p>}
       {list.slice(0, 40).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={false} />)}
+
+      <button onClick={() => setMenu(true)} aria-label={t('Add')} className="fab">{Icon.plus}</button>
+      {menu && (
+        <div data-sheet onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,45,.45)', zIndex: 40, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Add')} style={{ background: 'var(--card)', width: '100%', maxWidth: 480, borderRadius: '22px 22px 0 0', padding: '10px 16px calc(18px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
+            {[['📅', t('New inquiry, hold or booking'), t('A client called you directly'), onNew],
+              ['✅', t('A client confirmed'), t('Pick the hold, then tap Client confirmed'), () => setTab('holds')],
+              ['📸', t('Payment I received'), t('Screenshot, check photo or cash'), onPay]].filter((x) => x[3]).map(([ic, l, sub, fn]) => (
+              <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'start', cursor: 'pointer' }}>
+                <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>
+                <span style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{l}</b><div className="mut" style={{ fontSize: 13 }}>{sub}</div></span>
+              </button>
+            ))}
+            <span className="mut" style={{ fontSize: 12, padding: '8px 4px 0' }}>{t('Anything you add goes to the office to check.')}</span>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

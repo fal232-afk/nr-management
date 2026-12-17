@@ -14,6 +14,8 @@ export function todoItems(db, user) {
   for (const c of db.calls) if (c.outcome === 'open')
     items.push({ key: 'c' + c.id, kind: 'call', due: c.follow_up_on || t, mine: (c.singer_ids || []).some((id) => managerOf(singerOf(id)) === user.name) || !(c.singer_ids || []).length, c })
   for (const g of db.gigs) {
+    if (g.review === 'pending')
+      items.push({ key: 'rv' + g.id, kind: 'review', due: g.added_on || t, mine: gigMine(g), g })
     if (g.status === 'hold')
       items.push({ key: 'h' + g.id, kind: 'hold', due: addDays(g.hold_since || t, g.hold_remind_days || 3), mine: gigMine(g), g })
     if (g.status === 'inquiry' && g.event_date >= t)
@@ -37,6 +39,7 @@ export function todoItems(db, user) {
 export const TODO_CHIPS = [
   ['all', 'All', () => true],
   ['mine', 'Mine', (i) => i.mine],
+  ['check', 'To check', (i) => i.kind === 'review'],
   ['holds', 'Holds', (i) => i.kind === 'hold' || i.kind === 'inq'],
   ['money', 'Money', (i) => i.kind === 'unpaid' || i.kind === 'held' || i.kind === 'stmt'],
   ['songs', 'Songs', (i) => i.kind === 'songs'],
