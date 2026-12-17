@@ -1,3 +1,4 @@
+import { ReachIcons } from '../../components/Reach.jsx'
 import { useState } from 'react'
 import RemindMe from '../../components/RemindMe.jsx'
 import { useStore } from '../../lib/store.jsx'
@@ -112,19 +113,12 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
           <button className="link" onClick={() => setMode('edit')}>Edit</button>
         </div>
         <div>
-          <h1 className="h" style={{ fontSize: 24 }}>{c.name}</h1>
+          <div className="row" style={{ gap: 10, alignItems: 'center' }}><h1 className="h" style={{ fontSize: 24, flex: 1, minWidth: 0 }}>{c.name}</h1><ReachIcons phone={c.phone} email={c.email} name={c.name} text={`Hi ${c.name.split(' ')[0]}, `} /></div>
           <div className="chips" style={{ marginTop: 6 }}>
             <span className="pill">{label(c.kind)}</span>{c.role_tag && <span className={'pill' + (c.role_tag === 'shvoger' ? ' hold' : '')}>{c.role_tag === 'shvoger' ? '🙄 Shvoger' : c.role_tag}</span>}{c.organization && <span className="pill">{c.organization}</span>}
           </div>
         </div>
 
-        {(c.phone || c.email) && (
-          <div className="row">
-            {c.phone && <a className="btn ghost small" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} href={`tel:${c.phone}`}>Call</a>}
-            {c.phone && <a className="btn ghost small" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} href={`https://wa.me/1${digits(c.phone)}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-            {c.email && <a className="btn ghost small" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} href={`mailto:${c.email}`}>Email</a>}
-          </div>
-        )}
 
         {remind ? <RemindMe contactId={c.id} onDone={() => setRemind(false)} />
           : <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>

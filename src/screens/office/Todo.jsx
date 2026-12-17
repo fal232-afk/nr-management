@@ -27,7 +27,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const [, , test] = TODO_CHIPS.find(([k]) => k === chip) || TODO_CHIPS[0]
   const shown = items.filter(test)
   const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
-  const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap' }
+  const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap', minHeight: 38, borderRadius: 10 }
   const Tag = ({ i }) => { const [l, c] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], review: ['From singer', 'navy'] }[i.kind]; return <span className={'pill ' + c} style={{ fontSize: 10 }}>{l}</span> }
   const When = ({ d }) => <span className={'pill ' + (d < t ? 'due' : d === t ? 'hold' : '')}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
@@ -119,7 +119,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
     if (i.kind === 'stmt') { const { s, rows, amount } = i; return (
       <div className="card">
         <Top i={i} title={`${s.full_name} owes NR ${money(amount)}`} sub={rows.map((r) => r.label).join(', ') + ' · statement overdue'} onOpen={onMoney} />
-        <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(`Hi ${first(s.full_name)}, a reminder: NR's fee of ${money(amount)} for ${rows.map((r) => r.label).join(', ')} is past due. ${db.settings.nr_pay_to || ''} Thank you!`)}`} target="_blank" rel="noreferrer" style={{ background: '#128C4A', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>WhatsApp {first(s.full_name)}</a>
+        <Reach phone={s.phone} pick name={s.full_name} text={`Hi ${first(s.full_name)}, a reminder: NR's fee of ${money(amount)} for ${rows.map((r) => r.label).join(', ')} is past due. ${db.settings.nr_pay_to || ''} Thank you!`} />
       </div>) }
     return null
   }
