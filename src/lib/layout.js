@@ -12,16 +12,21 @@ function pick() {
   const q = new URLSearchParams(location.search).get('layout')
   if (q) { try { sessionStorage.setItem('nr-layout', q) } catch { /* fine */ } }
   let forced = null; try { forced = sessionStorage.getItem('nr-layout') } catch { /* fine */ }
-  if (forced && forced !== 'auto') return forced
   const { right } = probe()
+  const iPhone = /iPhone/.test(navigator.userAgent)
+  // In Safari, iOS keeps the web page out of its right column (Safari's own buttons live there),
+  // so on a real iPhone we only use the column when the app is installed and iOS hands it to us.
+  if (forced && forced !== 'auto') return forced === 'duo-closed' && iPhone && right < 50 ? 'phone' : forced
   if (right >= 50 && window.innerWidth < 640) return 'duo-closed'
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
+  if (iPhone && installed && innerWidth >= 440 && innerWidth <= 490 && innerHeight >= 600 && innerHeight <= 720) return 'duo-closed'
   return 'phone'
 }
 export function applyLayout() {
   const l = pick()
   document.documentElement.dataset.layout = l
   // How tall iOS's status + camera block is at the top of the right column (estimate; fine-tuned from real screenshots)
-  let top = 150; try { top = Number(localStorage.getItem('nr-duo-top')) || top } catch { /* fine */ }
+  let top = 170; try { top = Number(localStorage.getItem('nr-duo-top')) || top } catch { /* fine */ }
   document.documentElement.style.setProperty('--duo-top', top + 'px')
 }
 export function watchLayout() {
