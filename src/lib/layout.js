@@ -26,7 +26,7 @@ export function applyLayout() {
   const l = pick()
   document.documentElement.dataset.layout = l
   // How tall iOS's status + camera block is at the top of the right column (estimate; fine-tuned from real screenshots)
-  let top = 170; try { top = Number(localStorage.getItem('nr-duo-top')) || top } catch { /* fine */ }
+  let top = 196; try { top = Number(localStorage.getItem('nr-duo-top')) || top } catch { /* fine */ }
   document.documentElement.style.setProperty('--duo-top', top + 'px')
 }
 export function watchLayout() {
