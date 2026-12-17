@@ -1,90 +1,46 @@
-// Real hall, band, choir and one-man-band names for the demo (researched Dec 17, 2026).
-// Phone numbers stay fake (555). Addresses are the halls' public addresses where one was found.
-// Applied once to existing demo data (flag real_v), so nobody's test entries are lost.
+// Real names for the demo: NR's wedding directory (entries marked "Demo") plus extra finds from Claude's research, Dec 17, 2026.
+// Phone numbers stay fake (555). Applied once to existing demo data (flag real_v), so test entries are kept.
 
-const BK = 'Brooklyn', RO = 'Rockland / Orange', LI = 'Long Island / Queens', UP = 'Upstate'
-const V = (id, name, address, region_area, region_sub, notes) => ({ id, name, address, region_area, region_sub, ...(notes ? { notes } : {}) })
+export const REAL_VENUES = [{"id": "v1", "name": "Ateres Chynka", "address": "129 Elmwood Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Flatbush", "aliases": "Ateres Chinka, Boro Park"}, {"id": "v2", "name": "Razag Ballroom", "address": "739 E New York Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Crown Heights", "aliases": "Razag Hall"}, {"id": "v3", "name": "Ateres Charna", "address": "790 N Main St, Spring Valley NY", "region_area": "Rockland / Orange", "region_sub": "New Square", "aliases": "Ateres Tcharna"}, {"id": "v4", "name": "Keren V’Yoel Moshe", "address": "55 Forest Rd, Kiryas Joel NY", "region_area": "Rockland / Orange", "region_sub": "Monroe", "aliases": "Keren Vyoel Moshe"}, {"id": "v5", "name": "Ateres Avrohom", "address": "75 Ross St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg", "aliases": "Ateres Avrahom"}, {"id": "v6", "name": "Ateres Golda", "address": "1362 50 St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park"}, {"id": "v7", "name": "Continental", "address": "75 Rutledge St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg"}, {"id": "v8", "name": "Imperial", "address": "712 Bedford Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg"}, {"id": "v9", "name": "Ginas Esther", "address": "Williamsburg, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg", "aliases": "גינת אסתר"}, {"id": "v10", "name": "Pardes Faiga", "address": "Williamsburg, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg", "aliases": "Pardes Feiga"}, {"id": "v11", "name": "Pardes Tzvi", "address": "Williamsburg, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg", "aliases": "Pardes Zvi"}, {"id": "v12", "name": "V’Yoel Moshe", "address": "590 Bedford Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg", "aliases": "Vyoel Moshe"}, {"id": "v13", "name": "Ateres Chaya", "address": "1415 54th St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park"}, {"id": "v14", "name": "Eminence Hall", "address": "4315 16 Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park"}, {"id": "v15", "name": "Heitner Hall", "address": "1358 36th St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Bobov Cheder"}, {"id": "v16", "name": "Ohelei Freida", "address": "Boro Park, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Ohalei Frida"}, {"id": "v17", "name": "Scharf Wedding Ballroom", "address": "Boro Park, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Dovid Sharf, David Scharf"}, {"id": "v18", "name": "Kerem Menachem", "address": "5411 Fort Hamilton Pkwy, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park"}, {"id": "v19", "name": "Ohr Hachaim Viznitz", "address": "1824 53rd St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Vizhnitz"}, {"id": "v20", "name": "The Legacy", "address": "1275 36th St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Legacy Hall"}, {"id": "v21", "name": "The Palace", "address": "780 McDonald Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Palace Hall"}, {"id": "v22", "name": "Tiferes Mordechai", "address": "600 McDonald Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Tiferes Mordche"}, {"id": "v23", "name": "Tiferes Rivka", "address": "1257 38th St, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Boro Park", "aliases": "Yeled V’Yalda"}, {"id": "v24", "name": "Congregation Shaare Zion", "address": "Flatbush, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Flatbush", "aliases": "Shaare Zion"}, {"id": "v25", "name": "Kol Yaakov", "address": "Flatbush, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Flatbush"}, {"id": "v26", "name": "Congregation Beth Torah", "address": "Flatbush, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Flatbush"}, {"id": "v27", "name": "Ateres Matel Leah", "address": "South Brooklyn, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Other Brooklyn", "aliases": "Manhattan Beach Jewish Center"}, {"id": "v28", "name": "Metropolitan Ballroom", "address": "South Brooklyn, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Other Brooklyn", "aliases": "Metropolitan"}, {"id": "v29", "name": "El Caribe", "address": "South Brooklyn, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Other Brooklyn"}, {"id": "v30", "name": "Oholei Torah", "address": "Crown Heights, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Crown Heights", "aliases": "Oholei Menachem"}, {"id": "v31", "name": "United Lubavitcher Yeshiva", "address": "Crown Heights, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Crown Heights", "aliases": "ULY"}, {"id": "v32", "name": "Ginas Klein", "address": "Kiryas Joel NY", "region_area": "Rockland / Orange", "region_sub": "Monroe", "aliases": "Ginas Klien, גינת קליין"}, {"id": "v33", "name": "Bais Ruchel Paradise", "address": "Kiryas Joel NY", "region_area": "Rockland / Orange", "region_sub": "Monroe", "aliases": "Bais Rachel Paradise"}, {"id": "v34", "name": "Ateres Meir Tzvi", "address": "38 Bnei Yoel Dr, Kiryas Joel NY", "region_area": "Rockland / Orange", "region_sub": "Monroe"}, {"id": "v35", "name": "Kinor Duvid", "address": "18 Getzel Berger Blvd, Kiryas Joel NY", "region_area": "Rockland / Orange", "region_sub": "Monroe", "aliases": "Kinor Dovid, Ekstein"}, {"id": "v36", "name": "Ateres Chaya Sarah", "address": "106 S Madison Ave, Spring Valley NY", "region_area": "Rockland / Orange", "region_sub": "Monsey", "aliases": "Ateres Chaya Surah"}, {"id": "v37", "name": "The Atrium", "address": "401 W Route 59, Monsey NY", "region_area": "Rockland / Orange", "region_sub": "Monsey", "aliases": "Atrium Ballroom, Atrium Plaza"}, {"id": "v38", "name": "Tiferes Elka", "address": "2 School Ter, Monsey NY", "region_area": "Rockland / Orange", "region_sub": "Monsey"}, {"id": "v39", "name": "Vilchovitz Hall", "address": "230 Maple Ave, Monsey NY", "region_area": "Rockland / Orange", "region_sub": "Monsey", "aliases": "Vilochovitz, Viznitz"}, {"id": "v40", "name": "Valley Terrace", "address": "121 College Rd, Monsey NY", "region_area": "Rockland / Orange", "region_sub": "Monsey", "aliases": "YSV, Yeshiva of Spring Valley"}, {"id": "v41", "name": "Pupa Hall", "address": "15 Widman Ct, Monsey NY", "region_area": "Rockland / Orange", "region_sub": "Monsey"}, {"id": "v42", "name": "Ateres Freida", "address": "103 Clinton Ln, Spring Valley NY", "region_area": "Rockland / Orange", "region_sub": "New Square"}, {"id": "v43", "name": "Avir Yakov", "address": "15 Roosevelt Ave, Spring Valley NY", "region_area": "Rockland / Orange", "region_sub": "New Square", "aliases": "Abir Yaakov"}, {"id": "v44", "name": "The Sands Atlantic Beach", "address": "Atlantic Beach NY", "region_area": "Long Island / Queens", "region_sub": "Five Towns", "aliases": "The Sands"}, {"id": "v45", "name": "The Mansion at Lawrence", "address": "Lawrence NY", "region_area": "Long Island / Queens", "region_sub": "Five Towns"}, {"id": "v46", "name": "Sephardic Temple of Cedarhurst", "address": "Cedarhurst NY", "region_area": "Long Island / Queens", "region_sub": "Five Towns"}, {"id": "v47", "name": "Temple Israel of Lawrence", "address": "140 Central Ave, Lawrence NY", "region_area": "Long Island / Queens", "region_sub": "Five Towns", "aliases": "140 Central"}, {"id": "v48", "name": "Congregation Beth Sholom", "address": "Lawrence NY", "region_area": "Long Island / Queens", "region_sub": "Five Towns", "aliases": "Beth Shalom"}, {"id": "v49", "name": "The White Shul", "address": "Far Rockaway NY", "region_area": "Long Island / Queens", "region_sub": "Far Rockaway", "aliases": "Kneseth Israel"}, {"id": "v50", "name": "Ateres Shloime Wedding Hall", "address": "680 Heiden Rd, South Fallsburg NY", "region_area": "Upstate", "region_sub": "Catskills"}, {"id": "v51", "name": "Eden Palace", "address": "420 Flushing Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg"}, {"id": "v52", "name": "Rose Castle", "address": "380 Flushing Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg"}, {"id": "v53", "name": "Alexander", "address": "754 Bedford Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Williamsburg"}, {"id": "v54", "name": "Sasson V'Simcha", "address": "1223 Coney Island Ave, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Flatbush"}, {"id": "v55", "name": "Albany Manor", "address": "641 Rutland Rd, Brooklyn NY", "region_area": "Brooklyn", "region_sub": "Crown Heights"}, {"id": "v56", "name": "The Clove Simcha Hall", "address": "101 Forest Rd, Kiryas Joel NY", "region_area": "Rockland / Orange", "region_sub": "Monroe"}, {"id": "v57", "name": "Temple Beth El (Seaview Caterers)", "address": "46 Locust Ave, Cedarhurst NY", "region_area": "Long Island / Queens", "region_sub": "Five Towns"}, {"id": "v58", "name": "Long Beach Hotel", "address": "Long Beach NY", "region_area": "Long Island / Queens", "region_sub": "Other"}, {"id": "v59", "name": "Bear Mountain Inn", "address": "Bear Mountain State Park NY", "region_area": "Upstate", "region_sub": "Other upstate"}]
+export const BANDS = ["Freilach Band", "Mendy H Band", "Yanky Briskman Orchestra", "Shea Kaller Band", "Zaltz Band", "The A Team Orchestra", "Aaron Teitelbaum Orchestra", "Blue Melody", "En3rgy Band", "EvanAl Orchestra", "Neginah Orchestra", "Shloime Dachs Orchestra", "Neshoma Orchestra", "Krohma Music", "Zimrah Orchestra"]
+export const PRODUCTIONS = ["Avrumi Berko Productions", "Yoely Fischer Production", "Hershy Langsam Productions", "Leibish Posen Productions", "Levi Lesin", "Shimmy Levy Productions", "Yossi Shtendig", "Chesky Schwartz", "Lipa Brach Production", "Duddy Jacoby", "Yossi Brill Productions", "Avrumi Cohn", "Shmiel Hersh Miller", "Motty Breier Productions", "Yeedle Kahan Productions", "Naftali Schnitzler Productions", "Benny Brandsdorfer", "Yanky Levy", "Beri Karpen", "Yehuda Langer Productions", "Yossi Goldman Productions"]
+export const ONE_MAN = ["Ephraim Berkowitz", "Gavriel Fischer", "Moshe Yida Minz", "Michoel Sandel", "Shaya Fogel", "Yanky M. Spitzer", "Yida Schnitzer", "Yisroel Chaim Weiser", "Avrum Dovid Lunger Productions", "Avrumy Silber", "Efraim Leitner", "Joel Leichter", "Joseph B. Braun", "Itzy Klein", "Mendy Simonowitz", "Moishy Glick Productions", "Moshe Chaim Burger", "Dovid Motzen", "Moishy Rosenbaum", "Shabsi Parnes", "Yisroel Linkenberg", "Yitzchok Moshe Glick", "Yoel Berger", "Yoel Cziment", "Yosef David Trieger", "Yosef Elye Solinsky", "Yossi Rosenfeld", "Aron Graus", "Aron Lev", "Duvid Schwimmer", "Zalmen Leib Hershkowitz", "Moishy Weiss", "Yida Peretz Solomon", "Shimon Helfgott", "Yidey Holtzler Production", "Music by Shneur", "Shimon Tevel", "Yossi Cohen", "Hersh Duvid Posner", "Motti Miller Ensemble", "Motty Reizes", "Shloimy Weingarten", "Yossi Newman", "Mendy Wax", "Kol Yaakov (Yaakov Kranz)"]
+export const CHOIRS = ["Shira Choir", "Yedidim Choir", "Lev Choir", "Zemiros Choir", "Zimra Choir", "The Kapelle Choir", "Mezamrim Choir", "Shir V'Shevach Boys Choir"]
 
-export const REAL_VENUES = [
-  V('v1', 'Ateres Chynka', '129 Elmwood Ave, Brooklyn NY', BK, 'Flatbush', 'Large hall, big dance floor'),
-  V('v2', 'Razag Ballroom', '739 E New York Ave, Brooklyn NY', BK, 'Crown Heights', 'Separate entrances, valet parking'),
-  V('v3', 'Ateres Charna', '790 N Main St, Spring Valley NY', RO, 'Monsey'),
-  V('v4', "Keren V'Yoel Moshe Hall", '55 Forest Rd, Kiryas Joel NY', RO, 'Monroe'),
-  V('v5', 'Ateres Avrohom', '75 Ross St, Brooklyn NY', BK, 'Williamsburg'),
-  V('v6', 'Ateres Golda', '1362 50th St, Brooklyn NY', BK, 'Boro Park'),
-  V('v7', 'Eden Palace', '420 Flushing Ave, Brooklyn NY', BK, 'Williamsburg'),
-  V('v8', 'The Clove Simcha Hall', '101 Forest Rd, Kiryas Joel NY', RO, 'Monroe'),
-  V('v9', 'Ateres Chaya', '1415 54th St, Brooklyn NY', BK, 'Boro Park'),
-  V('v10', 'Bear Mountain Inn', 'Bear Mountain State Park, NY', UP, 'Other upstate', 'Glatt kosher packages'),
-  V('v11', 'The Palace', '780 McDonald Ave, Brooklyn NY', BK, 'Boro Park'),
-  V('v12', 'Tiferes Mordechai (Belz)', '600 McDonald Ave, Brooklyn NY', BK, 'Boro Park'),
-  V('v13', 'Tiferes Rivka', 'Boro Park, Brooklyn NY', BK, 'Boro Park'),
-  V('v14', "Torah V'Yirah (Viznitz)", 'Boro Park, Brooklyn NY', BK, 'Boro Park'),
-  V('v15', 'Rose Castle', '380 Flushing Ave, Brooklyn NY', BK, 'Williamsburg'),
-  V('v16', 'Imperial', '712 Bedford Ave, Brooklyn NY', BK, 'Williamsburg'),
-  V('v17', 'Alexander', '754 Bedford Ave, Brooklyn NY', BK, 'Williamsburg'),
-  V('v18', 'Continental', '75 Rutledge St, Brooklyn NY', BK, 'Williamsburg'),
-  V('v19', 'Pardes Feiga', 'Williamsburg, Brooklyn NY', BK, 'Williamsburg'),
-  V('v20', "Sasson V'Simcha", '1223 Coney Island Ave, Brooklyn NY', BK, 'Flatbush'),
-  V('v21', 'El Caribe', 'Mill Basin, Brooklyn NY', BK, 'Other Brooklyn'),
-  V('v22', 'Oholei Torah Ballroom', 'Crown Heights, Brooklyn NY', BK, 'Crown Heights'),
-  V('v23', 'Albany Manor', '641 Rutland Rd, Brooklyn NY', BK, 'Crown Heights', 'About 150 guests'),
-  V('v24', 'The Atrium', '401 Route 59, Monsey NY', RO, 'Monsey'),
-  V('v25', 'Valley Terrace (YSV)', 'Monsey NY', RO, 'Monsey'),
-  V('v26', 'Vilchovitz Hall', 'Monsey NY', RO, 'Monsey'),
-  V('v27', 'Ateres Chaya Surah', '106 S Madison Ave, Spring Valley NY', RO, 'Monsey'),
-  V('v28', 'Tiferes Elka', '2 School Terrace, Monsey NY', RO, 'Monsey'),
-  V('v29', 'Bais Rachel Paradise', '5 Israel Zupnick Dr, Kiryas Joel NY', RO, 'Monroe'),
-  V('v30', 'Kinor David', '18 Getzil Berger Blvd, Kiryas Joel NY', RO, 'Monroe'),
-  V('v31', 'Ateres Meir Zvi', 'Woodbury NY', RO, 'Monroe'),
-  V('v32', 'The Sands Atlantic Beach', 'Atlantic Beach NY', LI, 'Five Towns'),
-  V('v33', 'Temple Beth El (Seaview Caterers)', '46 Locust Ave, Cedarhurst NY', LI, 'Five Towns'),
-  V('v34', 'Temple Israel of Lawrence', 'Lawrence NY', LI, 'Five Towns'),
-  V('v35', 'Congregation Beth Sholom', '390 Broadway, Lawrence NY', LI, 'Five Towns'),
-  V('v36', 'Long Beach Hotel', 'Long Beach NY', LI, 'Other'),
-]
-
-export const BANDS = [
-  ['Neginah Orchestra', '10 pc'], ['Freilach Band', '8 pc'], ['Aaron Teitelbaum Productions', '12 pc'], ['Shloime Dachs Orchestra', '8 pc'],
-  ['Neshoma Orchestra', '10 pc'], ['Blue Melody', '8 pc'], ['Evanal Orchestra', '7 pc'], ['Krohma Music', '6 pc'], ['Zimrah Orchestra', '6 pc'], ['Sababa Band', '7 pc'],
-]
-export const ONE_MAN = [
-  'Hershy Langsam Productions', 'Chesky Schwartz Productions', 'Leibish Posen Productions', 'Yossi Shtendig Productions', 'Yehuda Langer Productions',
-  'Yossi Goldman Productions', 'Berko Productions', 'Mendy Hershkowitz', 'Shea Kaller', 'Motty Miller', 'Kol Yaakov (Yaakov Kranz)', 'Mendy Wax',
-]
-export const CHOIRS = ['Shira Choir', 'Yedidim Choir', 'Zemiros Choir', 'Lev Choir', 'Mezamrim Choir', "Shir V'Shevach Boys Choir"]
-
-const OLD = { 'Shira Band': 'Neginah Orchestra', 'Yanky K. One-Man Band': 'Hershy Langsam Productions', 'Freilach Ensemble': 'Freilach Band', 'Sameach Orchestra': 'Aaron Teitelbaum Productions', 'Neginah Band': 'Blue Melody', 'Neshoma Choir': 'Shira Choir', 'Zemiros Boys': 'Zemiros Choir', 'Malchus Choir': 'Yedidim Choir' }
+const OLD = { 'Shira Band': 'Freilach Band', 'Neginah Orchestra': 'Freilach Band', 'Yanky K. One-Man Band': 'Hershy Langsam Productions', 'Neshoma Choir': 'Shira Choir', 'Zemiros Boys': 'Zemiros Choir', 'Malchus Choir': 'Yedidim Choir' }
 const h = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
 const fake = (n) => `(${['718', '845', '347', '917'][n % 4]}) 555-${String(1000 + (n * 37) % 9000).slice(-4)}`
+const isOurVenue = (id) => /^v\d+$/.test(id)
+const isOurMusic = (id) => /^(c6|c7|c8|cb\d+|co\d+|cc\d+|cp\d+)$/.test(id)
 
 export function addRealNames(db) {
-  if (!db || db.real_v === 1) return db
-  const byId = Object.fromEntries(REAL_VENUES.map((v) => [v.id, v]))
-  const venues = [...(db.venues || []).map((v) => byId[v.id] ? { ...v, ...byId[v.id] } : v), ...REAL_VENUES.filter((v) => !(db.venues || []).some((x) => x.id === v.id))]
+  if (!db || db.real_v === 3) return db
+  const sample = (g) => /^[wh]\d+$/.test(g.id)
+  // keep any old built-in hall a real (non-sample) gig still points to
+  const kept = (db.venues || []).filter((v) => !isOurVenue(v.id) || (!REAL_VENUES.some((r) => r.id === v.id) && (db.gigs || []).some((g) => !sample(g) && g.venue_id === v.id)))
+  const venues = [...REAL_VENUES, ...kept]
 
   const music = [
-    ...BANDS.map(([name], i) => ({ id: i === 0 ? 'c6' : 'cb' + i, kind: 'band', name })),
+    ...BANDS.map((name, i) => ({ id: i === 0 ? 'c6' : 'cb' + i, kind: 'band', name })),
     ...ONE_MAN.map((name, i) => ({ id: i === 0 ? 'c7' : 'co' + i, kind: 'one_man_band', name })),
+    ...PRODUCTIONS.map((name, i) => ({ id: 'cp' + i, kind: 'one_man_band', name, note: 'Production (keyboard + add-on musicians)' })),
     ...CHOIRS.map((name, i) => ({ id: i === 0 ? 'c8' : 'cc' + i, kind: 'choir', name })),
   ].map((c, i) => ({ ...c, phone: fake(i + 3) }))
-  const contacts = [...(db.contacts || []).map((c) => { const m = music.find((x) => x.id === c.id); return m ? { ...c, name: m.name, kind: m.kind } : c }),
-    ...music.filter((m) => !(db.contacts || []).some((c) => c.id === m.id))]
+  const contacts = [...(db.contacts || []).filter((c) => !isOurMusic(c.id)), ...music]
 
-  const sample = (g) => /^[wh]\d+$/.test(g.id)
-  // Most NR weddings are in Williamsburg, Boro Park, Monsey and Kiryas Joel, so those halls come up 3x as often
-  const pool = REAL_VENUES.flatMap((v) => ['Williamsburg', 'Boro Park', 'Monsey', 'Monroe'].includes(v.region_sub) ? [v, v, v] : [v])
-  const leads = [...BANDS.map(([n, s]) => [n, s]), ...ONE_MAN.slice(0, 8).map((n) => [n, null])]
+  // Most NR weddings are in Williamsburg, Boro Park, Monsey/New Square and Kiryas Joel: those halls come up 3x as often
+  const pool = REAL_VENUES.flatMap((v) => ['Williamsburg', 'Boro Park', 'Monsey', 'New Square', 'Monroe'].includes(v.region_sub) ? [v, v, v] : [v])
+  const leads = [...BANDS.map((n) => [n, `${6 + (h(n) % 7)} pc`]), ...PRODUCTIONS.map((n) => [n, null]), ...ONE_MAN.slice(0, 12).map((n) => [n, null])]
   const gigs = (db.gigs || []).map((g) => {
-    let out = { ...g, musicians: (g.musicians || []).map((m) => ({ ...m, name: OLD[m.name] || m.name })) }
+    const out = { ...g, musicians: (g.musicians || []).map((m) => ({ ...m, name: OLD[m.name] || m.name })) }
     if (sample(g)) {
       const k = h(g.id)
       out.venue_id = pool[k % pool.length].id
       out.musicians = out.musicians.map((m) => m.role === 'lead' ? { ...m, name: leads[k % leads.length][0], size: leads[k % leads.length][1] } : m.role === 'choir' ? { ...m, name: CHOIRS[(k >> 3) % CHOIRS.length] } : m)
-    }
+    } else if (out.venue_id && isOurVenue(out.venue_id) && !venues.some((v) => v.id === out.venue_id)) out.venue_id = 'v1'
     // Sample feedback never says anything bad about a real hall
     if ((out.feedback || []).length) out.feedback = out.feedback.map((f) => f.id === 'f1' ? { ...f, venue: 'ok', tags: ['Small stage'], note: 'Keep the band to 6 pieces here.' } : sample(g) ? { ...f, venue: f.venue === 'tough' ? 'ok' : f.venue, tags: (f.tags || []).filter((x) => x !== 'Sound issues') } : f)
     return out
   })
-  return { ...db, venues, contacts, gigs, real_v: 1 }
+  return { ...db, venues, contacts, gigs, real_v: 3 }
 }
