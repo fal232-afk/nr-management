@@ -348,7 +348,8 @@ function Expenses() {
   const repeating = all.filter((e) => e.repeat === 'monthly').length
   const stamp = () => ({ by: user.name, at: new Date().toISOString() })
   const save = () => {
-    const e = { ...form, amount: Number(form.amount) }
+    const { _err, _copy, ...f } = form
+    const e = { ...f, amount: Number(f.amount) }
     setExpenses((l) => fillRepeats(form.id
       ? l.map((x) => x.id === form.id ? { ...e, edits: [...(x.edits || []), { ...stamp(), was: `${money(x.amount)} · ${x.vendor || x.category} · ${x.date}` }] } : x)
       : [...l, { ...e, id: 'x' + Date.now(), ...stamp() }]))
@@ -379,11 +380,12 @@ function Expenses() {
         {!form.repeat_of && !form.payroll_id && <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={form.repeat === 'monthly'} onChange={(e) => setForm({ ...form, repeat: e.target.checked ? 'monthly' : '' })} style={{ width: 20, height: 20 }} />🔁 Repeats every month</label>}
         {form.repeat === 'monthly' && form.id && <label className="row" style={{ gap: 8, fontSize: 13 }}>Stop after <input className="input" type="month" value={(form.repeat_until || '').slice(0, 7)} onChange={(e) => setForm({ ...form, repeat_until: e.target.value ? e.target.value + '-28' : '' })} style={{ flex: 1 }} /></label>}
         {form.payroll_id && <span className="mut" style={{ fontSize: 12.5 }}>Salary payment — change it in Nachman's profile → Yehuda's pay.</span>}
+        {form._err && !Number(form.amount) && <div role="alert" style={{ color: 'var(--due)', fontWeight: 600, fontSize: 14 }}>Add the amount</div>}
         {form.id && <div className="mut" style={{ fontSize: 12 }}>Logged by {form.by || '—'}{form.at ? ` · ${nice(form.at.slice(0, 10))}` : ''}{(form.edits || []).map((h, i) => <div key={i}>Edited by {h.by} · {nice(h.at.slice(0, 10))} (was {h.was})</div>)}</div>}
         <div className="row" style={{ gap: 8 }}>
           {form.id && !form.payroll_id && <button className="btn ghost small" style={{ color: 'var(--due)' }} onClick={() => { setExpenses((l) => l.filter((x) => x.id !== form.id)); setForm(null) }}>Delete</button>}
           <button className="btn ghost small" style={{ flex: 1 }} onClick={() => setForm(null)}>Cancel</button>
-          {!form.payroll_id && <button className="btn small" style={{ flex: 1 }} disabled={!Number(form.amount)} onClick={save}>Save</button>}
+          {!form.payroll_id && <button className="btn small" style={{ flex: 1 }} onPointerDown={(e) => e.preventDefault()} onClick={() => Number(form.amount) ? save() : setForm({ ...form, _err: true })}>Save</button>}
         </div>
       </div>
     )}

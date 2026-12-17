@@ -41,5 +41,14 @@ export function addPersonal(db) {
     nr.push({ id: 'xgw', date: `${y}-01-15`, amount: 16, vendor: 'Zoom', category: 'Software', method: 'Card', note: '', receipt: null, repeat: 'monthly', by: 'Nachman', at: `${y}-01-15` })
     d = { ...d, singer_expenses: [...(d.singer_expenses || []), ...ex], singer_projects: [...(d.singer_projects || []), ...proj], singer_income: [...(d.singer_income || []), ...inc], maaser: [...(d.maaser || []), ...gifts], payroll: { ...payroll, ...(d.payroll || {}) }, nr_expenses: [...nr, ...salaryEx], personal_v: 1 }
   }
+  // Projects get their own parts (album → songs, producing, vocals…); older project costs are matched to a part
+  if (!d.parts_v) {
+    const T = { album: ['Songs & compositions', 'Arranging / producing', 'Production fee', 'Recording vocals', 'Musicians', 'Mixing & mastering', 'Artwork & photos', 'Marketing'], video: ['Shoot', 'Editing', 'Location', 'Wardrobe', 'Marketing'], single: ['Composition', 'Arranging', 'Recording vocals', 'Mixing & mastering', 'Marketing'] }
+    const kind = (n) => /video/i.test(n) ? 'video' : /single/i.test(n) ? 'single' : 'album'
+    const projects = (d.singer_projects || []).map((p) => p.parts ? p : { ...p, parts: T[kind(p.name)] })
+    const guess = (x, parts) => parts.find((n) => (/mix|master/i.test(x.vendor) && /mix/i.test(n)) || (/arrang|produc/i.test(x.vendor) && /arrang/i.test(n)) || (/studio|vocal/i.test(x.vendor) && /vocal/i.test(n)) || (/shoot/i.test(x.vendor) && /shoot/i.test(n)) || (/edit/i.test(x.vendor) && /edit/i.test(n))) || ''
+    const singer_expenses = (d.singer_expenses || []).map((x) => x.project_id && !x.part ? { ...x, part: guess(x, projects.find((p) => p.id === x.project_id)?.parts || []) } : x)
+    d = { ...d, singer_projects: projects, singer_expenses, parts_v: 1 }
+  }
   return { ...d, nr_expenses: fillRepeats(d.nr_expenses), singer_expenses: fillRepeats(d.singer_expenses) }
 }
