@@ -266,6 +266,8 @@ function Maaser() {
       {line(`${t('Maaser')} ${r.set.pct}%`, money(r.due), { total: true, col: 'var(--ok)' })}
       <div className="chips" style={{ marginTop: 10 }}>
         {[[10, '10%'], [20, t('20% (chomesh)')]].map(([v, l]) => <button key={v} className={'chip' + (r.set.pct === v ? ' on' : '')} style={chip} onClick={() => set({ pct: v })}>{l}</button>)}
+      </div>
+      <div className="chips" style={{ marginTop: 6 }}>
         {[['gross', t('From gross')], ['after', t('After costs')]].map(([v, l]) => <button key={v} className={'chip' + (r.set.basis === v ? ' on' : '')} style={chip} onClick={() => set({ basis: v })}>{l}</button>)}
       </div>
       {r.set.basis === 'after' && <label className="row" style={{ gap: 8, fontSize: 13.5, marginTop: 8, padding: 10, borderRadius: 12, background: 'var(--soft)', alignItems: 'flex-start' }}><input type="checkbox" checked={!!r.set.career} onChange={(e) => set({ career: e.target.checked })} style={{ width: 22, height: 22, flex: 'none' }} /><span><b>{t('Take my career spending off before maaser')}</b><div className="mut" style={{ fontSize: 12.5 }}>{t('Album, videos, ads… ({amount} this year). Off unless you turn it on — some take these costs off first, some don’t. Ask your rav.').replace('{amount}', money(r.career))}</div></span></label>}

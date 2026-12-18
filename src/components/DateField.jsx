@@ -19,7 +19,7 @@ export default function DateField({ value, onChange, autoFocus, strict }) {
             style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
         </label>
       </div>
-      {text.trim() && !guess && <span className="mut" style={{ color: 'var(--due)' }}>Didn't catch that date — try "March 15" or 3/15/27</span>}
+      {text.trim() && !guess && <span className="mut" style={{ color: 'var(--due)' }}>{/^\s*[a-z]+\s*$/i.test(text) ? `Add the day too — like "${text.trim()[0].toUpperCase() + text.trim().slice(1).toLowerCase()} 12"` : `Didn't catch that date — try "March 15" or 3/15/27`}</span>}
       {value && !(text.trim() && !guess) && <b style={{ fontSize: 15 }}>{nice(value)}, {parse(value).getFullYear()} · <span className="mut" style={{ fontWeight: 500 }}>{hebrew(value)}</span></b>}
     </div>
   )

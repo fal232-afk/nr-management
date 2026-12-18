@@ -89,6 +89,10 @@ export default function Calendar({ open, onAvatar, onNewOn }) {
           )}
           {(byDate[sel] || []).length > 0 && <div className="rows">{(byDate[sel] || []).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}</div>}
           {!(byDate[sel] || []).length && <p className="mut">{t('Nothing on this day.')}</p>}
+          {(() => { const gone = visibleGigs(db, user).filter((g) => g.status === 'cancelled' && g.event_date === sel); return gone.length > 0 && <>
+            <span className="sec" style={{ margin: '4px 2px 0' }}>{t('Released & cancelled')}</span>
+            <div className="rows" style={{ opacity: 0.6 }}>{gone.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}</div>
+          </> })()}
         </>
       ) : (
         upcoming.length > 0 && <div className="rows">{upcoming.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}</div>

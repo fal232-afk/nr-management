@@ -41,7 +41,21 @@ export default function Invoice({ gigId, back }) {
   }
   const share = async () => {
     const inv = save('sent')
-    const text = `Invoice ${inv.number} — ${g.title}, ${nice(g.event_date)}\nTotal ${money(total)}${showPaid && paid ? `\nPaid ${money(paid)}\nBalance due ${money(due)}` : ''}\n\n${s?.payment_instructions || ''}`
+    const b = s?.biz || {}
+    const pay = [b.zelle && `Zelle: ${b.zelle}`, b.quickpay && `QuickPay: ${b.quickpay}`, b.paypal && `PayPal: ${b.paypal}`, b.check_payable && `Check payable to ${b.check_payable}${b.check_address ? `, mailed to ${b.check_address}` : ''}`].filter(Boolean)
+    const text = [
+      `*INVOICE ${inv.number}*`,
+      `From: ${s?.business_name || b.company || s?.full_name || s?.name}`,
+      client?.name && `To: ${client.name}`,
+      `For: ${g.title} · ${long(g.event_date)}${v ? ` · ${v.name}` : ''}${g.agreed?.start ? ` · ${agreedText(g.agreed)}` : ''}`,
+      '',
+      ...shown.map((l) => `• ${l.label}: ${money(l.amount)}`),
+      `*Total: ${money(total)}*`,
+      ...(showPaid && paid ? [`Paid: ${money(paid)}`, `*Balance due: ${money(due)}*`] : []),
+      note && `\n${note}`,
+      (pay.length || s?.payment_instructions) && `\nHow to pay:\n${pay.length ? pay.map((x) => '• ' + x).join('\n') : s.payment_instructions}`,
+      '\nThank you!',
+    ].filter((x) => x !== false && x != null && x !== undefined).join('\n')
     try { if (navigator.share) await navigator.share({ title: `Invoice ${inv.number}`, text }); else await navigator.clipboard.writeText(text) } catch { /* cancelled */ }
   }
 
