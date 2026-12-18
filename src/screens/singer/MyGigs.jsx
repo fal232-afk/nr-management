@@ -18,9 +18,11 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
   const td = today()
   const me = singer(user.singer_id)
   const mine = visibleGigs(db, user).filter((g) => g.status !== 'cancelled').sort((a, b) => a.event_date.localeCompare(b.event_date))
-  const up = mine.filter((g) => g.event_date >= td && g.status !== 'hold')
-  const holds = mine.filter((g) => g.event_date >= td && g.status === 'hold')
-  const past = mine.filter((g) => g.event_date < td).reverse()
+  // Upcoming = booked only. Holds and inquiries (not booked yet) have their own tab.
+  const notBooked = (g) => g.status === 'hold' || g.status === 'inquiry'
+  const up = mine.filter((g) => g.event_date >= td && !notBooked(g))
+  const holds = mine.filter((g) => g.event_date >= td && notBooked(g))
+  const past = mine.filter((g) => g.event_date < td && g.status !== 'inquiry').reverse()
   const list = tab === 'up' ? up : tab === 'holds' ? holds : past
 
   // Day-after check-in: gigs in the last 3 days that he hasn't answered
@@ -79,7 +81,7 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
 
       <div className="seg">
         <button className={tab === 'up' ? 'on' : ''} onClick={() => setTab('up')}>{t('Upcoming')} {up.length}</button>
-        <button className={tab === 'holds' ? 'on' : ''} onClick={() => setTab('holds')}>{t('Holds')} {holds.length}</button>
+        <button className={tab === 'holds' ? 'on' : ''} onClick={() => setTab('holds')}>{t('Holds & inquiries')} {holds.length}</button>
         <button className={tab === 'past' ? 'on' : ''} onClick={() => setTab('past')}>{t('Past')} {past.length}</button>
       </div>
       {list.length === 0 && <p className="mut">{t('Nothing here yet.')}</p>}

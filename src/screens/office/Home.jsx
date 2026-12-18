@@ -5,7 +5,8 @@ import { GigCard, Icon, Avatar } from '../../components/ui.jsx'
 import DateField from '../../components/DateField.jsx'
 import { todoCounts } from '../../lib/todo.js'
 
-export default function Home({ open, go, onAvatar, onSinger, onPay }) {
+export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) {
+  const [picked, setPicked] = useState(null) // a face tapped in Who's free
   const { db, user, singer, contact } = useStore()
   const t = today()
   const [q, setQ] = useState('')
@@ -52,21 +53,29 @@ export default function Home({ open, go, onAvatar, onSinger, onPay }) {
       ) : (
         <>
           <div className="card" style={{ gap: 8, padding: '10px 12px 12px' }}>
-            <span className="sec" style={{ margin: 0 }}>Who's free?</span>
+            <div className="row" style={{ justifyContent: 'space-between' }}><span className="sec" style={{ margin: 0 }}>Who's free?</span>
+              <button className="btn small" style={{ minHeight: 36, padding: '0 12px' }} onClick={() => onNewFor(null, freeDate)}>+ New inquiry</button></div>
             <DateField value={freeDate} onChange={(d) => { setFreeDate(d); try { d ? sessionStorage.setItem('nr-free-date', d) : sessionStorage.removeItem('nr-free-date') } catch {} }} strict />
             {freeDate && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
               {db.singers.map((s) => {
                 const [txt, cls] = statusOn(s.id, freeDate)
                 const dot = cls === 'due' ? 'var(--due)' : cls === 'hold' ? 'var(--hold)' : '#2E9E5B'
                 return (
-                  <button key={s.id} onClick={() => onSinger(s.id)} aria-label={`${s.full_name || s.name}: ${txt}`} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, border: 0, background: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit' }}>
-                    <span style={{ position: 'relative' }}><Avatar singer={s} size={46} /><span style={{ position: 'absolute', right: -1, bottom: -1, width: 14, height: 14, borderRadius: 7, background: dot, border: '2px solid var(--card)' }} /></span>
+                  <button key={s.id} onClick={() => setPicked(picked === s.id ? null : s.id)} aria-pressed={picked === s.id} aria-label={`${s.full_name || s.name}: ${txt}`} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, border: 0, background: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit' }}>
+                    <span style={{ position: 'relative', borderRadius: '50%', outline: picked === s.id ? `3px solid ${s.color}` : 'none', outlineOffset: 2 }}><Avatar singer={s} size={46} /><span style={{ position: 'absolute', right: -1, bottom: -1, width: 14, height: 14, borderRadius: 7, background: dot, border: '2px solid var(--card)' }} /></span>
                     <b className="one" style={{ fontSize: 12, color: s.color, maxWidth: '100%' }}>{s.name.split(' ')[0]}</b>
                     <span className="one" style={{ fontSize: 10.5, fontWeight: 600, color: dot, maxWidth: '100%' }}>{txt.replace('free · asked about', 'asked')}</span>
                   </button>
                 )
               })}
             </div>}
+            {freeDate && picked && (() => { const s = db.singers.find((x) => x.id === picked); const [txt] = statusOn(s.id, freeDate); return (
+              <div className="row" style={{ gap: 8, background: 'var(--soft)', borderRadius: 12, padding: '8px 10px', borderInlineStart: `4px solid ${s.color}` }}>
+                <Avatar singer={s} size={34} />
+                <div style={{ flex: 1, minWidth: 0 }}><b className="one" style={{ fontSize: 14 }}>{s.full_name || s.name}</b><span className="one mut" style={{ fontSize: 12 }}>{txt} · {nice(freeDate)}</span></div>
+                <button className="link" style={{ fontSize: 13, minHeight: 40 }} onClick={() => onSinger(s.id)}>Page</button>
+                <button className="btn small" style={{ minHeight: 40, padding: '0 12px' }} onClick={() => onNewFor(s.id, freeDate)}>+ Inquiry</button>
+              </div>) })()}
           </div>
 
           <div className="rows" style={{ flexDirection: 'row' }}>

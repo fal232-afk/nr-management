@@ -205,7 +205,7 @@ function Shell() {
   if (stage && gigId) return <StageView id={gigId} back={() => setStage(false)} />
 
   const tabBody =
-    current === 'home' ? <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} /> :
+    current === 'home' ? <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} onNewFor={(sid, d) => { setPreset(sid || null); setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} /> :
     current === 'library' ? office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary key={libStart || 'songs'} open={open} onAvatar={onAvatar} start={libStart} /> :
     current === 'todo' ? <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} /> :
     current === 'calendar' ? <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setOverlay('new') }} /> :

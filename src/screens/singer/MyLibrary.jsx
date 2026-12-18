@@ -6,6 +6,7 @@ import { Header } from '../../components/ui.jsx'
 import SongSheet, { keyLabel } from '../../components/SongSheet.jsx'
 import Ideas from '../../components/Ideas.jsx'
 import PracticeTab from './PracticeTab.jsx'
+import PartChips, { partMatch } from '../../components/PartChips.jsx'
 import Reach from '../../components/Reach.jsx'
 import { CHUPPAH, MOMENTS } from '../../lib/songTemplate.js'
 
@@ -46,16 +47,12 @@ function Songs() {
     </div>
   )
   const qq = q.trim().toLowerCase()
-  const list = songs.filter((x) => (!part || x.moments.includes(part)) && (!mineOnly || myUses[x.id] || prefs[x.id] || x.owner === me.id) && (!qq || [x.title, x.he, x.artist].join(' ').toLowerCase().includes(qq)))
+  const list = songs.filter((x) => partMatch(x, part) && (!mineOnly || myUses[x.id] || prefs[x.id] || x.owner === me.id) && (!qq || [x.title, x.he, x.artist].join(' ').toLowerCase().includes(qq)))
     .sort((a, b) => (myUses[b.id] || 0) - (myUses[a.id] || 0))
   const parts = [...new Set(songs.flatMap((x) => x.moments))]
   return (<>
     <input className="input" type="search" placeholder={t('Search title, Hebrew, artist…')} value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="row" style={{ gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-      <button className={'chip' + (mineOnly ? ' on' : '')} style={{ flex: 'none', minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => setMineOnly(!mineOnly)}>★ {t('My songs')}</button>
-      <button className={'chip' + (!part ? ' on' : '')} style={{ flex: 'none', minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => setPart('')}>{t('All')}</button>
-      {parts.map((p) => <button key={p} className={'chip' + (part === p ? ' on' : '')} style={{ flex: 'none', minHeight: 32, padding: '4px 10px', fontSize: 12, whiteSpace: 'nowrap' }} onClick={() => setPart(p)}>{t(PART_NAMES[p] || p)}</button>)}
-    </div>
+    <PartChips songs={songs} part={part} setPart={setPart} t={t} before={<button className={'chip' + (mineOnly ? ' on' : '')} style={{ flex: 'none', minHeight: 34, padding: '4px 11px', fontSize: 12.5 }} onClick={() => setMineOnly(!mineOnly)}>★ {t('My songs')}</button>} />
     <span className="mut" style={{ fontSize: 12 }}>{list.length} {t('songs')}</span>
     <div className="rows">{list.slice(0, lim).map((x) => { const p = prefs[x.id] || {}; const k = p.key || x.key; const n = (x.notes || []).length + (p.notes || []).length; return (
       <button key={x.id} className="grow" onClick={() => setOpenId(x.id)} style={{ paddingInlineStart: 12 }}>

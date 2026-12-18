@@ -203,7 +203,7 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
                   <b style={{ color: 'var(--ink)', fontSize: 15 }}>{c.name}</b>
                   <div className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{[label(c.kind), c.organization, c.phone].filter(Boolean).join(' · ')}</div>
                 </span>
-                <span className="mut" style={{ fontSize: 12 }}>{gigsOf(c).length ? `${gigsOf(c).length} gigs` : ''} ›</span>
+                <span className="mut" style={{ fontSize: 12 }}>{gigsOf(c).length ? `${gigsOf(c).length} gig${gigsOf(c).length === 1 ? '' : 's'}` : ''} ›</span>
               </button>
             ))}
           </div>

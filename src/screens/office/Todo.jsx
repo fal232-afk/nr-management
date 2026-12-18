@@ -90,7 +90,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
       </div>) }
     if (i.kind === 'hold') { const g = i.g, w = whoFor(g, true); return (
       <div className={'card' + (late ? ' hold-card' : '')}>
-        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · ${daysBetween(g.hold_since || t, t)} days on hold`} onOpen={() => open(g.id)} />
+        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · ${(() => { const n = daysBetween(g.hold_since || t, t); return n === 1 ? '1 day' : `${n} days` })()} on hold`} onOpen={() => open(g.id)} />
         {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, checking in on the hold for ${full(g)} on ${nice(g.event_date)}. Should we confirm it?`} />}
         <div className="row">
           <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { hold_since: t, hold_remind_days: 3 }, 'Hold: remind again in 3 days')}>In 3 days</button>
@@ -128,7 +128,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
       </div>) }
     if (i.kind === 'held') { const { g, p } = i; const w = db.contacts.find((x) => x.name === p.holder) || (p.received_by === 'agent' ? contact(g.agent_id) : null); return (
       <div className="card">
-        <Top i={i} title={`${p.holder || p.received_by} holds $${Number(p.amount).toLocaleString()}`} sub={`${g.title} · held ${p.paid_on ? daysBetween(p.paid_on, t) + ' days' : ''}`} onOpen={() => open(g.id)} />
+        <Top i={i} title={`${p.holder || p.received_by} holds $${Number(p.amount).toLocaleString()}`} sub={`${g.title} · held ${p.paid_on ? (daysBetween(p.paid_on, t) === 1 ? '1 day' : daysBetween(p.paid_on, t) + ' days') : ''}`} onOpen={() => open(g.id)} />
         {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, checking on the $${Number(p.amount).toLocaleString()} for ${g.title} (${nice(g.event_date)}). When can it be passed to ${full(g)}?`} />}
       </div>) }
     if (i.kind === 'stmt') { const { s, rows, amount } = i; return (

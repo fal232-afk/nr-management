@@ -6,6 +6,7 @@ import Ideas from '../../components/Ideas.jsx'
 import { Header, Avatar, StatusPill } from '../../components/ui.jsx'
 import SongSheet, { KeyPicker, keyLabel } from '../../components/SongSheet.jsx'
 import { MOMENTS, CHUPPAH } from '../../lib/songTemplate.js'
+import PartChips, { partMatch } from '../../components/PartChips.jsx'
 
 const PART_NAMES = Object.fromEntries([...CHUPPAH.map(([k, l]) => [k, l]), ...MOMENTS.Wedding.map(([k, l]) => [k, l])])
 const monthKey = (d) => d.slice(0, 7)
@@ -130,7 +131,7 @@ function Gigs({ open }) {
         </div>
       )}
 
-      <div className="mut" style={{ fontSize: 12.5, margin: '-4px 2px' }}><b style={{ color: 'var(--ink)' }}>{live.length} gigs</b> · {money(total)} booked · avg {money(live.length ? Math.round(total / live.length) : 0)} · NR {money(Math.round(nrTotal))}</div>
+      <div className="mut" style={{ fontSize: 12.5, margin: '-4px 2px' }}><b style={{ color: 'var(--ink)' }}>{live.length} gig{live.length === 1 ? '' : 's'}</b> · {money(total)} booked · avg {money(live.length ? Math.round(total / live.length) : 0)} · NR {money(Math.round(nrTotal))}</div>
 
       {list.length === 0 && <p className="mut">Nothing matches. Try fewer filters.</p>}
       {groups.map((grp) => (
@@ -169,7 +170,7 @@ function Songs() {
   if (s) return <div style={{ margin: '0 -16px' }}><SongSheet base={null} own={s} who={user.name} onClose={() => setOpenId(null)} onChange={(p) => updateSong(s.id, p.notes ? { notes: p.notes } : p)} /></div>
 
   const qq = q.trim().toLowerCase()
-  const list = songs.filter((x) => (!part || x.moments.includes(part)) && (!qq || [x.title, x.he, x.artist].join(' ').toLowerCase().includes(qq)))
+  const list = songs.filter((x) => partMatch(x, part) && (!qq || [x.title, x.he, x.artist].join(' ').toLowerCase().includes(qq)))
     .sort((a, b) => (uses[b.id] || 0) - (uses[a.id] || 0))
   const parts = [...new Set(songs.flatMap((x) => x.moments))]
 
@@ -191,12 +192,9 @@ function Songs() {
           <button className="btn small" disabled={!nf.title.trim()} onClick={() => { const r = addSong({ ...nf, youtube: `https://www.youtube.com/results?search_query=${encodeURIComponent(nf.title + ' ' + nf.artist)}` }); setAdding(false); setNf({ title: '', he: '', artist: '', moments: [] }); setOpenId(r.id) }}>Add and open</button>
         </div>
       )}
-      <div className="row" style={{ gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-        <button className={'chip' + (!part ? ' on' : '')} style={{ flex: 'none', minHeight: 32, padding: '4px 10px', fontSize: 12 }} onClick={() => setPart('')}>All {songs.length}</button>
-        {parts.map((p) => <button key={p} className={'chip' + (part === p ? ' on' : '')} style={{ flex: 'none', minHeight: 32, padding: '4px 10px', fontSize: 12, whiteSpace: 'nowrap' }} onClick={() => setPart(p)}>{PART_NAMES[p] || p}</button>)}
-      </div>
+      <PartChips songs={songs} part={part} setPart={setPart} allCount={songs.length} />
       <span className="mut" style={{ fontSize: 12 }}>Sample bank. YouTube links here are searches; tracks are demo audio; keys are placeholders.</span>
-      <span className="mut" style={{ fontSize: 12 }}>{list.length} songs</span>
+      <span className="mut" style={{ fontSize: 12 }}>{list.length} song{list.length === 1 ? '' : 's'}</span>
       <div className="rows">{list.slice(0, lim).map((x) => (
         <button key={x.id} className="grow" onClick={() => setOpenId(x.id)} style={{ paddingInlineStart: 12 }}>
           <span dir="ltr" style={{ minWidth: 38, textAlign: 'center', borderRadius: 7, background: '#E4E5F3', color: 'var(--navy)', fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 13, padding: '3px 5px', flex: 'none' }}>{x.key ? keyLabel(x.key) : '—'}</span>

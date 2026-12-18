@@ -8,7 +8,7 @@ export const CHUPPAH = [
   ['mi_adir', 'Mi Adir', 'tune', 'Sung as the chosson reaches the chuppah'],
   ['between', 'In-between songs', 'set', 'Usually 2–3 songs before the kallah comes'],
   ['kallah_walk', 'Kallah walk-down', 'song', 'The kallah walks down'],
-  ['baruch_haba_2', 'Baruch Haba', 'tune', 'Short welcome as the kallah arrives'],
+  ['baruch_haba_2', 'Barucha Haba', 'tune', 'Short welcome as the kallah arrives'],
   ['mi_bon_siach', 'Mi Bon Siach', 'tune', 'As the kallah reaches the chuppah'],
   ['after_mbs', 'Songs after Mi Bon Siach', 'set', 'Optional, before the brachos'],
   ['im_eshkacheich', 'Im Eshkacheich', 'tune', 'After the brachos, before the glass'],

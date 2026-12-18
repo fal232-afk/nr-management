@@ -64,8 +64,10 @@ export default function Reports({ open, onAvatar, mine = false, title, seg, afte
       {seg}
 
       {mine && (() => {
-        const sub = cur.reduce((a, r) => a + r.subtotal, 0), owed = cur.reduce((a, r) => a + r.nr, 0)
-        const paidNR = cur.filter((r) => r.g.status === 'settled').reduce((a, r) => a + r.nr, 0)
+        // Same numbers as the NR statements below: paid = what he actually paid NR on statements
+        const me = singer(user.singer_id), sb = singerBalance(db, me)
+        const yr = statementRows(db, me, 24).filter((r) => (r.end || '').slice(0, 4) === String(year))
+        const sub = cur.reduce((a, r) => a + r.subtotal, 0), owed = yr.reduce((a, r) => a + r.owed, 0), paidNR = yr.reduce((a, r) => a + r.paid, 0)
         return (
           <div style={{ background: 'var(--navy)', borderRadius: 18, padding: 18, color: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', color: '#C9CCF0' }}>{t('SUBTOTAL')} · {year}</div>
@@ -73,7 +75,7 @@ export default function Reports({ open, onAvatar, mine = false, title, seg, afte
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, fontSize: 13 }}>
               <div><div style={{ color: '#C9CCF0' }}>{t('Owed to NR')}</div><b>{money(Math.round(owed))}</b></div>
               <div><div style={{ color: '#C9CCF0' }}>{t('Paid to NR')}</div><b>{money(Math.round(paidNR))}</b></div>
-              <div><div style={{ color: '#C9CCF0' }}>{t('Balance')}</div><b style={{ color: '#FFD48A' }}>{money(Math.round(owed - paidNR))}</b></div>
+              <div><div style={{ color: '#C9CCF0' }}>{t('I owe now')}</div><b style={{ color: sb.open ? '#FFD48A' : '#9BE3B4' }}>{money(Math.round(sb.open))}</b></div>
             </div>
           </div>
         )

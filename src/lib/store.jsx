@@ -17,7 +17,7 @@ const Store = createContext(null)
 function tidy(d) {
   const arr = (x) => (Array.isArray(x) ? x : [])
   return { ...d, contacts: arr(d.contacts), venues: arr(d.venues), calls: arr(d.calls), reminders: arr(d.reminders), lists: { ...makeDemo().lists, ...(d.lists || {}) },
-    gigs: arr(d.gigs).filter((g) => g && g.event_date).map((g) => ({ ...g, singers: arr(g.singers), payments: arr(g.payments), times: arr(g.times), expenses: arr(g.expenses), musicians: arr(g.musicians), log: arr(g.log) })) }
+    gigs: arr(d.gigs).filter((g) => g && g.event_date).map((g) => ({ ...g, singers: arr(g.singers), payments: arr(g.payments), times: arr(g.times), expenses: arr(g.expenses), musicians: arr(g.musicians), log: arr(g.log), slots: g.slots && g.slots.map((s) => (s.id === 'baruch_haba_2' && s.label === 'Baruch Haba' ? { ...s, label: 'Barucha Haba' } : s)) })) }
 }
 
 export function StoreProvider({ children }) {

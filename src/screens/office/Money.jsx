@@ -179,7 +179,7 @@ export function StatementDoc({ sid, periodKey, back, open, readOnly }) {
   if (!r) return <div className="page"><button className="link" onClick={back}>‹ Back</button><p className="mut">Statement not found.</p></div>
   const tot = r.lines.reduce((a, x) => ({ gross: a.gross + x.m.gross, com: a.com + x.m.commission, exp: a.exp + x.m.expenses + x.m.musicians, sub: a.sub + x.m.subtotal }), { gross: 0, com: 0, exp: 0, sub: 0 })
   const no = `NR-${s.invoice_prefix || s.name[0]}-${periodKey.slice(0, 7).replace('-', '')}`
-  const text = `NR Management — statement ${no}\n${s.full_name} · ${r.label}\n${r.lines.length} gigs · subtotal ${$(tot.sub)} · NR ${s.nr_pct}%\nNR fee: ${$(r.owed)}${r.paid ? `\nPaid: ${$(r.paid)}` : ''}\nDue now: ${$(r.open)}${before ? ` (+ ${$(before)} from earlier)` : ''}\nDue by ${nice(r.due)}\n${db.settings.nr_pay_to || ''}`
+  const text = `NR Management — statement ${no}\n${s.full_name} · ${r.label}\n${r.lines.length} gig${r.lines.length === 1 ? '' : 's'} · subtotal ${$(tot.sub)} · NR ${s.nr_pct}%\nNR fee: ${$(r.owed)}${r.paid ? `\nPaid: ${$(r.paid)}` : ''}\nDue now: ${$(r.open)}${before ? ` (+ ${$(before)} from earlier)` : ''}\nDue by ${nice(r.due)}\n${db.settings.nr_pay_to || ''}`
   const send = () => {
     patchStatement(s.id, r.key, (st) => ({ ...st, sent_on: today() }))
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); setSentMsg(true); setTimeout(() => setSentMsg(false), 2500)
@@ -316,7 +316,7 @@ function Agents({ open }) {
     {agents.map(({ a, list, year, unpaid }) => (
       <button key={a.id} className="card" onClick={() => setAid(a.id)} style={{ textAlign: 'left', cursor: 'pointer', gap: 4 }}>
         <div className="kv"><b style={{ color: 'var(--ink)' }}>{a.name}</b><b style={{ color: 'var(--ink)' }}>{$(year)}</b></div>
-        <div className="kv"><span className="mut" style={{ fontSize: 13 }}>{list.filter((x) => x.g.event_date.startsWith(y)).length} gigs in {y}</span>
+        <div className="kv"><span className="mut" style={{ fontSize: 13 }}>{(() => { const n = list.filter((x) => x.g.event_date.startsWith(y)).length; return `${n} gig${n === 1 ? '' : 's'}` })()} in {y}</span>
           {unpaid.length ? <span className="pill due">{unpaid.length} to settle · {$(unpaid.reduce((s, x) => s + x.amount, 0))}</span> : <span className="pill ok">Settled</span>}</div>
       </button>
     ))}
