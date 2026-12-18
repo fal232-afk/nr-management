@@ -1,3 +1,4 @@
+import GigChat from '../components/GigChat.jsx'
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { long, hebrew } from '../lib/dates.js'
@@ -43,6 +44,10 @@ export default function ClientLink({ gigId, backToApp }) {
       {sent || g.song_list === 'received'
         ? <div className="card" style={{ background: 'var(--ok-bg)', borderColor: '#BFE3CD' }}><b style={{ color: 'var(--ok)' }}>{lang === 'he' ? t('Sent to the singer and the office ✓') : `Sent to ${first} and the office ✓`}</b><span className="mut">{t("You can still make changes here until it's locked.")}</span></div>
         : <button className="btn" onClick={() => { updateGig(g.id, { song_list: 'received' }, 'Client sent the song list'); setSent(true) }}>{lang === 'he' ? t('Send to the singer & the office') : `Send to ${first} & the office`}</button>}
+      <div className="card" style={{ gap: 10 }}>
+        <b style={{ fontSize: 16 }}>💬 {t('Questions? Write to NR')}</b>
+        <GigChat g={g} client t={t} />
+      </div>
       <p className="mut" style={{ textAlign: 'center', margin: 0, fontSize: 12 }}>{t('No account needed')}</p>
     </div></div>
   )

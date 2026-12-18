@@ -5,7 +5,7 @@ import { todoItems } from '../lib/todo.js'
 import { Avatar } from './ui.jsx'
 
 // Big screens, before a gig is picked: the next 2 weeks for every singer at a glance, plus what needs doing today.
-const KIND = { review: 'From singer', hold: 'Hold', inq: 'Inquiry', songs: 'Song list', unpaid: 'Unpaid', held: 'Money held', rem: 'Reminder', call: 'Call back', stmt: 'NR fee', pay: 'Salary', learn: 'Practice' }
+const KIND = { review: 'From singer', hold: 'Hold', inq: 'Inquiry', songs: 'Song list', unpaid: 'Unpaid', held: 'Money held', rem: 'Reminder', call: 'Call back', stmt: 'NR fee', pay: 'Salary', learn: 'Practice', msg: 'Message' }
 
 export default function Overview({ open, go, singerId }) {
   const { db, user } = useStore()
@@ -71,7 +71,7 @@ export default function Overview({ open, go, singerId }) {
         {urgent.length > 0 && (
           <div className="card" style={{ padding: '4px 14px' }}>
             {urgent.map((i) => {
-              const g = i.g, label = i.kind === 'pay' ? `Pay Yehuda $${Math.round(i.owed).toLocaleString()}` : i.kind === 'learn' ? `${i.s.name}: ${i.open.length} song${i.open.length > 1 ? 's' : ''} not ready` : g ? g.title : i.s ? `${i.s.name} owes NR $${Math.round(i.amount).toLocaleString()}` : i.r ? i.r.note || 'Reminder' : i.c ? i.c.caller : 'To-do'
+              const g = i.g, label = i.kind === 'msg' ? `${i.last.who}: “${(i.last.text || 'file').slice(0, 40)}”` : i.kind === 'pay' ? `Pay Yehuda $${Math.round(i.owed).toLocaleString()}` : i.kind === 'learn' ? `${i.s.name}: ${i.open.length} song${i.open.length > 1 ? 's' : ''} not ready` : g ? g.title : i.s ? `${i.s.name} owes NR $${Math.round(i.amount).toLocaleString()}` : i.r ? i.r.note || 'Reminder' : i.c ? i.c.caller : 'To-do'
               return (
                 <button key={i.key} onClick={() => (g ? open(g.id) : go('todo', i.s ? 'money' : 'all'))} className="row" style={{ width: '100%', gap: 10, border: 0, background: 'none', padding: '10px 0', borderBottom: '1px solid var(--line)', textAlign: 'start', cursor: 'pointer' }}>
                   <span className="pill" style={{ fontSize: 10, flex: 'none' }}>{KIND[i.kind] || i.kind}</span>

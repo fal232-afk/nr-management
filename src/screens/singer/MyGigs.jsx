@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useStore, visibleGigs } from '../../lib/store.jsx'
-import { today, daysBetween, nice } from '../../lib/dates.js'
+import { today, daysBetween, nice, addDays } from '../../lib/dates.js'
 import { Header, GigCard, Icon } from '../../components/ui.jsx'
 import OvertimeEditor, { otLine } from '../../components/OvertimeEditor.jsx'
 import { useT, longHe } from '../../lib/i18n.js'
 import { NewSongs } from './PracticeTab.jsx'
 import { dueCount, newSongs } from '../../lib/practice.js'
+import { unread, viewerOf } from '../../lib/chat.js'
 
 export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
   const [menu, setMenu] = useState(false)
@@ -33,7 +34,10 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
       <Header title={t('My Gigs')} onAvatar={onAvatar} />
       {(() => {
         const due = dueCount(db, me), ns = newSongs(db, me), nsCount = ns.reduce((a, x) => a + x.songs.length, 0)
+        const v = viewerOf(user), withMsg = mine.filter((g) => g.event_date >= addDays(td, -30)).map((g) => [g, unread(g, v)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1])
+        const msgN = withMsg.reduce((a, [, n]) => a + n, 0)
         const lines = [
+          msgN > 0 && { k: 'msg', ic: '💬', a: msgN === 1 ? t('1 new message') : `${msgN} ${t('new messages')}`, b: withMsg[0][0].title + (withMsg.length > 1 ? ` +${withMsg.length - 1}` : ''), go: () => { try { sessionStorage.setItem('nr-gig-tab', 'chat:singer') } catch {} open(withMsg[0][0].id) } },
           due > 0 && { k: 'practice', ic: '🎯', a: due === 1 ? t('1 song') : `${due} ${t('songs')}`, b: t('to practice today'), go: onPractice },
           nsCount > 0 && { k: 'songs', ic: '🎵', a: nsCount === 1 ? t('1 new song') : `${nsCount} ${t('new songs')}`, b: `${t('for')} ${ns[0].g.title.replace(/\s*\(.*\)$/, '')} — ${t('know them?')}` },
           ...ask.map((g) => ({ k: g.id, ic: '💵', a: g.title, b: `— ${t('paid in full?')}`, g })),

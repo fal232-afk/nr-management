@@ -29,7 +29,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const shown = items.filter(test)
   const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
   const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap', minHeight: 38, borderRadius: 10 }
-  const Tag = ({ i }) => { const [l] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'] }[i.kind]; return <b style={{ fontWeight: 600, color: 'var(--title)' }}>{l} ·</b> }
+  const Tag = ({ i }) => { const [l] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'], msg: ['Message', 'navy'] }[i.kind]; return <b style={{ fontWeight: 600, color: 'var(--title)' }}>{l} ·</b> }
   const When = ({ d }) => <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none', color: d < t ? 'var(--due)' : d === t ? 'var(--hold)' : 'var(--muted)' }}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
     <button className="row" onClick={() => (openKey !== i.key ? setOpenKey(i.key) : onOpen ? onOpen() : setOpenKey(null))} style={{ justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', width: '100%', gap: 8 }}>
@@ -115,6 +115,11 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
           onSent={(how) => { if (how === 'whatsapp' && !sent) updateGig(g.id, { song_list: 'requested', song_list_sent_at: t }, `${user.name}: song-list link sent by WhatsApp to ${w.name}`); else logContact(g, w, how) }}
           text={sent ? `Hi ${first(w.name)}, just a reminder to fill in the song list for ${g.title} (${nice(g.event_date)}): ${songLink(g)}`
             : `Hi ${first(w.name)}! Mazel tov. Here’s the link to fill in the song list for ${g.title} on ${nice(g.event_date)}. No login needed, it saves as you go: ${songLink(g)}`} />}
+      </div>) }
+    if (i.kind === 'msg') { const { g, last } = i; return (
+      <div className="card">
+        <Top i={i} title={`${last.who}${i.th === 'client' ? ' (client)' : ''}: “${(last.text || '📎 file').slice(0, 60)}”`} sub={`${g.title} · ${nice(g.event_date)}`} onOpen={() => { try { sessionStorage.setItem('nr-gig-tab', 'chat:' + i.th) } catch {} open(g.id) }} />
+        <button className="btn small" onClick={() => { try { sessionStorage.setItem('nr-gig-tab', 'chat:' + i.th) } catch {} open(g.id) }}>Open the chat ›</button>
       </div>) }
     if (i.kind === 'learn') { const { g, s, open: o } = i, f = first(s.name); return (
       <div className="card">

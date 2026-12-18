@@ -8,6 +8,8 @@ import Feedback from '../components/Feedback.jsx'
 import { CelebratingView, CelebratingEditor } from '../components/Celebrating.jsx'
 import { buildSlots } from '../lib/songTemplate.js'
 import { NewSongs, SongAnswers } from './singer/PracticeTab.jsx'
+import GigChat from '../components/GigChat.jsx'
+import { unread, viewerOf } from '../lib/chat.js'
 import { StatusPill, Avatar } from '../components/ui.jsx'
 import SongList from './SongList.jsx'
 import { visibleSongs, typedHistory } from '../lib/library.js'
@@ -37,7 +39,9 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1)
 // times, names, music, song list, payment proof and notes — never status, fee, commission or client.
 export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onOpen }) {
   const [bigProof, setBigProof] = useState(null)
-  const [tab, setTab] = useState('details')
+  // Opening from a 'new message' line lands on the Chat tab (sessionStorage 'nr-gig-tab' = 'chat:singer' | 'chat:client')
+  const [startTh] = useState(() => { try { const v = sessionStorage.getItem('nr-gig-tab'); sessionStorage.removeItem('nr-gig-tab'); return v && v.startsWith('chat') ? (v.split(':')[1] || 'singer') : null } catch { return null } })
+  const [tab, setTab] = useState(startTh ? 'chat' : 'details')
   const [payOpen, setPayOpen] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
   const [chupOpen, setChupOpen] = useState(false)
@@ -138,7 +142,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               </div>
             )}
             <div className="row" style={{ gap: 0, margin: '0 -16px', background: 'rgba(0,0,0,.16)' }}>
-              {[['details', t('Details')], ['money', t('Money')], ['music', t('Music & songs')], ['papers', office ? t('Papers') : t('Notes')]].map(([k, l]) => (
+              {[['details', t('Details')], ['money', t('Money')], ['music', t('Music & songs')], ['chat', <>{t('Chat')}{unread(g, viewerOf(user)) ? <span className="cbadge">{unread(g, viewerOf(user))}</span> : null}</>]].map(([k, l]) => (
                 <button key={k} onClick={() => { setTab(k); close() }} style={{ flex: 1, border: 0, background: 'none', color: '#fff', opacity: tab === k ? 1 : .72, fontWeight: tab === k ? 700 : 500, fontSize: 14, padding: '11px 0 9px', borderBottom: `3px solid ${tab === k ? '#7FD3FF' : 'transparent'}`, cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
               ))}
             </div>
@@ -525,6 +529,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
           <button className="btn ghost small" style={{ flex: 1 }} onClick={() => setSongs(true)}>{t('Edit list')}</button>
           {office && <button className="btn ghost small" style={{ flex: 1 }} onClick={copyLink}>{copied ? 'Link copied ✓' : 'Copy client link'}</button>}
         </div>
+        {office && <button className="link" style={{ alignSelf: 'flex-start', minHeight: 36 }} onClick={() => { location.hash = 'song/' + g.id }}>👁 See what the client sees ›</button>}
         {office && (
           <div className="row" style={{ gap: 6 }}>
             <span className="mut">Client pages in</span>
@@ -537,7 +542,10 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
 
       </>}
 
-      {tab === 'papers' && <>
+      {tab === 'chat' && <GigChat g={g} t={t} startTh={startTh} />}
+
+      {tab === 'money' && <>
+      <span className="sec" style={{ margin: '6px 2px -4px' }}>{office ? t('Papers') : t('Notes')}</span>
       {office && (() => {
         const c = g.contract, inv = (g.invoices || [])[0]
         const docBtn = (label, state, cls, onClick) => (

@@ -1,3 +1,4 @@
+import { unread, viewerOf } from '../lib/chat.js'
 import { dow, dayNum, mon, daysBetween, today } from '../lib/dates.js'
 import { useStore } from '../lib/store.jsx'
 import { useT } from '../lib/i18n.js'
@@ -81,7 +82,8 @@ export function SingerTag({ singer, size = 24 }) {
 // One slim row per gig: colored edge, date, title + place, singer photos, a tag only when it needs attention.
 // Put rows inside <div className="rows"> so they share one white block with thin lines.
 export function GigCard({ gig, onOpen, showSingers = true }) {
-  const { singer, venue } = useStore()
+  const { singer, venue, user } = useStore()
+  const newMsgs = gig.status !== 'cancelled' ? unread(gig, viewerOf(user)) : 0
   const { t } = useT()
   const v = venue(gig.venue_id)
   const hold = gig.status === 'hold'
@@ -102,6 +104,7 @@ export function GigCard({ gig, onOpen, showSingers = true }) {
         <b className="one" style={{ fontSize: 14.5 }}>{gig.title}</b>
         <span className="one mut" style={{ fontSize: 12.5 }}>{sub || t(gig.event_type)}</span>
       </span>
+      {newMsgs > 0 && <span className="cbadge" aria-label={`${newMsgs} new messages`} style={{ margin: 0 }}>💬 {newMsgs}</span>}
       {gig.review === 'pending' && <span className="pill navy" style={{ fontSize: 10 }}>{t('To check')}</span>}
       {gig.status !== 'confirmed' && <StatusPill gig={gig} />}
       {showSingers && <span style={{ display: 'flex', flex: 'none' }}>{people.map((p, i) => <span key={p.id} style={{ marginInlineStart: i ? -8 : 0 }}><Avatar singer={p} size={30} /></span>)}</span>}

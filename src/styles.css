@@ -157,3 +157,5 @@ html[data-duo][data-wide] .stage-root aside { top: calc(61px + env(safe-area-ins
 .trow > .card { border: 0; border-radius: 0; background: none; padding: 9px 12px 9px 16px; gap: 8px; }
 .trow:not(.open) > .card > :not(:first-child) { display: none; }
 .trow.open { background: var(--soft); }
+.cbadge { display: inline-block; min-width: 18px; margin-inline-start: 5px; padding: 0 5px; border-radius: 9px; background: #E5484D; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
+[data-theme="dark"] { --chat-mine: #CFEBD8; }

@@ -3,6 +3,7 @@ import { managerOf, songListDays } from './store.jsx'
 import { singerBalance } from './books.js'
 import { payrollState } from './personal.js'
 import { gigSongs, songStatus, knownSet } from './practice.js'
+import { waiting } from './chat.js'
 
 // One list of everything the office has to do. Home and To-do both count from here,
 // so the numbers always match.
@@ -34,6 +35,8 @@ export function todoItems(db, user) {
         const known = knownSet(db, s), open = list.filter((x) => songStatus(s, g, x.song_id, known) !== 'know')
         if (open.length) items.push({ key: 'l' + g.id + s.id, kind: 'learn', due: addDays(g.event_date, -3) < t ? t : addDays(g.event_date, -3), mine: gigMine(g), g, s, open }) }
     }
+    // A singer or client wrote and nobody answered yet
+    if (g.status !== 'cancelled') for (const w of waiting(g)) items.push({ key: 'm' + g.id + w.th, kind: 'msg', due: w.last.at.slice(0, 10), mine: gigMine(g), g, th: w.th, last: w.last })
     if (g.checkin === 'unpaid') items.push({ key: 'u' + g.id, kind: 'unpaid', due: g.event_date < t ? g.event_date : t, mine: gigMine(g), g })
     for (const p of g.payments || []) if (['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on)
       items.push({ key: 'p' + p.id, kind: 'held', due: addDays(p.paid_on || t, 7), mine: gigMine(g), g, p })
@@ -55,6 +58,7 @@ export const TODO_CHIPS = [
   ['money', 'Money', (i) => i.kind === 'unpaid' || i.kind === 'held' || i.kind === 'stmt' || i.kind === 'pay'],
   ['songs', 'Songs', (i) => i.kind === 'songs' || i.kind === 'learn'],
   ['calls', 'Calls', (i) => i.kind === 'call' || i.kind === 'rem'],
+  ['msgs', 'Messages', (i) => i.kind === 'msg'],
 ]
 
 // Numbers for the Home screen — same source as the To-do list
