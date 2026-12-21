@@ -194,9 +194,9 @@ export default function NewGig({ done, open, presetSinger, presetDate, me }) {
             <div className="mut">{who?.name}{type === 'Wedding' ? ` · ${chuppah === true ? 'with chuppah' : chuppah === false ? 'no chuppah' : 'chuppah not sure'}` : ''}</div>
           </div>
           <div className="row">
-            <button className="btn ghost" style={{ flex: 1, whiteSpace: 'nowrap', fontSize: 14 }} onClick={() => save('inquiry')}>Inquiry</button>
+            <button className="btn" style={{ flex: 1, whiteSpace: 'nowrap', fontSize: 14 }} onClick={() => save('inquiry')}>Inquiry</button>
             <button className="btn ghost" style={{ flex: 1, whiteSpace: 'nowrap', fontSize: 14 }} onClick={() => save('hold')}>Hold</button>
-            <button className="btn" style={{ flex: 1, whiteSpace: 'nowrap', fontSize: 14 }} onClick={() => save('confirmed')}>Confirmed</button>
+            <button className="btn ghost" style={{ flex: 1, whiteSpace: 'nowrap', fontSize: 14 }} onClick={() => save('confirmed')}>Confirmed</button>
           </div>
           <span className="mut" style={{ fontSize: 12 }}>Inquiry = they asked · Hold = date saved for them · Confirmed = already booked</span>
           {me && <span className="mut" style={{ fontSize: 12 }}>It goes straight onto your calendar and to the office to check.</span>}

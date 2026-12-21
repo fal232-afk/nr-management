@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore, gigMoney, agreedText, managerOf, songListDays } from '../lib/store.jsx'
 import { long, hebrew, money, today, addDays, nice, daysBetween } from '../lib/dates.js'
+import { AddPics, picsOf } from '../components/Pics.jsx'
 import { useT, hebrewHe, longHe } from '../lib/i18n.js'
 import AgreedTime from '../components/AgreedTime.jsx'
 import RemindMe from '../components/RemindMe.jsx'
@@ -20,8 +21,6 @@ import { liveTimes } from '../lib/times.js'
 
 const STAGES = ['inquiry', 'hold', 'confirmed', 'done', 'settled']
 const BOOKED = [['management', 'Management'], ['singer', 'Singer'], ['client', 'Client'], ['recommended', 'Recommended']]
-const METHODS = ['zelle', 'paypal', 'card', 'cash', 'check', 'other']
-const HOLDERS = [['singer', 'Singer'], ['nr', 'NR'], ['agent', 'Agent'], ['band', 'Band'], ['other', 'Other']]
 const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}` }
 const uid = () => Math.random().toString(36).slice(2, 9)
 const REGIONS = {
@@ -42,7 +41,6 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
   // Opening from a 'new message' line lands on the Chat tab (sessionStorage 'nr-gig-tab' = 'chat:singer' | 'chat:client')
   const [startTh] = useState(() => { try { const v = sessionStorage.getItem('nr-gig-tab'); sessionStorage.removeItem('nr-gig-tab'); return v && v.startsWith('chat') ? (v.split(':')[1] || 'singer') : null } catch { return null } })
   const [tab, setTab] = useState(startTh ? 'chat' : 'details')
-  const [payOpen, setPayOpen] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
   const [chupOpen, setChupOpen] = useState(false)
   const { db, gig, user, singer, contact, venue, updateGig, addVenue, addContact, reminders, addSong } = useStore()
@@ -450,21 +448,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
 
       {/* Payments */}
       <div className="card">
-        {Head('Client payments', 'pay', payOpen ? null : '+ Payment', () => setPayOpen(true))}
-        {payOpen && edit !== 'pay' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--soft)', borderRadius: 14, padding: 10 }}>
-            {onPay && <button onClick={() => { setPayOpen(false); onPay() }} style={{ border: '2px dashed var(--field)', borderRadius: 14, padding: '14px 10px', background: 'var(--card)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-              <span style={{ fontSize: 24 }}>📸</span><b>{t('Screenshot or check photo')}</b><span className="mut" style={{ fontSize: 12 }}>Zelle · QuickPay · PayPal · Venmo · {t('Check')} — {t('kept as proof')}</span>
-            </button>}
-            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'payment', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: 'var(--card)', cursor: 'pointer', textAlign: 'start' }}>
-              <span style={{ fontSize: 20 }}>💵</span><span style={{ flex: 1 }}><b>{t('Cash')}</b><div className="mut" style={{ fontSize: 12 }}>{t('No picture needed')}</div></span><span className="mut">›</span>
-            </button>
-            <button className="row" onClick={() => { setPayOpen(false); openForm('pay', { kind: 'tip', method: 'cash', received_by: 'singer', paid_on: today() }) }} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, background: 'var(--card)', cursor: 'pointer', textAlign: 'start' }}>
-              <span style={{ fontSize: 20 }}>🎁</span><span style={{ flex: 1 }}><b>{t('Tip')}</b><div className="mut" style={{ fontSize: 12 }}>{t('Never counted in NR’s fee')}</div></span><span className="mut">›</span>
-            </button>
-            <button className="link" style={{ color: 'var(--muted)' }} onClick={() => setPayOpen(false)}>{t('Cancel')}</button>
-          </div>
-        )}
+        {Head('Client payments', 'pay', '+ Payment', onPay)}
         {bigProof && <div onClick={() => setBigProof(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><img src={bigProof} alt="Proof" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 8 }} /></div>}
         {(g.payments || []).map((p) => {
           const held = ['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on
@@ -473,32 +457,19 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               <div className="kv"><span>{t(p.kind === 'tip' ? 'Tip' : 'Payment')} · {t(cap(p.method || 'other'))} · {p.paid_on ? nice(p.paid_on) : ''}</span><b>{money(p.amount)}</b></div>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                 <span className={'pill ' + (held ? 'hold' : 'ok')}>{held ? `${t('Held by')} ${p.holder || t(cap(p.received_by))}` : p.received_by === 'singer' ? t('With singer') : p.passed_on ? `${t('Passed to singer')} ${nice(p.passed_on)}` : `${t('With')} ${t(cap(p.received_by))}`}</span>
-                {p.proof && (String(p.proof).startsWith('data:image') ? <button onClick={() => setBigProof(p.proof)} style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }} aria-label="See proof"><img src={p.proof} alt="Proof" style={{ height: 34, borderRadius: 6, border: '1px solid var(--line)' }} /></button> : <span className="pill">{t('Proof ✓')}</span>)}
-                {p.payer && <span className="mut" style={{ fontSize: 12 }}>{t('from')} {p.payer}{p.ref ? ` · #${p.ref}` : ''}</span>}
+                {picsOf(p).map((src, i) => String(src).startsWith('data:image')
+                  ? <button key={i} onClick={() => setBigProof(src)} style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }} aria-label="See proof"><img src={src} alt="Proof" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--line)' }} /></button>
+                  : <span key={i} className="pill">{t('Proof ✓')}</span>)}
+                <AddPics className="link" label={t('+ Picture')} onAdd={(more) => set({ payments: g.payments.map((x) => x.id === p.id ? { ...x, proofs: [...(x.proofs || []), ...more] } : x) }, `added ${more.length === 1 ? 'a picture' : more.length + ' pictures'} to the ${money(p.amount)} payment`)} />
+                {(p.payer || p.ref || p.memo) && <span className="mut" style={{ fontSize: 12 }}>{[p.payer && `${t('from')} ${p.payer}`, p.ref && `#${p.ref}`, p.memo].filter(Boolean).join(' · ')}</span>}
                 {held && <button className="link" onClick={() => set({ payments: g.payments.map((x) => x.id === p.id ? { ...x, passed_on: today(), passed_amount: x.amount } : x) }, `${p.holder || p.received_by} passed ${money(p.amount)} to singer`)}>{t('Mark passed to singer')}</button>}
               </div>
             </div>
           )
         })}
-        {!(g.payments || []).length && edit !== 'pay' && <span className="mut">{t('No payments logged yet.')}</span>}
+        {!(g.payments || []).length && <span className="mut">{t('No payments logged yet.')}</span>}
         {(g.payments || []).length > 0 && (() => { const m = gigMoney(g, g.singers[0], leadSinger); return (
           <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Balance due')}</b><b style={{ color: m.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(m.balance)}</b></div>) })()}
-        {edit === 'pay' && (
-          <>
-            {Chips([['payment', t('Payment')], ['tip', t('Tip')]], 'kind')}
-            <div className="row"><input className="input" placeholder={t('Amount $')} inputMode="decimal" {...field('amount')} /><input className="input" type="date" {...field('paid_on')} /></div>
-            <p className="lbl">{t('Method')}</p>
-            {Chips(METHODS.map((x) => [x, t(cap(x))]), 'method')}
-            <p className="lbl">{t('Who received it')}</p>
-            {Chips(HOLDERS.map(([k, l]) => [k, t(l)]), 'received_by')}
-            {['agent', 'band', 'other'].includes(f.received_by) && <input className="input" placeholder={t('Which agent / band?')} {...field('holder')} />}
-            <label className="btn ghost small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-              {f.proof ? `${t('Proof')}: ${f.proof}` : t('Add a screenshot or check photo (optional)')}
-              <input type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={(e) => setF({ ...f, proof: e.target.files?.[0]?.name })} />
-            </label>
-            {SaveRow(() => f.amount && set({ payments: [...(g.payments || []), { id: uid(), kind: f.kind, amount: Number(f.amount), paid_on: f.paid_on, method: f.method, received_by: f.received_by, holder: f.holder, proof: f.proof }] }, `logged ${f.kind} ${money(f.amount)}`))}
-          </>
-        )}
       </div>
 
       </>}

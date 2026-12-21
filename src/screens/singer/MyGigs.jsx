@@ -98,7 +98,7 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
             <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
             {[['📅', t('New inquiry, hold or booking'), t('A client called you directly'), onNew],
               ['✅', t('A client confirmed'), t('Pick the hold, then tap Client confirmed'), () => setTab('holds')],
-              ['📸', t('Payment I received'), t('Screenshot, check photo or cash'), onPay]].filter((x) => x[3]).map(([ic, l, sub, fn]) => (
+              ['📸', t('Payment I received'), t('Cash, Zelle, check…'), onPay]].filter((x) => x[3]).map(([ic, l, sub, fn]) => (
               <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'start', cursor: 'pointer' }}>
                 <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>
                 <span style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{l}</b><div className="mut" style={{ fontSize: 13 }}>{sub}</div></span>

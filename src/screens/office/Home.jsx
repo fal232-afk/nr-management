@@ -99,7 +99,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
           <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Add" style={{ background: 'var(--card)', width: '100%', maxWidth: 480, borderRadius: '22px 22px 0 0', padding: '10px 16px calc(18px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
             {[['📅', 'New inquiry, hold or booking', 'Someone asked about a date', () => go('new')],
-              ['📸', 'Payment', 'Screenshot, check photo or cash', onPay],
+              ['📸', 'Payment', 'Cash, Zelle, check…', onPay],
               ['📞', 'Log a call', 'Just a call — not a booking yet', () => go('new')],
               ['📄', 'Contract or invoice', 'Pick a gig, then print or send', () => go('docs')]].map(([ic, l, sub, fn]) => (
               <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'left', cursor: 'pointer' }}>
