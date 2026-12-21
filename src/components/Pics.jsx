@@ -3,7 +3,7 @@ import { shrink } from './PressKit.jsx'
 import { useT } from '../lib/i18n.js'
 
 // Payment pictures: any number of them. Old payments saved one (proof) or two (proof2).
-export const picsOf = (p) => [p.proof, p.proof2, ...(p.proofs || [])].filter(Boolean)
+export const picsOf = (p) => [p.proof, p.proof2, ...(p.proofs || [])].filter((x) => x && x !== 'zelle-screenshot.jpg') // old sample data named a picture that never existed
 
 export function AddPics({ onAdd, className = 'btn ghost small', label }) {
   const { t } = useT()

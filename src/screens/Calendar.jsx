@@ -1,18 +1,27 @@
 import { useT } from '../lib/i18n.js'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore, visibleGigs } from '../lib/store.jsx'
 import { today, iso, nice, hebrew } from '../lib/dates.js'
 import { Header, GigCard, Avatar } from '../components/ui.jsx'
+import Traffic from './office/Traffic.jsx'
+import { liveCalls } from '../lib/traffic.js'
+
+// Remember where the office was, so coming back from a gig or a call lands on the same spot
+const remembered = () => { try { return JSON.parse(sessionStorage.getItem('nr-cal')) || {} } catch { return {} } }
 
 // Shared by office (all singers, filter by singer) and singer (his own gigs).
-export default function Calendar({ open, onAvatar, onNewOn }) {
+export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInquiry }) {
   const { db, user, singer } = useStore()
   const office = user.role === 'office'
   const { t, lang } = useT()
-  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  const [was] = useState(remembered)
+  const [month, setMonth] = useState(() => { const d = was.month ? new Date(was.month) : new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [sel, setSel] = useState(today())
   const [off, setOff] = useState({})
-  const [view, setView] = useState('month')
+  const [view, setView] = useState(was.view || 'month')
+  const [day, setDay] = useState(was.day || null)
+  const [sid, setSid] = useState(was.sid || null)
+  useEffect(() => { try { sessionStorage.setItem('nr-cal', JSON.stringify({ month: month.getTime(), view, day, sid })) } catch {} }, [month, view, day, sid])
 
   const gigs = visibleGigs(db, user).filter((g) => g.status !== 'cancelled')
     .filter((g) => !office || g.singers.some((s) => !off[s.singer_id]))
@@ -20,7 +29,7 @@ export default function Calendar({ open, onAvatar, onNewOn }) {
   gigs.forEach((g) => { (byDate[g.event_date] ||= []).push(g) })
   // Hot dates: how many calls asked about each date (office only)
   const calls = {}
-  if (office) db.calls.forEach((c) => (c.dates || []).forEach((d) => { (calls[d] ||= []).push(c) }))
+  if (office) liveCalls(db).forEach((c) => (c.dates || []).forEach((d) => { (calls[d] ||= []).push(c) }))
 
   const first = month.getDay()
   const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
@@ -33,14 +42,21 @@ export default function Calendar({ open, onAvatar, onNewOn }) {
 
   return (
     <div className="page">
-      <Header title={view === 'month' ? title : t('Upcoming')} onAvatar={onAvatar} right={
+      {office ? (
+        <>
+          <Header title={t('Calendar')} onAvatar={onAvatar} />
+          <div className="seg">
+            {[['month', 'Bookings'], ['traffic', 'Traffic'], ['list', 'List']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} style={{ minHeight: 40, fontSize: 14 }} onClick={() => { setView(k); setDay(null) }}>{l}</button>)}
+          </div>
+        </>
+      ) : <Header title={view === 'month' ? title : t('Upcoming')} onAvatar={onAvatar} right={
         <div className="seg" style={{ flex: 'none' }}>
           <button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')} style={{ padding: '6px 10px' }}>{t('Month')}</button>
           <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')} style={{ padding: '6px 10px' }}>{t('List')}</button>
         </div>
-      } />
+      } />}
 
-      {office && (
+      {office && view !== 'traffic' && (
         <div className="chips">
           {db.singers.map((s) => (
             <button key={s.id} className="chip" style={{ opacity: off[s.id] ? 0.4 : 1, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px 4px 4px', borderColor: s.color, color: s.color }}
@@ -51,11 +67,14 @@ export default function Calendar({ open, onAvatar, onNewOn }) {
         </div>
       )}
 
-      {view === 'month' ? (
+      {view === 'traffic' && office ? (
+        <Traffic month={month} shift={shift} sid={sid} setSid={setSid} day={day} setDay={setDay} open={open} onLogCall={onLogCall} onMakeInquiry={onMakeInquiry} />
+      ) : view === 'month' ? (
         <>
           <div className="card" style={{ padding: 12 }}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <button className="link" onClick={() => shift(-1)}>{t('‹ Prev')}</button>
+              {office && <b>{title}</b>}
               <button className="link" onClick={() => shift(1)}>{t('Next ›')}</button>
             </div>
             <div className="cal">

@@ -8,16 +8,19 @@ import AgreedTime from '../../components/AgreedTime.jsx'
 // Spec "New gig — quick flow": who → date + singer(s) → event type → length → save.
 // With `me` (a singer id) it's the singer's own version: only his clients, only his schedule,
 // he can add the price he agreed, and the result goes to the office to check (review: 'pending').
-export default function NewGig({ done, open, presetSinger, presetDate, me }) {
-  const { db, addContact, addGig, addCall } = useStore()
-  const [step, setStep] = useState(1)
-  const [q, setQ] = useState('')
-  const [who, setWho] = useState(null)
+export default function NewGig({ done, open, presetSinger, presetDate, me, fromCall }) {
+  const { db, addContact, addGig, addCall, updateCall } = useStore()
+  // Coming from a logged call: fill in what we already know
+  const known = fromCall && db.contacts.find((c) => c.id === fromCall.contact_id)
+  const callName = fromCall && !fromCall.caller.startsWith('Caller (') && fromCall.caller !== fromCall.phone ? fromCall.caller : ''
+  const [step, setStep] = useState(known ? 2 : 1)
+  const [q, setQ] = useState(callName)
+  const [who, setWho] = useState(known || null)
   const [newKind, setNewKind] = useState('client')
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState(fromCall?.phone || '')
   const [email, setEmail] = useState('')
-  const [date, setDate] = useState(presetDate || '')
-  const [singers, setSingers] = useState(me ? [me] : presetSinger ? [presetSinger] : [])
+  const [date, setDate] = useState(fromCall?.dates?.[0] || presetDate || '')
+  const [singers, setSingers] = useState(fromCall?.singer_ids?.length ? fromCall.singer_ids : me ? [me] : presetSinger ? [presetSinger] : [])
   const [price, setPrice] = useState('')
   const [agreed, setAgreed] = useState({})
   const [showAgreed, setShowAgreed] = useState(false)
@@ -25,7 +28,7 @@ export default function NewGig({ done, open, presetSinger, presetDate, me }) {
   const [more, setMore] = useState(false)
   const [chuppah, setChuppah] = useState(null) // true · false · null = not sure yet
   const [length, setLength] = useState('full')
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(fromCall?.note || '')
   const [follow, setFollow] = useState(addDays(today(), 3))
   const [override, setOverride] = useState(false)
 
@@ -71,6 +74,7 @@ export default function NewGig({ done, open, presetSinger, presetDate, me }) {
       ...(me ? { singer_notes: note, review: 'pending', added_by: me, added_on: today(), log: [{ at: today(), text: `${db.singers.find((x) => x.id === me)?.name} added this as ${status === 'confirmed' ? 'booked' : 'a ' + status} — waiting for the office to check` }] } : { office_notes: note }),
       agreed: agreed.start ? agreed : null,
     })
+    if (fromCall) updateCall(fromCall.id, { outcome: 'converted', gig_id: g.id })
     open(g.id)
   }
   const logCall = () => {
@@ -200,7 +204,7 @@ export default function NewGig({ done, open, presetSinger, presetDate, me }) {
           </div>
           <span className="mut" style={{ fontSize: 12 }}>Inquiry = they asked · Hold = date saved for them · Confirmed = already booked</span>
           {me && <span className="mut" style={{ fontSize: 12 }}>It goes straight onto your calendar and to the office to check.</span>}
-          {!me && <div className="card">
+          {!me && !fromCall && <div className="card">
             <p className="lbl">Or just a call — not a booking</p>
             <label className="row mut">Follow up on
               <input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} style={{ border: '1px solid var(--field)', borderRadius: 10, padding: '6px 8px' }} />

@@ -63,7 +63,7 @@ export function makeDemo() {
         { id: 'm2', role: 'addon', name: 'Ari M.', instrument: 'Guitar', booked: 'recommended' },
         { id: 'm3', role: 'choir', name: 'Neshoma Choir', size: '6 boys', booked: 'singer', fee: 1200 },
       ],
-      payments: [{ id: 'p1', kind: 'payment', amount: 1000, method: 'zelle', received_by: 'singer', paid_on: addDays(t, -40), proof: 'zelle-screenshot.jpg' }],
+      payments: [{ id: 'p1', kind: 'payment', amount: 1000, method: 'zelle', received_by: 'singer', paid_on: addDays(t, -40) }],
       song_list: 'received', slots: (() => { const sl = buildSlots('Wedding', true, true); const link = (id, sid) => { const x = sl.find((z) => z.id === id); const b = SONGS.find((z) => z.id === sid); if (x && b) x.items = [{ title: b.title, song_id: b.id }] }; link('mi_adir', 's_mi_adir_classic'); link('mi_bon_siach', 's_lmaancha'); link('im_eshkacheich', 's_ime_shwekey'); link('exit', 's_od_yishama'); link('chosson_walk', 's_maskil'); const fd = sl.find((z) => z.id === 'first_dance'); if (fd) fd.items = [{ title: 'Rabi Shimon', song_id: 's_rabi_shimon' }, { title: 'Grandfather’s niggun', note: 'Kallah’s grandfather — client will send a voice note' }, { title: 'Sameach', song_id: 's_sameach' }]; return sl })(),
       log: [{ at: addDays(t, -1), text: 'Beri W. changed arrive 6:00 → 5:45' }],
     }),

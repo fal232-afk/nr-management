@@ -100,7 +100,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
             <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
             {[['📅', 'New inquiry, hold or booking', 'Someone asked about a date', () => go('new')],
               ['📸', 'Payment', 'Cash, Zelle, check…', onPay],
-              ['📞', 'Log a call', 'Just a call — not a booking yet', () => go('new')],
+              ['📞', 'Log a call', 'Only checking a date', () => go('call')],
               ['📄', 'Contract or invoice', 'Pick a gig, then print or send', () => go('docs')]].map(([ic, l, sub, fn]) => (
               <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'left', cursor: 'pointer' }}>
                 <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>

@@ -53,7 +53,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
     if (i.kind === 'call') { const c = i.c; return (
       <div className="card">
         <Top i={i} title={c.caller} sub={[c.dates?.map(nice).join(', '), c.singer_ids?.map((id) => singer(id)?.name).join(', '), c.note].filter(Boolean).join(' · ')} />
-        {closing !== c.id && <Reach phone={contact(c.contact_id)?.phone || c.phone} name={c.caller} text={`Hi ${first(c.caller)}, following up on your call about ${c.singer_ids?.map((id) => singer(id)?.full_name).join(' / ') || 'a date'}${c.dates?.length ? ` for ${c.dates.map(nice).join(', ')}` : ''}.`} />}
+        {closing !== c.id && <Reach phone={contact(c.contact_id)?.phone || c.phone} name={c.caller} text={`Hi${/^(\d|\(|\+|Caller \()/.test(c.caller) ? '' : ' ' + first(c.caller)}, following up on your call about ${c.singer_ids?.map((id) => singer(id)?.full_name).join(' / ') || 'a date'}${c.dates?.length ? ` for ${c.dates.map(nice).join(', ')}` : ''}.`} />}
         {closing === c.id ? (
           <div className="chips">{['Too expensive', 'Not available', 'Went elsewhere', 'Just checking'].map((r) => <button key={r} className="chip" style={{ minHeight: 34, padding: '6px 11px', fontSize: 13 }} onClick={() => { updateCall(c.id, { outcome: r === 'Just checking' ? 'just_checking' : 'lost', lost_reason: r }); setClosing(null) }}>{r}</button>)}</div>
         ) : (
