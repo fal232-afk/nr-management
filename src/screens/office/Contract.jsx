@@ -54,7 +54,7 @@ export default function Contract({ gigId, back }) {
           )}
           <div className="card no-print" style={{ padding: 12, gap: 8 }}>
             <label className="kv" style={{ alignItems: 'center' }}><span>Deposit required</span>
-              <input className="input" style={{ width: 120, padding: 8, textAlign: 'right' }} inputMode="decimal" placeholder="$" value={dep} onChange={(e) => { setDep(e.target.value); setText(fresh(lang, variant, e.target.value)) }} /></label>
+              <input className="input" style={{ width: 120, padding: 8, textAlign: 'right' }} inputMode="decimal" placeholder="$" value={dep} onChange={(e) => { e.target.value = e.target.value.replace(/[^\d.]/g, ''); setDep(e.target.value); setText(fresh(lang, variant, e.target.value)) }} /></label>
             {nr && <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="mut">Extra terms for this gig (printed on the blank lines)</span>
               <textarea className="input" rows={2} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Includes 30-minute sound check at 5:00 PM" /></label>}
           </div>

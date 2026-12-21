@@ -20,7 +20,7 @@ export default function SingerPage({ id, back, open, newFor }) {
   const up = gigs.filter((g) => g.event_date >= t).sort((a, b) => a.event_date.localeCompare(b.event_date))
   const rule = otRule(s)
   const setRule = (patch) => updateSinger(s.id, { ot_rule: { ...(s.ot_rule || {}), ...patch } })
-  const num = (v) => (v === '' ? '' : Number(v))
+  const num = (v) => { const x = String(v).replace(/[^\d.]/g, ''); return x === '' ? '' : Number(x) }
 
   return (
     <div className="page" style={{ paddingTop: 0 }}>

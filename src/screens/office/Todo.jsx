@@ -5,6 +5,7 @@ import { Header } from '../../components/ui.jsx'
 import RemindMe from '../../components/RemindMe.jsx'
 import Reach from '../../components/Reach.jsx'
 import { reviewChecks } from '../../lib/review.js'
+import { useClashGuard } from '../../components/Clash.jsx'
 import { todoItems, TODO_CHIPS } from '../../lib/todo.js'
 
 export default function Todo({ open, onAvatar, startChip, onMoney }) {
@@ -15,6 +16,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const [snooze, setSnooze] = useState(null)
   const [closing, setClosing] = useState(null)
   const [openKey, setOpenKey] = useState(null) // the one row showing its buttons
+  const [guard, clashModal] = useClashGuard()
 
   const names = (g) => g.singers.map((s) => singer(s.singer_id)?.name).join(' + ')
   const full = (g) => g.singers.map((s) => singer(s.singer_id)?.full_name).join(' & ')
@@ -58,14 +60,14 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
           <div className="row">
             <button className="btn ghost small" style={btn} onClick={() => updateCall(c.id, { follow_up_on: addDays(t, 7) })}>In a week</button>
             <button className="btn ghost small" style={btn} onClick={() => setClosing(c.id)}>Close</button>
-            <button className="btn small" style={btn} disabled={!c.dates?.length} onClick={() => {
+            <button className="btn small" style={btn} disabled={!c.dates?.length} onClick={() => guard({ event_date: c.dates[0], singers: (c.singer_ids || []).slice(0, 1).map((singer_id) => ({ singer_id })) }, () => {
               const caller = db.contacts.find((x) => x.id === c.contact_id)
               const g = addGig({ title: `${(c.caller || '').split(' ').slice(-1)[0]} booking`, status: 'hold', event_date: c.dates[0], event_type: 'Wedding',
                 client_id: caller?.kind === 'agent' ? null : caller?.id, agent_id: caller?.kind === 'agent' ? caller.id : null,
                 agent_commission_pct: caller?.default_commission_flat == null ? caller?.default_commission_pct ?? null : null, agent_commission_flat: caller?.default_commission_flat ?? null, source: caller?.kind === 'agent' ? 'agent' : null,
                 singers: (c.singer_ids || []).slice(0, 1).map((sid) => ({ singer_id: sid, final_fee: db.singers.find((x) => x.id === sid)?.base ?? null, overtime_amount: 0 })) })
               updateCall(c.id, { outcome: 'held', gig_id: g.id }); open(g.id)
-            }}>Make it a hold</button>
+            })}>Make it a hold</button>
           </div>
         )}
       </div>) }
@@ -95,7 +97,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
         <div className="row">
           <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { hold_since: t, hold_remind_days: 3 }, 'Hold: remind again in 3 days')}>In 3 days</button>
           <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Hold released' }, 'Hold released')}>Release</button>
-          <button className="btn small" style={btn} onClick={() => updateGig(g.id, { status: 'confirmed' }, 'Confirmed')}>Confirm</button>
+          <button className="btn small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'confirmed' }, 'Confirmed'))}>Confirm</button>
         </div>
       </div>) }
     if (i.kind === 'inq') { const g = i.g, w = whoFor(g, true); return (
@@ -104,8 +106,8 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
         {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, following up on ${full(g)} for ${nice(g.event_date)}. Would you like us to hold the date?`} />}
         <div className="row">
           <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Inquiry closed' }, 'Inquiry closed')}>Close</button>
-          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'hold', hold_since: t, hold_remind_days: 3 }, 'Inquiry → hold')}>Make it a hold</button>
-          <button className="btn small" style={btn} onClick={() => updateGig(g.id, { status: 'confirmed' }, 'Confirmed')}>Confirm</button>
+          <button className="btn ghost small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'hold', hold_since: t, hold_remind_days: 3 }, 'Inquiry → hold'))}>Make it a hold</button>
+          <button className="btn small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'confirmed' }, 'Confirmed'))}>Confirm</button>
         </div>
       </div>) }
     if (i.kind === 'songs') { const g = i.g, w = whoFor(g), sent = g.song_list === 'requested'; return (
@@ -146,6 +148,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
 
   return (
     <div className="page">
+      {clashModal}
       <Header title="To-do" onAvatar={onAvatar} right={!adding && <button className="link" style={{ fontSize: 13.5 }} onClick={() => setAdding(true)}>+ Reminder</button>} />
       <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
         {TODO_CHIPS.map(([k, l, f]) => { const c = items.filter(f).length; return (c || k === 'all' || k === 'mine' || chip === k) && <button key={k} className={'chip' + (chip === k ? ' on' : '')} style={{ minHeight: 34, padding: '4px 11px', fontSize: 13, whiteSpace: 'nowrap', flex: 'none' }} onClick={() => setChip(k)}>{l} {c}</button> })}

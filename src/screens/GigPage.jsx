@@ -18,6 +18,11 @@ import { VoiceNotes } from '../components/SongSheet.jsx'
 import OvertimeEditor, { otLine } from '../components/OvertimeEditor.jsx'
 import { reviewChecks } from '../lib/review.js'
 import { liveTimes } from '../lib/times.js'
+import { cleanNum } from '../lib/clash.js'
+import { useClashGuard } from '../components/Clash.jsx'
+import EditBooking from '../components/EditBooking.jsx'
+import CancelGig from '../components/CancelGig.jsx'
+import PaymentEdit from '../components/PaymentEdit.jsx'
 
 const STAGES = ['inquiry', 'hold', 'confirmed', 'done', 'settled']
 const BOOKED = [['management', 'Management'], ['singer', 'Singer'], ['client', 'Client'], ['recommended', 'Recommended']]
@@ -53,12 +58,17 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
   const [f, setF] = useState({})                // the open form's fields
   const [songs, setSongs] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [guard, clashModal] = useClashGuard()
+  const [moving, setMoving] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [payEdit, setPayEdit] = useState(null)
   if (!g) return <div className="page"><button className="link" onClick={back}>{t('‹ Back')}</button><p>Not found.</p></div>
 
   const set = (patch, log) => updateGig(g.id, patch, log ? `${user.name}: ${log}` : null)
   const openForm = (key, init = {}) => { setEdit(key); setF(init) }
   const close = () => { setEdit(null); setF({}) }
   const field = (k) => ({ value: f[k] ?? '', onChange: (e) => setF({ ...f, [k]: e.target.value }) })
+  const numField = (k) => ({ value: f[k] ?? '', onChange: (e) => setF({ ...f, [k]: cleanNum(e.target.value) }) })
 
   const client = contact(g.client_id), agent = contact(g.agent_id), v = venue(g.venue_id)
   const mine = office ? g.singers : g.singers.filter((s) => s.singer_id === user.singer_id)
@@ -110,7 +120,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         const gross = g.singers.reduce((a, r) => a + (gigMoney(g, r, singer(r.singer_id)).gross || 0), 0)
         const paid = (g.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0)
         const bal = gross - paid
-        const showBal = gross > 0 && (office || g.singers.length === 1)
+        const showBal = g.status !== 'cancelled' && gross > 0 && (office || g.singers.length === 1)
         const c = g.contract
         const col = leadSinger?.color || 'var(--navy)'
         return (
@@ -135,8 +145,9 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               <div className="chips" style={{ paddingBottom: 4 }}>
                 {STAGES.map((st) => (
                   <button key={st} className={'chip' + (g.status === st ? ' on' : '')} style={{ padding: '5px 10px', minHeight: 32, fontSize: 12, background: g.status === st ? '#fff' : 'transparent', color: g.status === st ? 'var(--navy)' : '#fff', borderColor: 'rgba(255,255,255,.5)' }}
-                    onClick={() => { set({ status: st, ...(st === 'hold' && !g.hold_since ? { hold_since: today() } : {}) }, `status → ${st}`); setStatusOpen(false) }}>{cap(st)}</button>
+                    onClick={() => { setStatusOpen(false); const run = () => set({ status: st, ...(st === 'hold' && !g.hold_since ? { hold_since: today() } : {}) }, `status → ${st}`); if (st === 'inquiry' || st === g.status || (st !== 'hold' && !['inquiry', 'cancelled'].includes(g.status))) run(); else guard(g, run) }}>{cap(st)}</button>
                 ))}
+                {g.status !== 'cancelled' && <button className="chip" style={{ padding: '5px 10px', minHeight: 32, fontSize: 12, background: 'transparent', color: '#fff', borderColor: 'rgba(255,255,255,.5)' }} onClick={() => { setStatusOpen(false); setCancelling(true) }}>✕ Cancel gig</button>}
               </div>
             )}
             <div className="row" style={{ gap: 0, margin: '0 -16px', background: 'rgba(0,0,0,.16)' }}>
@@ -156,6 +167,16 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         </div>
       )}
 
+      {clashModal}
+      {office && cancelling && <CancelGig g={g} close={() => setCancelling(false)} />}
+      {office && moving && <EditBooking g={g} close={() => setMoving(false)} />}
+      {g.status === 'cancelled' && (
+        <div className="card" style={{ background: 'var(--due-bg)', borderColor: '#F3B4AD' }}>
+          <b style={{ color: 'var(--due)' }}>{t('Cancelled')}{g.cancelled_reason ? ` · ${g.cancelled_reason}` : ''}</b>
+          {office && g.deposit_outcome && <span className="mut">Money already paid: {g.deposit_outcome}</span>}
+          {office && <button className="btn ghost small" onClick={() => guard(g, () => set({ status: g.status_before || 'inquiry', cancelled_reason: null, deposit_outcome: null }, 'brought the gig back'))}>Bring it back</button>}
+        </div>)}
+
       {office && g.review === 'pending' && (() => { const by = singer(g.added_by), checks = reviewChecks(db, g); return (
         <div className="card" style={{ borderColor: 'var(--blue)', background: 'var(--info-bg)' }}>
           <b>{by?.name || 'A singer'} added this{g.added_on ? ` · ${nice(g.added_on)}` : ''} — please check it</b>
@@ -173,8 +194,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       {!office && ['inquiry', 'hold'].includes(g.status) && g.event_date >= today() && (
         <div className="row">
           <button className="btn ghost small" style={{ flex: 1 }} onClick={() => set({ status: 'cancelled', cancelled_reason: 'Released by singer', review: 'pending', added_by: user.singer_id, added_on: today() }, g.status === 'hold' ? 'released the hold' : 'closed the inquiry')}>{t(g.status === 'hold' ? 'Release' : 'Not happening')}</button>
-          {g.status === 'inquiry' && <button className="btn ghost small" style={{ flex: 1 }} onClick={() => set({ status: 'hold', hold_since: today(), review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'made it a hold')}>{t('Hold the date')}</button>}
-          <button className="btn small" style={{ flex: 1 }} onClick={() => set({ status: 'confirmed', review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'client confirmed')}>{t('Client confirmed')} ✓</button>
+          {g.status === 'inquiry' && <button className="btn ghost small" style={{ flex: 1 }} onClick={() => guard(g, () => set({ status: 'hold', hold_since: today(), review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'made it a hold'))}>{t('Hold the date')}</button>}
+          <button className="btn small" style={{ flex: 1 }} onClick={() => guard(g, () => set({ status: 'confirmed', review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'client confirmed'))}>{t('Client confirmed')} ✓</button>
         </div>)}
 
       {tab === 'details' && <>
@@ -183,6 +204,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         {g.event_type === 'Wedding' && <> · {office
           ? <button className="link" style={{ fontSize: 13, minHeight: 32 }} onClick={() => setChupOpen(!chupOpen)}>{t(g.with_chuppah === true ? 'With chuppah' : g.with_chuppah === false ? 'No chuppah' : 'Chuppah: not sure')} ▾</button>
           : <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{t(g.with_chuppah === true ? 'With chuppah' : g.with_chuppah === false ? 'No chuppah' : 'Chuppah: not sure yet')}</b>}</>}
+        {office && <div><button className="link" style={{ fontSize: 13, minHeight: 36 }} onClick={() => { setMoving(true); window.scrollTo(0, 0) }}>Change date, singer or event ›</button></div>}
         {office && chupOpen && <div className="chips" style={{ marginTop: 6 }}>{[[true, 'With chuppah'], [false, 'No chuppah'], [null, 'Chuppah: not sure']].map(([val, l]) => <button key={l} className={'chip' + ((g.with_chuppah ?? null) === val ? ' on' : '')} style={{ padding: '3px 9px', minHeight: 32, fontSize: 12 }} onClick={() => { set({ with_chuppah: val }, `chuppah → ${l.toLowerCase()}`); setChupOpen(false) }}>{t(l)}</button>)}</div>}
       </div>
       {!office && (
@@ -241,8 +263,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
                   <button className={f.cmode === 'flat' ? 'on' : ''} onClick={() => setF({ ...f, cmode: 'flat' })}>Flat $</button>
                 </div>
                 {f.cmode === 'flat'
-                  ? <input className="input" style={{ width: 110, padding: 8 }} inputMode="decimal" placeholder="$" {...field('flat')} />
-                  : <input className="input" style={{ width: 90, padding: 8 }} inputMode="decimal" placeholder="%" {...field('pct')} />}
+                  ? <input className="input" style={{ width: 110, padding: 8 }} inputMode="decimal" placeholder="$" {...numField('flat')} />
+                  : <input className="input" style={{ width: 90, padding: 8 }} inputMode="decimal" placeholder="%" {...numField('pct')} />}
               </div>
               <span className="mut" style={{ fontSize: 12 }}>{agent.name}'s usual: {agent.default_commission_flat != null ? `${money(agent.default_commission_flat)} flat` : `${agent.default_commission_pct ?? '—'}%`}. Change it here for this gig only; change the usual on the agent's contact.</span>
             </>}
@@ -369,7 +391,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             <datalist id="music-contacts">{db.contacts.filter((c) => ['band', 'one_man_band', 'choir', 'musician'].includes(c.kind)).map((c) => <option key={c.id} value={c.name} />)}</datalist>
             <div className="row">
               <input className="input" placeholder={t(f.role === 'addon' ? 'Instrument' : 'Size (8 pc, 6 boys)')} {...field(f.role === 'addon' ? 'instrument' : 'size')} />
-              <input className="input" style={{ width: 110 }} placeholder={t('Fee $')} inputMode="decimal" {...field('fee')} />
+              <input className="input" style={{ width: 110 }} placeholder={t('Fee $')} inputMode="decimal" {...numField('fee')} />
             </div>
             <p className="lbl">{t('Booked by')}</p>
             {Chips(BOOKED.map(([k, l]) => [k, t(l)]), 'booked')}
@@ -389,7 +411,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             {Head(`${t('Money')} · ${s?.name}`, 'money' + row.singer_id, office ? 'Edit' : null, () => openForm('money' + row.singer_id, { fee: row.final_fee ?? '' }))}
             {edit === 'money' + row.singer_id ? (
               <>
-                <label className="kv" style={{ alignItems: 'center' }}><span>{t('Agreed fee')}</span><input className="input" style={{ width: 130, padding: 8, textAlign: 'right' }} inputMode="decimal" {...field('fee')} /></label>
+                <label className="kv" style={{ alignItems: 'center' }}><span>{t('Agreed fee')}</span><input className="input" style={{ width: 130, padding: 8, textAlign: 'right' }} inputMode="decimal" {...numField('fee')} /></label>
                 {SaveRow(() => set({ singers: g.singers.map((x) => x.singer_id === row.singer_id ? { ...x, final_fee: f.fee === '' ? null : Number(f.fee) } : x) }, `fee for ${s?.name} → ${money(f.fee)}`))}
               </>
             ) : <div className="kv"><span>{t('Fee')}</span><span>{money(m.fee)}</span></div>}
@@ -399,7 +421,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             ))}
             {office && lead && (edit === 'addon' ? (
               <>
-                <div className="row"><input className="input" placeholder="Add-on (rehearsal, extra hour…)" {...field('label')} /><input className="input" style={{ width: 100 }} placeholder="$" inputMode="decimal" {...field('amount')} /></div>
+                <div className="row"><input className="input" placeholder="Add-on (rehearsal, extra hour…)" {...field('label')} /><input className="input" style={{ width: 100 }} placeholder="$" inputMode="decimal" {...numField('amount')} /></div>
                 {SaveRow(() => f.label && set({ addons: [...(g.addons || []), { id: uid(), label: f.label, amount: Number(f.amount || 0) }] }, `added ${f.label}`))}
               </>
             ) : <button className="link" onClick={() => openForm('addon')}>+ Custom add-on</button>)}
@@ -439,7 +461,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         {!(g.expenses || []).length && edit !== 'exp' && <span className="mut">{t('Flights, hotel, car… none yet.')}</span>}
         {edit === 'exp' && (
           <>
-            <div className="row"><input className="input" placeholder={t('Flight, hotel, car…')} {...field('label')} /><input className="input" style={{ width: 100 }} placeholder="$" inputMode="decimal" {...field('amount')} /></div>
+            <div className="row"><input className="input" placeholder={t('Flight, hotel, car…')} {...field('label')} /><input className="input" style={{ width: 100 }} placeholder="$" inputMode="decimal" {...numField('amount')} /></div>
             {Chips([['singer', t('Singer paid')], ['client', t('Client paid')], ['nr', t('NR paid')]], 'paid')}
             {SaveRow(() => f.label && set({ expenses: [...(g.expenses || []), { id: uid(), label: f.label, amount: Number(f.amount || 0), paid: f.paid }] }, `expense ${f.label}`))}
           </>
@@ -454,7 +476,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
           const held = ['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on
           return (
             <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--soft)', paddingTop: 8 }}>
-              <div className="kv"><span>{t(p.kind === 'tip' ? 'Tip' : 'Payment')} · {t(cap(p.method || 'other'))} · {p.paid_on ? nice(p.paid_on) : ''}</span><b>{money(p.amount)}</b></div>
+              <div className="kv"><span>{t(p.kind === 'tip' ? 'Tip' : 'Payment')} · {t(cap(p.method || 'other'))} · {p.paid_on ? nice(p.paid_on) : ''}</span><span className="row" style={{ gap: 10 }}><b>{money(p.amount)}</b>{office && <button className="link" onClick={() => setPayEdit(payEdit === p.id ? null : p.id)}>{t('Edit')}</button>}</span></div>
+              {payEdit === p.id && <PaymentEdit g={g} p={p} close={() => setPayEdit(null)} />}
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                 <span className={'pill ' + (held ? 'hold' : 'ok')}>{held ? `${t('Held by')} ${p.holder || t(cap(p.received_by))}` : p.received_by === 'singer' ? t('With singer') : p.passed_on ? `${t('Passed to singer')} ${nice(p.passed_on)}` : `${t('With')} ${t(cap(p.received_by))}`}</span>
                 {picsOf(p).map((src, i) => String(src).startsWith('data:image')
@@ -468,7 +491,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
           )
         })}
         {!(g.payments || []).length && <span className="mut">{t('No payments logged yet.')}</span>}
-        {(g.payments || []).length > 0 && (() => { const m = gigMoney(g, g.singers[0], leadSinger); return (
+        {g.status !== 'cancelled' && (g.payments || []).length > 0 && (() => { const m = gigMoney(g, g.singers[0], leadSinger); return (
           <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Balance due')}</b><b style={{ color: m.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(m.balance)}</b></div>) })()}
       </div>
 

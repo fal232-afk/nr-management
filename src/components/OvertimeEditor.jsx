@@ -49,7 +49,7 @@ export default function OvertimeEditor({ singer, current, onSave, onCancel, onRe
             <input className="input" style={{ width: 80, padding: 8 }} inputMode="numeric" placeholder="min" value={[0, 15, 30, 45, 60, 90].includes(Number(chargeMin)) ? '' : chargeMin} onChange={(e) => { setCharge(e.target.value); setAmt(null) }} />
           </div>
           <label className="kv" style={{ alignItems: 'center' }}><span>{t('Amount')}</span>
-            <input className="input" style={{ width: 130, padding: 8, textAlign: 'right' }} inputMode="decimal" value={amt ?? String(sugAmt)} onChange={(e) => setAmt(e.target.value)} /></label>
+            <input className="input" style={{ width: 130, padding: 8, textAlign: 'right' }} inputMode="decimal" value={amt ?? String(sugAmt)} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ''))} /></label>
           <span className="mut">
             {rule.rate ? `${t('Rule')}: ${money(rule.rate)} ${t('per')} ${rule.block} ${t('min')}${rule.grace ? `, ${t('first')} ${rule.grace} ${t('min free')}` : ''}.` : t('No overtime rate set.')}
             {played ? ` ${t('Suggested')}: ${sugCharge} ${t('min')} → ${money(otAmount(sugCharge, singer))}.` : ''}
@@ -58,7 +58,7 @@ export default function OvertimeEditor({ singer, current, onSave, onCancel, onRe
       )}
 
       {mode === 'flat' && (
-        <input className="input" inputMode="decimal" placeholder={t('Overtime amount $')} value={amt ?? ''} onChange={(e) => setAmt(e.target.value)} autoFocus />
+        <input className="input" inputMode="decimal" placeholder={t('Overtime amount $')} value={amt ?? ''} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ''))} autoFocus />
       )}
 
       {(courtesy || mode !== 'time' || reason) && (

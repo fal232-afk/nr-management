@@ -3,6 +3,8 @@ import { useStore, gigMoney } from '../lib/store.jsx'
 import { today, nice, money, parse } from '../lib/dates.js'
 import { Avatar } from '../components/ui.jsx'
 import { AddPics } from '../components/Pics.jsx'
+import { ClashList } from '../components/Clash.jsx'
+import { clashesFor, cleanNum } from '../lib/clash.js'
 import { useT } from '../lib/i18n.js'
 
 // Add a payment: pick the gig, amount, how it was paid. Pictures are optional, as many as you like.
@@ -21,6 +23,7 @@ export default function PaymentScan({ back, presetGig, open }) {
   const [pics, setPics] = useState([])
   const [confirmHold, setConfirmHold] = useState(true)
   const [okDup, setOkDup] = useState(false)
+  const [okClash, setOkClash] = useState(false)
   const [done, setDone] = useState(false)
   const set = (k, v) => setR((x) => ({ ...x, [k]: v }))
 
@@ -31,6 +34,8 @@ export default function PaymentScan({ back, presetGig, open }) {
   const amount = Number(r.amount || 0)
   const balanceAfter = g ? gigMoney(g, g.singers[0], lead).gross - paidBefore - (kind === 'tip' ? 0 : amount) : 0
   const dup = r.ref.trim() && db.gigs.flatMap((x) => (x.payments || []).map((p) => ({ x, p }))).find(({ p }) => p.ref && norm(p.ref) === norm(r.ref))
+
+  const hits = g && g.status === 'hold' && kind === 'deposit' && confirmHold ? clashesFor(db, g) : []
 
   // Who got the money
   const band = (g?.musicians || []).find((m) => m.role === 'lead')
@@ -43,7 +48,7 @@ export default function PaymentScan({ back, presetGig, open }) {
   ] : []
   const got = holders.find((h) => h.key === r.to) || holders[0]
 
-  const missing = !g ? t('Pick the gig') : amount <= 0 ? t('Add the amount') : !r.method ? t('Tap how it was paid') : got.key === 'other' && !got.name ? t('Who has the money?') : dup && !okDup ? t('Check the warning above') : ''
+  const missing = !g ? t('Pick the gig') : !(amount > 0) ? t('Add the amount') : !r.method ? t('Tap how it was paid') : got.key === 'other' && !got.name ? t('Who has the money?') : dup && !okDup ? t('Check the warning above') : hits.length && !okClash ? t('Check the double booking warning') : ''
 
   const save = () => {
     const pay = { id: 'p' + Date.now(), kind: kind === 'tip' ? 'tip' : 'payment', part: kind, amount, paid_on: r.date, method: r.method, received_by: got.rb,
@@ -102,7 +107,7 @@ export default function PaymentScan({ back, presetGig, open }) {
       {g && <>
         <div className="card">
           <div className="row">
-            <input className="input" aria-label={t('Amount $')} placeholder={t('Amount $')} inputMode="decimal" value={r.amount} onChange={(e) => set('amount', e.target.value)} />
+            <input className="input" aria-label={t('Amount $')} placeholder={t('Amount $')} inputMode="decimal" value={r.amount} onChange={(e) => set('amount', cleanNum(e.target.value))} />
             <input className="input" aria-label={t('Date')} type="date" value={r.date} onChange={(e) => set('date', e.target.value)} />
           </div>
           <div className="chips">{METHODS.map(([k, l]) => chip(r.method === k, t(l), () => set('method', k), k))}</div>
@@ -125,6 +130,7 @@ export default function PaymentScan({ back, presetGig, open }) {
         </div>
 
         {g.status === 'hold' && kind === 'deposit' && <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={confirmHold} onChange={(e) => setConfirmHold(e.target.checked)} style={{ width: 20, height: 20 }} />{t('Deposit is in — confirm the gig (now on hold)')}</label>}
+        {hits.length > 0 && <><ClashList hits={hits} /><label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={okClash} onChange={(e) => setOkClash(e.target.checked)} style={{ width: 20, height: 20 }} />{t('Book anyway')}</label></>}
         {kind !== 'tip' && amount > 0 && <div className="kv"><span className="mut">{t('Balance after this')}</span><b>{money(Math.max(0, balanceAfter))}</b></div>}
         <div className="card">
           {pics.length > 0 && (
