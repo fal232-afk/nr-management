@@ -19,7 +19,8 @@ export default function EditBooking({ g, close }) {
   const hits = date && g.status !== 'cancelled' ? clashesFor(db, { id: g.id, event_date: date, singers: ids.map((id) => ({ singer_id: id })) }) : []
   const gone = old.filter((id) => !ids.includes(id)), added = ids.filter((id) => !old.includes(id))
   const swap = gone.length === 1 && added.length === 1
-  const withOld = gone.length ? (g.payments || []).filter((p) => p.received_by === 'singer') : []
+  const heldByGone = (p) => p.received_by === 'singer' && gone.includes(p.singer_id || old[0])
+  const withOld = gone.length ? (g.payments || []).filter(heldByGone) : []
   const oldNames = gone.map((id) => singer(id)?.full_name).join(' & ')
   const ready = date && ids.length && title.trim() && (!hits.length || ok)
 
@@ -38,7 +39,7 @@ export default function EditBooking({ g, close }) {
     if (title.trim() !== g.title) notes.push(`title → ${title.trim()}`)
     if (!notes.length) return close()
     // Money the replaced singer already has shows as held by him until it's passed on
-    const payments = withOld.length ? g.payments.map((p) => (p.received_by === 'singer' ? { ...p, received_by: 'other', holder: oldNames, passed_on: undefined } : p)) : g.payments
+    const payments = withOld.length ? g.payments.map((p) => (heldByGone(p) ? { ...p, received_by: 'other', holder: oldNames, passed_on: undefined } : p)) : g.payments
     updateGig(g.id, { event_date: date, singers: rows, event_type: type, title: title.trim(), payments,
       with_chuppah: type === 'Wedding' ? (g.event_type === 'Wedding' ? g.with_chuppah : null) : false,
       ...(date !== g.event_date ? { moved_from: g.event_date, moved_on: today() } : {}) }, `${user.name}: ${notes.join(' · ')}`)

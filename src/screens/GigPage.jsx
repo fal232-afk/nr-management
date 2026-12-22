@@ -480,7 +480,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               <div className="kv"><span>{t(p.kind === 'tip' ? 'Tip' : 'Payment')} · {t(cap(p.method || 'other'))} · {p.paid_on ? nice(p.paid_on) : ''}</span><span className="row" style={{ gap: 10 }}><b>{money(p.amount)}</b>{office && <button className="link" onClick={() => setPayEdit(payEdit === p.id ? null : p.id)}>{t('Edit')}</button>}</span></div>
               {payEdit === p.id && <PaymentEdit g={g} p={p} close={() => setPayEdit(null)} />}
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                <span className={'pill ' + (held ? 'hold' : 'ok')}>{held ? `${t('Held by')} ${p.holder || t(cap(p.received_by))}` : p.received_by === 'singer' ? t('With singer') : p.passed_on ? `${t('Passed to singer')} ${nice(p.passed_on)}` : `${t('With')} ${t(cap(p.received_by))}`}</span>
+                <span className={'pill ' + (held ? 'hold' : 'ok')}>{held ? `${t('Held by')} ${p.holder || t(cap(p.received_by))}` : p.received_by === 'singer' ? (g.singers.length > 1 && office ? `${t('With')} ${singer(p.singer_id || g.singers[0]?.singer_id)?.name}` : t('With singer')) : p.passed_on ? `${t('Passed to singer')} ${nice(p.passed_on)}` : `${t('With')} ${t(cap(p.received_by))}`}</span>
                 {picsOf(p).map((src, i) => String(src).startsWith('data:image')
                   ? <button key={i} onClick={() => setBigProof(src)} style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }} aria-label="See proof"><img src={src} alt="Proof" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--line)' }} /></button>
                   : <span key={i} className="pill">{t('Proof ✓')}</span>)}

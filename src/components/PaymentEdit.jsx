@@ -9,16 +9,22 @@ const HOLDERS = [['singer', 'Singer'], ['nr', 'NR'], ['agent', 'Agent'], ['band'
 
 // Office: fix or remove a saved payment. Removed ones are kept on the gig, with who and when.
 export default function PaymentEdit({ g, p, close }) {
-  const { user, updateGig } = useStore()
+  const { user, singer, updateGig } = useStore()
   const [f, setF] = useState({ amount: String(p.amount ?? ''), paid_on: p.paid_on || today(), method: p.method || 'other', kind: p.kind, received_by: p.received_by || 'singer', holder: p.holder || '', memo: p.memo || '', pics: picsOf(p) })
   const [sure, setSure] = useState(false)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const amount = Number(f.amount)
   const chips = (opts, k) => <div className="chips">{opts.map(([v, l]) => <button key={v} className={'chip' + (f[k] === v ? ' on' : '')} style={{ minHeight: 40, padding: '5px 12px', fontSize: 13 }} onClick={() => set(k, v)}>{l}</button>)}</div>
   const middle = ['agent', 'band', 'other'].includes(f.received_by)
+  // Two or more singers on the gig: say which one has the money
+  const many = g.singers.length > 1
+  const [who, setWho] = useState(p.singer_id || g.singers[0]?.singer_id)
+  const holders = many ? [...g.singers.map((s) => ['singer:' + s.singer_id, singer(s.singer_id)?.name]), ...HOLDERS.slice(1)] : HOLDERS
+  const picked = many && f.received_by === 'singer' ? 'singer:' + who : f.received_by
+  const pick = (v) => { const [rb, sid] = v.split(':'); set('received_by', rb); if (sid) setWho(sid) }
 
   const save = () => {
-    const next = { ...p, amount, paid_on: f.paid_on, method: f.method, kind: f.kind, received_by: f.received_by, holder: middle ? f.holder : undefined, memo: f.memo, proof: undefined, proof2: undefined, proofs: f.pics }
+    const next = { ...p, amount, paid_on: f.paid_on, method: f.method, kind: f.kind, received_by: f.received_by, singer_id: f.received_by === 'singer' ? who : undefined, holder: middle ? f.holder : undefined, memo: f.memo, proof: undefined, proof2: undefined, proofs: f.pics }
     if (f.received_by !== p.received_by) { next.passed_on = undefined; next.passed_amount = undefined }
     updateGig(g.id, { payments: g.payments.map((x) => (x.id === p.id ? next : x)) },
       `${user.name}: changed a payment (${money(p.amount)}${amount !== Number(p.amount) ? ' → ' + money(amount) : ''})`)
@@ -40,7 +46,7 @@ export default function PaymentEdit({ g, p, close }) {
       {chips(METHODS, 'method')}
       {chips([['payment', 'Payment'], ['tip', 'Tip']], 'kind')}
       <p className="lbl">Who got the money</p>
-      {chips(HOLDERS, 'received_by')}
+      <div className="chips">{holders.map(([v, l]) => <button key={v} className={'chip' + (picked === v ? ' on' : '')} style={{ minHeight: 40, padding: '5px 12px', fontSize: 13 }} onClick={() => pick(v)}>{l}</button>)}</div>
       {middle && <input className="input" placeholder="Their name" value={f.holder} onChange={(e) => set('holder', e.target.value)} />}
       <input className="input" placeholder="Note (optional)" value={f.memo} onChange={(e) => set('memo', e.target.value)} />
       {f.pics.length > 0 && <div className="row" style={{ flexWrap: 'wrap', gap: 10 }}>{f.pics.map((src, i) => (

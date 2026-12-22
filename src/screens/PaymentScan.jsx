@@ -40,7 +40,9 @@ export default function PaymentScan({ back, presetGig, open }) {
   // Who got the money
   const band = (g?.musicians || []).find((m) => m.role === 'lead')
   const holders = g ? [
-    { key: 'singer', rb: 'singer', label: office ? lead?.name : t('Me'), name: office ? lead?.full_name : singer(user.singer_id)?.full_name },
+    ...(office
+      ? g.singers.map((s) => ({ key: 'singer:' + s.singer_id, rb: 'singer', sid: s.singer_id, label: singer(s.singer_id)?.name, name: singer(s.singer_id)?.full_name }))
+      : [{ key: 'singer', rb: 'singer', sid: user.singer_id, label: t('Me'), name: singer(user.singer_id)?.full_name }]),
     { key: 'nr', rb: 'nr', label: 'NR', name: 'NR Management' },
     ...(g.agent_id && contact(g.agent_id) ? [{ key: 'agent', rb: 'agent', label: contact(g.agent_id).name, name: contact(g.agent_id).name }] : []),
     ...(band?.name ? [{ key: 'band', rb: 'band', label: band.name, name: band.name }] : []),
@@ -51,7 +53,7 @@ export default function PaymentScan({ back, presetGig, open }) {
   const missing = !g ? t('Pick the gig') : !(amount > 0) ? t('Add the amount') : !r.method ? t('Tap how it was paid') : got.key === 'other' && !got.name ? t('Who has the money?') : dup && !okDup ? t('Check the warning above') : hits.length && !okClash ? t('Check the double booking warning') : ''
 
   const save = () => {
-    const pay = { id: 'p' + Date.now(), kind: kind === 'tip' ? 'tip' : 'payment', part: kind, amount, paid_on: r.date, method: r.method, received_by: got.rb,
+    const pay = { id: 'p' + Date.now(), kind: kind === 'tip' ? 'tip' : 'payment', part: kind, amount, paid_on: r.date, method: r.method, received_by: got.rb, singer_id: got.sid,
       holder: ['agent', 'band', 'other'].includes(got.rb) ? got.name : undefined, to: got.name, payer: r.payer.trim(), ref: r.ref.trim(), memo: r.memo.trim(), proofs: pics, logged_by: user.name }
     const patch = { payments: [...(g.payments || []), pay] }
     const confirm = g.status === 'hold' && kind === 'deposit' && confirmHold
@@ -74,10 +76,11 @@ export default function PaymentScan({ back, presetGig, open }) {
   const chip = (on, label, onClick, key = label) => <button key={key} className={'chip' + (on ? ' on' : '')} style={{ minHeight: 44, padding: '5px 14px', fontSize: 14 }} onClick={onClick}>{label}</button>
   const gigRow = (x, onClick, right) => {
     const s = singer(x.singers[0]?.singer_id)
+    const names = x.singers.map((r) => singer(r.singer_id)?.name).join(' + ')
     return (
       <button key={x.id} onClick={onClick} className="row" style={{ gap: 10, textAlign: 'start', cursor: 'pointer', borderRadius: 12, padding: 8, border: '1px solid var(--line)', background: 'var(--card)', minHeight: 52 }}>
         <Avatar singer={s} size={36} />
-        <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{x.title}</b><div className="mut" style={{ fontSize: 12 }}>{nice(x.event_date)}, {x.event_date.slice(0, 4)} · {s?.name}</div></span>
+        <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{x.title}</b><div className="mut" style={{ fontSize: 12 }}>{nice(x.event_date)}, {x.event_date.slice(0, 4)} · {names}</div></span>
         {right && <span className="link">{right}</span>}
       </button>
     )
