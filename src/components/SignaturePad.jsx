@@ -11,7 +11,7 @@ export default function SignaturePad({ onChange, clearLabel = 'Clear', hint = 'S
     const c = ref.current, ratio = window.devicePixelRatio || 1
     c.width = c.offsetWidth * ratio; c.height = c.offsetHeight * ratio
     const ctx = c.getContext('2d'); ctx.scale(ratio, ratio)
-    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1B1E4B'
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#280F0C'
   }, [])
 
   const pos = (e) => { const r = ref.current.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }

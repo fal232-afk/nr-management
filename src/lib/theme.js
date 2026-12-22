@@ -5,7 +5,7 @@ const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedi
 export function applyTheme(t = getTheme()) {
   const dark = t === 'dark' || (t === 'auto' && mq?.matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#0E1126' : '#2E3192')
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#1A0A08' : '#280F0C')
 }
 export function setTheme(t) { try { localStorage.setItem(KEY, t) } catch { /* fine */ } applyTheme(t) }
 mq?.addEventListener?.('change', () => getTheme() === 'auto' && applyTheme())

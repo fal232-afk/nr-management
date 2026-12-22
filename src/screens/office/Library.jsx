@@ -206,7 +206,7 @@ function Songs() {
       <span className="mut" style={{ fontSize: 12 }}>{list.length} song{list.length === 1 ? '' : 's'}</span>
       <div className="rows">{list.slice(0, lim).map((x) => (
         <button key={x.id} className="grow" onClick={() => setOpenId(x.id)} style={{ paddingInlineStart: 12 }}>
-          <span dir="ltr" style={{ minWidth: 38, textAlign: 'center', borderRadius: 7, background: '#E4E5F3', color: 'var(--navy)', fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 13, padding: '3px 5px', flex: 'none' }}>{x.key ? keyLabel(x.key) : '—'}</span>
+          <span dir="ltr" style={{ minWidth: 38, textAlign: 'center', borderRadius: 7, background: '#F8E7D0', color: 'var(--navy)', fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 13, padding: '3px 5px', flex: 'none' }}>{x.key ? keyLabel(x.key) : '—'}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b className="one" style={{ fontSize: 14.5 }}>{x.title}</b>
             <div className="one mut" style={{ fontSize: 12 }}>{[x.he, x.artist, x.owner && `${db.singers.find((y) => y.id === x.owner)?.name}’s song`].filter(Boolean).join(' · ')}</div>

@@ -43,7 +43,7 @@ export default function SingerTestDrive({ back, nav }) {
       <div style={{ background: 'var(--navy)', color: '#fff', borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 26, fontWeight: 600 }}>{done} {t('of')} {STEPS.length} {t('tried')}</span>
         <div style={{ height: 8, background: 'rgba(255,255,255,.2)', borderRadius: 4 }}><div style={{ height: 8, width: `${(done / STEPS.length) * 100}%`, background: '#7FD3FF', borderRadius: 4 }} /></div>
-        <span style={{ fontSize: 13, color: '#E4E5F3' }}>{t('Sample data — nothing here is real, and it stays on your phone. Leave a note on anything that feels off, then send your notes to NR.')}</span>
+        <span style={{ fontSize: 13, color: '#F8E7D0' }}>{t('Sample data — nothing here is real, and it stays on your phone. Leave a note on anything that feels off, then send your notes to NR.')}</span>
       </div>
       {STEPS.map((x) => {
         const ok = isDone(x), notes = beta.notes.filter((n) => n.step === x.id)

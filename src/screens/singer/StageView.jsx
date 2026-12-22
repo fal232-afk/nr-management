@@ -12,8 +12,8 @@ import { nice } from '../../lib/dates.js'
 // Perform mode: one song at a time, big key + lyrics, Next / Previous, stage colors on everything.
 // Also works with a Bluetooth page-turner pedal (arrow keys / Page Up / Page Down) and swipes.
 const THEMES = {
-  dark: { bg: '#0B1033', card: '#151D52', ink: '#F3F4F8', muted: '#A2A8C9', line: '#2A3470', accent: '#5BC0F2', soft: '#1C2662', on: '#2A3678', bar: '#070B26' },
-  light: { bg: '#F3F4F8', card: '#FFFFFF', ink: '#1B1E4B', muted: '#5B6178', line: '#D8DBE7', accent: '#2E3192', soft: '#ECEDF6', on: '#DADCF0', bar: '#FFFFFF' },
+  dark: { bg: '#0B1033', card: '#151D52', ink: '#FBF6EE', muted: '#A2A8C9', line: '#2A3470', accent: '#5BC0F2', soft: '#1C2662', on: '#2A3678', bar: '#070B26' },
+  light: { bg: '#FBF6EE', card: '#FFFFFF', ink: '#280F0C', muted: '#5B6178', line: '#D8DBE7', accent: '#280F0C', soft: '#ECEDF6', on: '#DADCF0', bar: '#FFFFFF' },
 }
 const SIZES = [1, 1.2, 1.45, 1.75]
 const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}` }

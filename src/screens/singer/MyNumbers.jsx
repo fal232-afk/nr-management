@@ -331,7 +331,7 @@ function YearPack({ s, year, r, back }) {
       <div className="row no-print" style={{ gap: 8 }}><button className="link" onClick={back}>{t('‹ Back')}</button><span style={{ flex: 1 }} />
         <button className="btn ghost small" onClick={() => window.print()}>🖨 {t('Print / PDF')}</button><button className="btn small" onClick={share}>{t('Send')}</button></div>
       {msg && <div className="card no-print" style={{ fontSize: 13, background: 'var(--info-bg)' }}>{msg}</div>}
-      <div className="paper print-area" style={{ background: '#fff', color: '#1B1E4B', borderRadius: 12, padding: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+      <div className="paper print-area" style={{ background: '#fff', color: '#280F0C', borderRadius: 12, padding: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
         <b style={{ fontFamily: 'Oswald', fontSize: 22 }}>{s.full_name} · {t('Charity')} {year}</b>
         <span style={{ color: '#5B6178' }}>{t('Prepared')} {nice(today())} · {r.gifts.length} {t('gifts')} · {t('Total')} {money(r.given)}</span>
         {[[t('Tax-deductible'), ded], [t('Other gifts (not deductible)'), other]].map(([h, l]) => l.length > 0 && (

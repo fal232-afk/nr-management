@@ -73,7 +73,7 @@ export default function TestDrive({ back, nav }) {
           <span style={{ fontSize: 12, color: '#C9CCF0' }}>Sample data</span>
         </div>
         <div style={{ height: 8, background: 'rgba(255,255,255,.2)', borderRadius: 4 }}><div style={{ height: 8, width: `${(done / STEPS.length) * 100}%`, background: '#7FD3FF', borderRadius: 4 }} /></div>
-        <span style={{ fontSize: 13, color: '#E4E5F3' }}>Tap "Show me" to jump there. Most steps tick themselves when you do them. Leave a note on anything that feels off.</span>
+        <span style={{ fontSize: 13, color: '#F8E7D0' }}>Tap "Show me" to jump there. Most steps tick themselves when you do them. Leave a note on anything that feels off.</span>
       </div>
 
       <div className="card">

@@ -2,7 +2,7 @@
 .tf > *, .tf-sheet > * { flex: none; }
 .tf-sm { font-size: 12.5px; } .tf-xs { font-size: 11.5px; }
 .tf-up { color: var(--ok); font-weight: 700; font-size: 11.5px; } .tf-down { color: var(--due); font-weight: 700; }
-.tf-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #2E3192; border-radius: 12px; color: #fff; overflow: hidden; margin-top: -6px; }
+.tf-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #280F0C; border-radius: 12px; color: #fff; overflow: hidden; margin-top: -6px; }
 .tf-pulse button { background: none; border: 0; color: inherit; padding: 7px 8px; text-align: left; min-height: 52px; cursor: pointer; }
 .tf-pulse button + button { border-left: 1px solid #ffffff22; }
 .tf-pulse b { display: block; font: 600 19px Oswald, Inter, sans-serif; } .tf-pulse span { display: block; font-size: 10.5px; opacity: .85; line-height: 1.2; }
@@ -14,10 +14,10 @@
 .tf-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .tf-day { position: relative; min-width: 0; min-height: 56px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); padding: 1px 1px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; cursor: pointer; line-height: 1.1; }
 .tf-day b { font-size: 13px; } .tf-day small { font-size: 9px; color: var(--muted); }
-.tf-day.tf-h1 { background: #EEF2FB; border-color: #EEF2FB; } .tf-day.tf-h2 { background: #DCE5F8; border-color: #DCE5F8; }
-.tf-day.tf-h3 { background: #C6D5F3; border-color: #C6D5F3; } .tf-day.tf-h4 { background: #ADC3EE; border-color: #ADC3EE; }
-[data-theme="dark"] .tf-day.tf-h1 { background: #1F2650; border-color: #1F2650; } [data-theme="dark"] .tf-day.tf-h2 { background: #28336A; border-color: #28336A; }
-[data-theme="dark"] .tf-day.tf-h3 { background: #324284; border-color: #324284; } [data-theme="dark"] .tf-day.tf-h4 { background: #3D529E; border-color: #3D529E; }
+.tf-day.tf-h1 { background: #FCF0DE; border-color: #FCF0DE; } .tf-day.tf-h2 { background: #F9E0C0; border-color: #F9E0C0; }
+.tf-day.tf-h3 { background: #F3CC9E; border-color: #F3CC9E; } .tf-day.tf-h4 { background: #EBB47A; border-color: #EBB47A; }
+[data-theme="dark"] .tf-day.tf-h1 { background: #3A1D14; border-color: #3A1D14; } [data-theme="dark"] .tf-day.tf-h2 { background: #512816; border-color: #512816; }
+[data-theme="dark"] .tf-day.tf-h3 { background: #6B3317; border-color: #6B3317; } [data-theme="dark"] .tf-day.tf-h4 { background: #874019; border-color: #874019; }
 .tf-h3 small, .tf-h4 small { color: var(--ink) !important; }
 .tf-day.sel { border-color: var(--navy) !important; }
 .tf-day.today b { background: var(--navy); color: #fff; border-radius: 9px; padding: 0 5px; }
@@ -64,9 +64,9 @@ button.tf-bar { cursor: pointer; min-height: 44px; }
 .tf-lane { position: relative; flex: 1; height: 24px; background: var(--soft); border-radius: 4px; overflow: hidden; }
 .tf-lane i { position: absolute; top: 0; bottom: 0; font-style: normal; font-size: 10px; line-height: 24px; overflow: hidden; white-space: nowrap; text-align: center; }
 .tf-lane .g { background: var(--navy); color: #fff; }
-.tf .late { background: repeating-linear-gradient(45deg, #E9B949 0 3px, #F7E6C4 3px 6px); } .tf .drive { background: #9AA0B8; } .tf .prep { background: #B9D3EA; }
+.tf .late { background: repeating-linear-gradient(45deg, #E9B949 0 3px, #F7E6C4 3px 6px); } .tf .drive { background: #A8968C; } .tf .prep { background: #D9C3A5; }
 .tf-k { display: inline-block; width: 10px; height: 10px; margin: 0 3px 0 6px; }
 .tf-hours { flex: 1; display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
 .tf-toast { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 45; display: flex; justify-content: center; pointer-events: none; }
-.tf-toast span { background: #1B1E4B; color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; pointer-events: auto; max-width: 520px; font-size: 14px; }
-.tf-toast button { border: 0; background: none; color: #9FD8FF; font-weight: 700; min-height: 32px; cursor: pointer; }
+.tf-toast span { background: #280F0C; color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; pointer-events: auto; max-width: 520px; font-size: 14px; }
+.tf-toast button { border: 0; background: none; color: #FFC48A; font-weight: 700; min-height: 32px; cursor: pointer; }

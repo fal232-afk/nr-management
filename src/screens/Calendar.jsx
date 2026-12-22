@@ -31,7 +31,7 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
   const cells = [...Array(first).fill(null), ...Array.from({ length: daysIn }, (_, i) => iso(new Date(month.getFullYear(), month.getMonth(), i + 1)))]
   const shift = (n) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
   const title = month.toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-US', { month: 'long', year: 'numeric' })
-  const colorOf = (g) => singer(g.singers[0]?.singer_id)?.color || '#2E3192'
+  const colorOf = (g) => singer(g.singers[0]?.singer_id)?.color || '#280F0C'
 
   const upcoming = gigs.filter((g) => g.event_date >= today()).sort((a, b) => a.event_date.localeCompare(b.event_date))
 

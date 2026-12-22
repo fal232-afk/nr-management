@@ -26,7 +26,7 @@ export function watchSwipeBack() {
   let s = null
   const arrow = document.createElement('div')
   arrow.setAttribute('aria-hidden', 'true')
-  arrow.style.cssText = 'position:fixed;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#2E3192;color:#fff;font:700 26px/44px Inter,sans-serif;text-align:center;z-index:9999;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px rgba(20,28,80,.35)'
+  arrow.style.cssText = 'position:fixed;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#280F0C;color:#fff;font:700 26px/44px Inter,sans-serif;text-align:center;z-index:9999;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px rgba(40,15,12,.35)'
   document.body.appendChild(arrow)
   const rtl = () => document.querySelector('.app')?.getAttribute('dir') === 'rtl'
   const hide = () => { arrow.style.opacity = '0' }

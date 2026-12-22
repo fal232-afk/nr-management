@@ -1,8 +1,8 @@
 :root {
-  --navy: #2E3192; --blue: #1F78B4; --ink: #1B1E4B; --muted: #5B6178; --line: #E3E5EE;
-  --bg: #F3F4F8; --card: #fff; --soft: #EEF0F5; --field: #D8DBE7; --navy-soft: #E4E5F3; --seg: #E6E8F0; --tabs: #fff; --title: var(--navy); --note-bg: #FFF8EC; --info-bg: #F2F8FD;
+  --navy: #280F0C; --blue: #A8521A; --brand: #CF6C29; --cream: #FFEAC0; --ink: #280F0C; --muted: #6F5D54; --line: #EDE3D3;
+  --bg: #FBF6EE; --card: #fff; --soft: #F5EDE0; --field: #E0D3BF; --navy-soft: #FCEBD2; --seg: #F1E7D7; --tabs: #fff; --title: var(--navy); --note-bg: #FFF8EC; --info-bg: #FDF5E6;
   color-scheme: light;
-  --hold-bg: #FDF0DA; --hold: #8A5300; --ok-bg: #E3F3EA; --ok: #1D6B43; --due-bg: #FCE8E6; --due: #A12C22;
+  --hold-bg: #FCF3C4; --hold: #6E5A00; --ok-bg: #E3F3EA; --ok: #1D6B43; --due-bg: #FCE8E6; --due: #A12C22;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -42,7 +42,7 @@ a { color: var(--blue); }
 .seg button { flex: 1; border: 0; background: transparent; border-radius: 10px; padding: 9px 6px; white-space: nowrap; font-size: 13px; color: var(--muted); cursor: pointer; }
 .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; }
 .hold-card { border-color: #F0D29C; }
-.banner { background: var(--info-bg); border-color: #B9D9EF; }
+.banner { background: var(--info-bg); border-color: #EDD2A8; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; text-align: center; }
 .cal button { height: 48px; border: 0; background: transparent; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
 .cal button.sel { background: var(--navy-soft); }
@@ -79,24 +79,25 @@ a { color: var(--blue); }
   .nr-paper > div { padding-top: 8px !important; }
 }
 
-.fab { position: fixed; right: max(18px, calc(50% - 222px)); bottom: calc(84px + env(safe-area-inset-bottom)); width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--navy); color: #fff; box-shadow: 0 4px 14px rgba(20,28,80,.3); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; }
+.fab { position: fixed; right: max(18px, calc(50% - 222px)); bottom: calc(84px + env(safe-area-inset-bottom)); width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--navy); color: #fff; box-shadow: 0 4px 14px rgba(40,15,12,.3); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; }
 .fab svg { width: 22px; height: 22px; }
 
 /* Dark theme (Settings → Appearance). Paper pages (contracts, invoices, statements) stay white like paper. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --navy: #5A5FD8; --blue: #5BB4EE; --ink: #E9EAF4; --muted: #A3A8C3; --line: #2C3157;
-  --bg: #0E1126; --card: #181C3A; --soft: #222750; --field: #353B6A; --navy-soft: #2A2F66; --seg: #222750; --tabs: #12152E; --title: #B9BCFF;
-  --hold-bg: #3B2C0F; --hold: #F3C46B; --ok-bg: #143323; --ok: #7FD6A5; --due-bg: #3D1916; --due: #FF9C92; --note-bg: #3A2E14; --info-bg: #17284A;
+  --navy: #B35719; --blue: #F0934F; --ink: #F7EDE0; --muted: #BFAAA0; --line: #43251D;
+  --bg: #1A0A08; --card: #2A1411; --soft: #361C17; --field: #573328; --navy-soft: #4A2416; --seg: #361C17; --tabs: #220E0B; --title: #FFEAC0;
+  --hold-bg: #3B330F; --hold: #EFD36B; --ok-bg: #143323; --ok: #7FD6A5; --due-bg: #4A1A16; --due: #FF9C92; --note-bg: #3A2E14; --info-bg: #38200F;
 }
 html[data-theme="dark"] .pill { color: var(--ink); }
 html[data-theme="dark"] .pill.hold, html[data-theme="dark"] .pill.ok, html[data-theme="dark"] .pill.due { color: inherit; }
 html[data-theme="dark"] .pill.hold { color: var(--hold); } html[data-theme="dark"] .pill.ok { color: var(--ok); } html[data-theme="dark"] .pill.due { color: var(--due); }
 html[data-theme="dark"] .pill.navy { color: var(--title); }
-html[data-theme="dark"] img[src$="logo-full.png"]:not(.paper img):not(.nr-paper img):not(.doc img) { filter: brightness(0) invert(1); }
+html[data-theme="dark"] img[src$="logo-full.png"]:not(.paper img):not(.nr-paper img):not(.doc img) { content: url('/logo-white.png'); }
+html[data-theme="dark"] img[src$="logo-mark.png"]:not(.paper img):not(.nr-paper img):not(.doc img) { content: url('/logo-mark-light.png'); }
 .paper, .nr-paper, .doc, .print-area {
-  color-scheme: light; --card: #fff; --soft: #F4F5FA; --ink: #1B1E4B; --muted: #5B6178; --line: #E3E5EE; --field: #D8DBE7; --navy: #2E3192; --title: #2E3192; --navy-soft: #E4E5F3;
-  --hold-bg: #FDF0DA; --hold: #8A5300; --ok-bg: #E3F3EA; --ok: #1D6B43; --due-bg: #FCE8E6; --due: #A12C22; color: #1B1E4B;
+  color-scheme: light; --card: #fff; --soft: #F8F3EA; --ink: #280F0C; --muted: #6F5D54; --line: #EDE3D3; --field: #E0D3BF; --navy: #280F0C; --title: #280F0C; --navy-soft: #FCEBD2;
+  --hold-bg: #FDF0DA; --hold: #8A5300; --ok-bg: #E3F3EA; --ok: #1D6B43; --due-bg: #FCE8E6; --due: #A12C22; color: #280F0C;
 }
 
 /* ---------- iPhone Duo, closed (466×678): menu in the right 84-pt column under iOS's status + camera ---------- */
@@ -216,3 +217,8 @@ html:has(.app.signin), html:has(.app.signin) body { background: #16100e; }
 @media (max-width: 340px) {
   .free-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* NR orange: the things to press and notice first */
+.fab { background: var(--brand); color: #280F0C; }
+.cbadge { background: #B9480F; }
+.tf-pulse { background: #280F0C; color: #FFEAC0; }

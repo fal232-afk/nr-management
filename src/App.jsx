@@ -86,7 +86,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
     if (sub === 'press') return <div className="page">{back}<h1 className="h" style={{ fontSize: 24 }}>{t('My press kit')}</h1><PressKitEditor s={s} /></div>
     const Row = ({ icon, label, sub: hint, onClick, right, danger }) => (
       <button onClick={onClick} className="row" style={{ gap: 12, border: 0, borderTop: '1px solid var(--line)', background: 'none', padding: '13px 14px', width: '100%', textAlign: 'start', cursor: onClick ? 'pointer' : 'default' }}>
-        <span style={{ width: 34, height: 34, borderRadius: 10, background: danger ? '#FDECEC' : '#EEF0FA', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{icon}</span>
+        <span style={{ width: 34, height: 34, borderRadius: 10, background: danger ? '#FDECEC' : '#FCEEDC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17 }}>{icon}</span>
         <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15, color: danger ? 'var(--due)' : 'var(--ink)' }}>{label}</b>{hint && <div className="mut" style={{ fontSize: 12 }}>{hint}</div>}</span>
         {right ?? (onClick && <span className="mut" style={{ fontSize: 18 }}>›</span>)}
       </button>
@@ -128,7 +128,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
         <span className="mut">NR office · demo account</span>
       </div>
       {onBeta && (() => { const [d, n] = testDriveProgress(db); return (
-        <button onClick={onBeta} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer', textAlign: 'left', background: 'linear-gradient(90deg,#EEF0FA,#E6F4FC)', borderColor: '#C9CCE3', padding: '10px 14px' }}>
+        <button onClick={onBeta} className="card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer', textAlign: 'left', background: 'linear-gradient(90deg,#FCEEDC,#FFEAC0)', borderColor: '#EAD3B0', padding: '10px 14px' }}>
           <span style={{ fontSize: 24 }}>🧪</span>
           <span style={{ flex: 1 }}><b>Test drive</b><div className="mut" style={{ fontSize: 12 }}>{d} of {n} features tried · tap to continue</div></span>
           <b style={{ color: 'var(--title)' }}>{Math.round((d / n) * 100)}%</b>

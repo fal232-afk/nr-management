@@ -111,7 +111,7 @@ export function ContractPaper({ text, lang, s, c, g, nr, phone }) {
   )
   return (
     <div className="doc print-area" dir={he ? 'rtl' : 'ltr'} style={{ fontSize: 13.5, lineHeight: 1.6 }}>
-      <div className="kv" style={{ alignItems: 'center', borderBottom: '2px solid #2E3192', paddingBottom: 10 }}>
+      <div className="kv" style={{ alignItems: 'center', borderBottom: '2px solid #280F0C', paddingBottom: 10 }}>
         <img src="./logo-full.png" alt="NR Management" style={{ height: 34 }} />
         <div style={{ textAlign: he ? 'left' : 'right', fontSize: 11, color: 'var(--muted)' }}>{s?.business_name || s?.full_name}<br />{g.title} · {long(g.event_date)}</div>
       </div>
@@ -141,7 +141,7 @@ export function NrPaper({ text, nr, c, phone }) {
   return (
     <div className="print-area nr-paper" style={{ background: 'var(--card)', color: '#222', fontFamily: 'Montserrat, Inter, sans-serif', borderRadius: 4, overflow: 'hidden', boxShadow: '0 1px 6px rgba(0,0,0,.12)' }}>
       {nr.header ? <img src={nr.header} alt="" style={{ width: '100%', display: 'block' }} />
-        : <div style={{ background: '#2E3192', color: '#fff', padding: '18px 9%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        : <div style={{ background: '#280F0C', color: '#fff', padding: '18px 9%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 600, letterSpacing: '.04em' }}>{nr.artist.toUpperCase()}</span>
             <img src="./logo-white.png" alt="NR Management" style={{ height: 26 }} />
           </div>}
@@ -159,7 +159,7 @@ export function NrPaper({ text, nr, c, phone }) {
         </div>
         {c.client_signed?.time && <div style={{ fontSize: 9, color: 'var(--muted)', marginBottom: 8 }}>Signed electronically by {c.client_signed.name} · {new Date(c.client_signed.time).toLocaleString('en-US')} · {c.client_signed.device}</div>}
       </div>
-      {nr.footer ? <img src={nr.footer} alt="" style={{ width: '100%', display: 'block' }} /> : <div style={{ background: '#2E3192', height: 10 }} />}
+      {nr.footer ? <img src={nr.footer} alt="" style={{ width: '100%', display: 'block' }} /> : <div style={{ background: '#280F0C', height: 10 }} />}
     </div>
   )
 }

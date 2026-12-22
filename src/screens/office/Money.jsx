@@ -213,7 +213,7 @@ export function StatementDoc({ sid, periodKey, back, open, readOnly }) {
         </div>
       )}
 
-      <div className="paper" style={{ background: 'var(--card)', borderRadius: 6, boxShadow: '0 2px 14px rgba(20,28,80,.12)', padding: '22px 18px', color: 'var(--ink)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="paper" style={{ background: 'var(--card)', borderRadius: 6, boxShadow: '0 2px 14px rgba(40,15,12,.12)', padding: '22px 18px', color: 'var(--ink)', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <img src="./logo-full.png" alt="NR Management" style={{ height: 38 }} />
           <div style={{ textAlign: 'right', fontSize: 12 }}><b style={{ fontSize: 15, letterSpacing: '.06em' }}>STATEMENT</b><div>{no}</div><div>{r.sent_on ? `Sent ${nice(r.sent_on)}` : `Date ${nice(today())}`}</div></div>
@@ -230,7 +230,7 @@ export function StatementDoc({ sid, periodKey, back, open, readOnly }) {
           ))}
           {!r.lines.length && <div className="mut" style={{ fontSize: 13, padding: '6px 0' }}>No gigs in this period.</div>}
         </div>
-        <div style={{ borderTop: '2px solid #1B1E4B', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13.5 }}>
+        <div style={{ borderTop: '2px solid #280F0C', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13.5 }}>
           <div className="kv"><span>Booked {$(tot.gross)} − agents {$(tot.com)} − costs {$(tot.exp)}</span><span>{$(tot.sub)}</span></div>
           <div className="kv"><b>NR fee this period</b><b>{$(r.owed)}</b></div>
           {r.payments.map((p) => (
