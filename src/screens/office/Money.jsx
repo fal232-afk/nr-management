@@ -340,7 +340,11 @@ function Expenses() {
   const [flag, setFlag] = useState(null) // 'noreceipt' | 'repeat'
   const [year, setYear] = useState(today().slice(0, 4))
   const [big, setBig] = useState(null)
+  const [payBack, setPayBack] = useState(false)
   const all = db.nr_expenses || []
+  // Paid from someone's own pocket and not yet paid back (all years)
+  const owed = all.filter((e) => e.paid_self && !e.repaid).sort((a, b) => a.date.localeCompare(b.date))
+  const owedTo = [...new Set(owed.map((e) => e.paid_self))]
   const years = [...new Set([today().slice(0, 4), ...all.map((e) => e.date.slice(0, 4))])].sort().reverse()
   const inYear = all.filter((e) => e.date.startsWith(year))
   const words = q.toLowerCase().trim()
@@ -364,12 +368,25 @@ function Expenses() {
       : [...l, { ...e, id: 'x' + Date.now(), ...stamp() }]))
     setForm(null)
   }
+  const markPaid = (who, method) => {
+    const ids = new Set(owed.filter((e) => e.paid_self === who).map((e) => e.id))
+    setExpenses((l) => l.map((x) => ids.has(x.id) ? { ...x, repaid: { date: today(), method, by: user.name } } : x))
+    setPayBack(false)
+  }
   const photo = async (f) => { if (!f) return; try { const data = await shrink(f, 1100); setForm((x) => ({ ...x, receipt: data })) } catch { /* not an image */ } }
   const open = (e) => { const src = e.repeat_of ? all.find((o) => o.id === e.repeat_of) : null; setForm(src && e.id !== src.id ? { ...e, amount: String(e.amount), _copy: true } : { ...e, amount: String(e.amount) }) }
   const pill = (on, bad) => ({ minHeight: 32, padding: '4px 11px', fontSize: 12.5, whiteSpace: 'nowrap', ...(bad && !on ? { background: '#FCE8E6', color: 'var(--due)', borderColor: '#F3B4AD' } : {}) })
   return (<>
     {big && <div onClick={() => setBig(null)} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><img src={big} alt="Receipt" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 8 }} /></div>}
     {!form && <button className="btn" onClick={() => setForm({ date: today(), amount: '', category: 'Office', vendor: '', method: 'Card', note: '', for_singer: '', repeat: '' })}>+ Expense</button>}
+    {!form && owedTo.map((who) => { const l = owed.filter((e) => e.paid_self === who); return (
+      <div key={who} className="card" style={{ gap: 6 }}>
+        <div className="kv"><b>NR owes {who}</b><b className="h" style={{ fontSize: 22, color: 'var(--due)' }}>{money(sum(l))}</b></div>
+        {l.map((e) => <button key={e.id} className="kv" onClick={() => open(e)} style={{ border: 0, background: 'none', padding: '3px 0', cursor: 'pointer', fontSize: 13, textAlign: 'left' }}><span className="mut">{nice(e.date)} · {e.vendor || e.category}</span><span>{money(e.amount)}</span></button>)}
+        {user.name !== who && (payBack === who
+          ? <><span className="mut" style={{ fontSize: 13 }}>Paid {who} back {money(sum(l))} by:</span><div className="chips">{['Zelle', 'Check', 'Cash'].map((m) => <button key={m} className="chip" onClick={() => markPaid(who, m)}>{m}</button>)}<button className="link" onClick={() => setPayBack(false)}>Cancel</button></div></>
+          : <button className="btn small" onClick={() => setPayBack(who)}>Paid him back</button>)}
+      </div>) })}
     {form && (
       <div className="card">
         <p className="lbl">{form.id ? 'Edit expense' : 'New expense'}</p>
@@ -386,6 +403,9 @@ function Expenses() {
         <input className="input" placeholder="Note (optional)" value={form.note || ''} onChange={(e) => setForm({ ...form, note: e.target.value })} />
         {form.receipt ? <div className="row" style={{ gap: 10 }}><img src={form.receipt} alt="Receipt" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8 }} /><button className="link" onClick={() => setForm({ ...form, receipt: null })}>Remove receipt</button></div>
           : <label className="btn ghost small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>📸 Add receipt photo<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => photo(e.target.files[0])} /></label>}
+        {!form.payroll_id && (form.repaid
+          ? <div className="row" style={{ gap: 8, fontSize: 13 }}><span style={{ flex: 1 }}>Paid from {form.paid_self}'s pocket · paid back {nice(form.repaid.date)} by {form.repaid.method}</span><button className="link" onClick={() => setForm({ ...form, repaid: null })}>Undo paid back</button></div>
+          : <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={!!form.paid_self} onChange={(e) => setForm({ ...form, paid_self: e.target.checked ? (user.name === 'Nachman' ? 'Yehuda' : user.name) : '' })} style={{ width: 20, height: 20 }} />{(form.paid_self || (user.name === 'Nachman' ? 'Yehuda' : user.name)) === user.name ? 'I paid it myself (pay me back)' : `${form.paid_self || 'Yehuda'} paid it himself (pay him back)`}</label>)}
         {!form.repeat_of && !form.payroll_id && <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={form.repeat === 'monthly'} onChange={(e) => setForm({ ...form, repeat: e.target.checked ? 'monthly' : '' })} style={{ width: 20, height: 20 }} />🔁 Repeats every month</label>}
         {form.repeat === 'monthly' && form.id && <label className="row" style={{ gap: 8, fontSize: 13 }}>Stop after <input className="input" type="month" value={(form.repeat_until || '').slice(0, 7)} onChange={(e) => setForm({ ...form, repeat_until: e.target.value ? e.target.value + '-28' : '' })} style={{ flex: 1 }} /></label>}
         {form.payroll_id && <span className="mut" style={{ fontSize: 12.5 }}>Salary payment — change it in Nachman's profile → Yehuda's pay.</span>}
@@ -428,7 +448,7 @@ function Expenses() {
                 : <span style={{ width: 36, height: 36, borderRadius: 6, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--muted)' }}>{e.date.slice(8)}</span>}
               <button onClick={() => open(e)} style={{ flex: 1, minWidth: 0, border: 0, background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer' }}>
                 <b style={{ color: 'var(--ink)', fontSize: 14 }}>{e.vendor || e.category}</b>
-                <div className="mut" style={{ fontSize: 12 }}>{e.category} · {e.method}{e.for_singer ? ` · for ${db.singers.find((x) => x.id === e.for_singer)?.name || ''}` : ''}{e.repeat || e.repeat_of ? ' · 🔁' : ''}{e.by && e.by !== 'Repeats monthly' ? ` · ${e.by}` : ''}{e.note ? ` · ${e.note}` : ''}</div>
+                <div className="mut" style={{ fontSize: 12 }}>{e.category} · {e.method}{e.for_singer ? ` · for ${db.singers.find((x) => x.id === e.for_singer)?.name || ''}` : ''}{e.repeat || e.repeat_of ? ' · 🔁' : ''}{e.by && e.by !== 'Repeats monthly' ? ` · ${e.by}` : ''}{e.note ? ` · ${e.note}` : ''}{e.paid_self ? (e.repaid ? ' · paid back' : ` · owe ${e.paid_self}`) : ''}</div>
               </button>
               <span style={{ textAlign: 'right' }}><b>{$(e.amount)}</b>{!e.receipt && !e.repeat_of && <div style={{ fontSize: 10.5, color: 'var(--due)', fontWeight: 600 }}>no receipt</div>}</span>
             </div>
@@ -456,7 +476,7 @@ function Export() {
       }))
       return rows
     },
-    'NR expenses': () => [['Date', 'Paid to', 'Category', 'Method', 'Amount', 'For singer', 'Note', 'Receipt', 'Logged by', 'Repeating'], ...(db.nr_expenses || []).filter((e) => e.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.vendor, e.category, e.method, e.amount, db.singers.find((x) => x.id === e.for_singer)?.full_name || '', e.note || '', e.receipt ? 'yes' : 'no', e.by || '', e.repeat || e.repeat_of ? 'yes' : ''])],
+    'NR expenses': () => [['Date', 'Paid to', 'Category', 'Method', 'Amount', 'For singer', 'Note', 'Receipt', 'Logged by', 'Repeating', 'Paid from pocket by', 'Paid back'], ...(db.nr_expenses || []).filter((e) => e.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.vendor, e.category, e.method, e.amount, db.singers.find((x) => x.id === e.for_singer)?.full_name || '', e.note || '', e.receipt ? 'yes' : 'no', e.by || '', e.repeat || e.repeat_of ? 'yes' : '', e.paid_self || '', e.repaid ? `${e.repaid.date} ${e.repaid.method}` : ''])],
     'Gigs (all singers)': () => [['Date', 'Gig', 'Singer', 'Client', 'Agent', 'Hall', 'Status', 'Booked', 'Agent commission', 'Singer costs', 'Subtotal', 'NR %', 'NR fee', 'Client paid', 'Client balance'],
       ...db.gigs.filter((g) => BOOKED.includes(g.status) && g.event_date.startsWith(y)).sort((a, b) => a.event_date.localeCompare(b.event_date)).flatMap((g) => g.singers.map((r) => {
         const s = singer(r.singer_id); const m = gigMoney(g, r, s); const v = sideView(g, r.singer_id)

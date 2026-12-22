@@ -21,7 +21,7 @@ export function fillRepeats(list) {
       const last = new Date(Number(k.slice(0, 4)), Number(k.slice(5)), 0).getDate()
       const date = `${k}-${String(Math.min(Number(day), last)).padStart(2, '0')}`
       if (date > today()) continue
-      out.push({ ...e, id, date, repeat_of: e.id, repeat: undefined, receipt: null, note: e.note, by: 'Repeats monthly', at: date })
+      out.push({ ...e, id, date, repeat_of: e.id, repeat: undefined, receipt: null, repaid: null, note: e.note, by: 'Repeats monthly', at: date })
     }
   }
   return out
