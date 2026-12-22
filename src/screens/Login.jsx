@@ -4,12 +4,12 @@ import { useStore } from '../lib/store.jsx'
 // The team picture: each face is a button. Boxes are [left, top, width, height] in the
 // original 1932px artwork, of which roster.jpg is the part from (270, 90), 1370 x 1680.
 const FACES = {
-  s1: { hit: [780, 130, 360, 490], tag: [960, 615] },
-  s2: { hit: [380, 340, 330, 520], tag: [545, 850] },
-  s3: { hit: [1190, 325, 430, 440], tag: [1330, 785] },
-  s5: { hit: [715, 640, 230, 360], tag: [835, 960] },
-  s6: { hit: [465, 880, 240, 340], tag: [575, 1190] },
-  s4: { hit: [955, 810, 380, 540], tag: [1195, 1345] },
+  s1: [780, 130, 360, 490],
+  s2: [380, 340, 330, 520],
+  s3: [1190, 325, 430, 440],
+  s5: [715, 640, 230, 360],
+  s6: [465, 880, 240, 340],
+  s4: [955, 810, 380, 540],
 }
 const px = (x) => `${((x - 270) / 1370) * 100}%`
 const py = (y) => `${((y - 90) / 1680) * 100}%`
@@ -48,13 +48,10 @@ export default function Login() {
         <div style={{ position: 'relative', width: 'min(100vw, 100%, max(300px, calc((100dvh - 130px) * 0.815)))', aspectRatio: '1370 / 1680' }}>
           <img src="./roster.jpg" alt="NR Management, Leaders in Talent" style={{ width: '100%', height: '100%', display: 'block' }} />
           {db.singers.filter((s) => FACES[s.id]).map((s) => {
-            const { hit: [x, y, w, h], tag: [tx, ty] } = FACES[s.id]
+            const [x, y, w, h] = FACES[s.id]
             return (
-              <span key={s.id}>
-                <button onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`} className="face"
+              <button key={s.id} onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`} className="face"
                   style={{ position: 'absolute', left: px(x), top: py(y), width: `${(w / 1370) * 100}%`, height: `${(h / 1680) * 100}%` }} />
-                <span aria-hidden="true" style={{ position: 'absolute', left: px(tx), top: py(ty), transform: 'translate(-50%, -50%)', pointerEvents: 'none', whiteSpace: 'nowrap', background: 'rgba(15,10,9,.78)', color: '#FFEFC4', border: '1px solid rgba(255,236,190,.35)', borderRadius: 99, padding: '1px 9px', fontSize: 12, fontWeight: 600 }}>{s.full_name.split(' ')[0]}</span>
-              </span>
             )
           })}
         </div>
