@@ -192,7 +192,7 @@ function Shell() {
     settings: () => { setSingerId(null); setGigId(null); setOverlay('settings') },
     singer: (id) => { setOverlay(null); openSinger(id) },
     account: () => { setSingerId(null); setGigId(null); setOverlay('account') },
-    as: (sid) => { const s = singerOf(sid); signIn({ role: 'singer', name: s.name, singer_id: sid }) },
+    as: (sid) => { const s = singerOf(sid); signIn({ role: 'singer', name: s.name, singer_id: sid, from_office: user.name }) },
     asOffice: (n) => signIn({ role: 'office', name: n }),
     client: (gid) => { location.hash = 'song/' + gid },
     sign: (gid) => {

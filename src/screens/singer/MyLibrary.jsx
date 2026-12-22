@@ -83,7 +83,7 @@ function Clients({ open }) {
     <span className="mut" style={{ fontSize: 12 }}>{list.length} {t('clients who booked you')}</span>
     {list.map(({ c, gigs }) => (
       <div key={c.id} className="card" style={{ gap: 6 }}>
-        <div className="kv"><b style={{ fontSize: 15 }}>{c.name}</b><span className="mut" style={{ fontSize: 12 }}>{gigs.length} {t('gigs')}</span></div>
+        <div className="kv"><b style={{ fontSize: 15 }}>{c.name}</b><span className="mut" style={{ fontSize: 12 }}>{gigs.length} {t(gigs.length === 1 ? 'gig' : 'gigs')}</span></div>
         {c.phone && <span className="mut" dir="ltr" style={{ fontSize: 13, textAlign: 'start' }}>{c.phone}</span>}
         {gigs.sort((a, b) => b.event_date.localeCompare(a.event_date)).slice(0, 4).map((g) => (
           <button key={g.id} className="kv" onClick={() => open(g.id)} style={{ border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '6px 0', cursor: 'pointer', width: '100%', textAlign: 'start', fontSize: 13 }}>

@@ -22,7 +22,8 @@ function pick() {
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
   if (iPhone && installed && innerWidth >= 440 && innerWidth <= 490 && innerHeight >= 600 && innerHeight <= 720) return 'duo-closed'
   // Big screens: iPhone Duo opened (951×669, landscape) or an iPad / computer
-  if (innerWidth >= 760) return iPhone && innerHeight < 760 ? 'duo-open' : 'wide'
+  // An iPad held upright is too narrow for two sides: one column below 960 when taller than wide
+  if (innerWidth >= 760) return iPhone && innerHeight < 760 ? 'duo-open' : innerWidth < 960 && innerHeight > innerWidth ? 'phone' : 'wide'
   return 'phone'
 }
 export function applyLayout() {

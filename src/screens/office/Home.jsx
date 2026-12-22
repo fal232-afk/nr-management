@@ -70,12 +70,12 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
             <div className="row" style={{ justifyContent: 'space-between' }}><span className="sec" style={{ margin: 0 }}>Who's free?</span>
               <button className="btn small" style={{ minHeight: 36, padding: '0 12px' }} onClick={() => onNewFor(null, mine?.d)}>+ New inquiry</button></div>
             <DateField value={freeDate} onChange={setFreeDate} strict placeholder={freeDate === t ? `Today, ${parse(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : 'Type another date'} />
-            {freeDate && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+            {freeDate && <div className="free-faces">
               {db.singers.map((s) => {
                 const [txt, cls] = statusOn(s.id, freeDate)
                 const dot = cls === 'due' ? 'var(--due)' : cls === 'hold' ? 'var(--hold)' : '#2E9E5B'
                 return (
-                  <button key={s.id} onClick={() => setPicked(picked === s.id ? null : s.id)} aria-pressed={picked === s.id} aria-label={`${s.full_name || s.name}: ${txt}`} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, border: 0, background: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit' }}>
+                  <button key={s.id} onClick={() => setPicked(picked === s.id ? null : s.id)} aria-pressed={picked === s.id} aria-label={`${s.full_name || s.name}: ${txt}`} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, border: 0, background: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit' }}>
                     <span style={{ position: 'relative', borderRadius: '50%', outline: picked === s.id ? `3px solid ${s.color}` : 'none', outlineOffset: 2 }}><Avatar singer={s} size={46} /><span style={{ position: 'absolute', right: -1, bottom: -1, width: 14, height: 14, borderRadius: 7, background: dot, border: '2px solid var(--card)' }} /></span>
                     <b className="one" style={{ fontSize: 12, color: s.color, maxWidth: '100%' }}>{s.name.split(' ')[0]}</b>
                     <span className="one" style={{ fontSize: 10.5, fontWeight: 600, color: dot, maxWidth: '100%' }}>{txt.replace('free · asked about', 'asked')}</span>
@@ -92,11 +92,11 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
               </div>) })()}
           </div>
 
-          <div className="rows" style={{ flexDirection: 'row' }}>
+          <div className="rows counts" style={{ flexDirection: 'row' }}>
             {[[n.dueToday, 'Due today', 'var(--due)', 'all'], [n.holds, 'Holds', 'var(--hold)', 'holds'], [n.songs, 'Songs', 'var(--navy)', 'songs']].map(([num, l, col, chip], i) => (
               <button key={l} onClick={() => go('todo', chip)} style={{ flex: 1, textAlign: 'start', cursor: 'pointer', border: 0, borderInlineStart: i ? '1px solid var(--line)' : 0, borderTop: 0, background: 'none', padding: '10px 12px', color: 'inherit', font: 'inherit' }}>
                 <div className="h" style={{ fontSize: 24, color: col, lineHeight: 1 }}>{num}</div>
-                <div className="mut" style={{ fontSize: 12 }}>{l}{chip === 'holds' && n.holdsLate > 0 ? <span style={{ color: 'var(--hold)', fontWeight: 600 }}> · {n.holdsLate} late</span> : ''}</div>
+                <div className="mut" style={{ fontSize: 12 }}>{l}{chip === 'holds' && n.holdsLate > 0 ? <span style={{ color: 'var(--hold)', fontWeight: 600, whiteSpace: 'nowrap' }}> · {n.holdsLate} late</span> : ''}</div>
               </button>
             ))}
           </div>

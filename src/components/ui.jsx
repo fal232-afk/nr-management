@@ -24,7 +24,7 @@ export function Header({ title, right, onAvatar }) {
       <img src="./logo-mark.png" alt="NR Management" />
       <h1 className="h">{t(title)}</h1>
       {right}
-      {user?.singer_id && !locked && <button className="chip" dir="ltr" onClick={() => signIn({ role: 'office', name: 'Nachman' })} style={{ minHeight: 30, padding: '3px 10px', fontSize: 12, background: 'var(--note-bg)', borderColor: '#F0D29C' }}>🧪 Office</button>}
+      {user?.singer_id && !locked && user.from_office && <button className="chip" dir="ltr" onClick={() => signIn({ role: 'office', name: user.from_office })} style={{ minHeight: 30, padding: '3px 10px', fontSize: 12, background: 'var(--note-bg)', borderColor: '#F0D29C' }}>🧪 Office</button>}
       {user?.singer_id
         ? <button onClick={onAvatar} aria-label="Account" style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}><Avatar singer={singer(user.singer_id)} size={34} /></button>
         : <button className="avatar" onClick={onAvatar} aria-label="Account">{user?.name?.[0] || '?'}</button>}

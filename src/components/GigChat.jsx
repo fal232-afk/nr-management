@@ -89,8 +89,8 @@ export default function GigChat({ g, client = false, t = (x) => x, startTh }) {
               <span style={{ fontSize: 11, fontWeight: 700, color: nameCol(m), padding: '0 6px 2px' }}>{m.office_only ? `🔒 ${t('Office only')} · ${m.who}` : sideName(m)}</span>
               <div style={{ maxWidth: '82%', background: m.office_only ? 'var(--note-bg)' : mine ? 'var(--chat-mine, #DCF3E4)' : 'var(--card)', border: m.office_only ? '1px dashed #E0B562' : '1px solid var(--line)', borderRadius: 14, [mine ? 'borderBottomRightRadius' : 'borderBottomLeftRadius']: 4, padding: '8px 11px', fontSize: 14.5, lineHeight: 1.35, color: m.office_only || mine ? '#1B1E4B' : 'var(--ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                 {(m.files || []).map((f, i) => <FileTile key={i} f={f} onOpen={setBig} />)}
-                {m.text}
-                <div style={{ fontSize: 10.5, color: '#5B6178', textAlign: 'right', marginTop: 2 }}>{time(m.at)}</div>
+                {m.text && <div dir="auto">{m.text}</div>}
+                <div dir="ltr" style={{ fontSize: 10.5, color: '#5B6178', textAlign: 'right', marginTop: 2 }}>{time(m.at)}</div>
               </div>
             </div>
           </div>
@@ -108,7 +108,7 @@ export default function GigChat({ g, client = false, t = (x) => x, startTh }) {
         <div className="row" style={{ gap: 8, alignItems: 'flex-end' }}>
           <button aria-label={t('Add a photo or file')} onPointerDown={keep} onClick={() => fileRef.current?.click()} style={{ width: 44, height: 44, flex: 'none', borderRadius: 22, border: '1px solid var(--field)', background: 'var(--card)', color: 'var(--navy)', fontSize: 22, cursor: 'pointer' }}>+</button>
           <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={async (e) => { const fs = await Promise.all([...e.target.files].slice(0, 4).map(readFile)); setFiles([...files, ...fs]); e.target.value = '' }} />
-          <textarea className="input" rows={1} placeholder={offOnly ? t('Note only the office sees…') : t('Message…')} value={text} onChange={(e) => setText(e.target.value)}
+          <textarea className="input" dir="auto" rows={1} placeholder={offOnly ? t('Note only the office sees…') : t('Message…')} value={text} onChange={(e) => setText(e.target.value)}
             style={{ flex: 1, resize: 'none', borderRadius: 20, padding: '11px 14px', minHeight: 44, maxHeight: 120, fieldSizing: 'content', background: offOnly ? 'var(--note-bg)' : undefined }} />
           <button aria-label={t('Send')} onPointerDown={keep} onClick={send} style={{ width: 44, height: 44, flex: 'none', borderRadius: 22, border: 0, background: 'var(--navy)', color: '#fff', fontSize: 17, cursor: 'pointer', opacity: text.trim() || files.length ? 1 : 0.45 }}>➤</button>
         </div>

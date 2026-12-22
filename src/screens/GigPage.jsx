@@ -137,7 +137,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
                 </button>) })}</span>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontFamily: 'Oswald, sans-serif', fontWeight: 600, fontSize: 24, lineHeight: 1.05 }}>{g.title}</div>
-                <div style={{ fontSize: 13, opacity: .88 }}>{g.singers.map((r) => singer(r.singer_id)?.name).join(' + ')} · {lang === 'he' ? `${longHe(g.event_date)} · ${hebrewHe(g.event_date)}` : `${nice(g.event_date)}, ${g.event_date.slice(0, 4)} · ${hebrew(g.event_date)}`}{v ? ` · ${v.name}` : ''}</div>
+                <div style={{ fontSize: 13, opacity: .88 }}><bdi>{g.singers.map((r) => singer(r.singer_id)?.name).join(' + ')}</bdi> · {lang === 'he' ? `${longHe(g.event_date)} · ${hebrewHe(g.event_date)}` : `${nice(g.event_date)}, ${g.event_date.slice(0, 4)} · ${hebrew(g.event_date)}`}{v ? ` · ${v.name}` : ''}</div>
               </div>
             </div>
             <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -155,8 +155,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               </div>
             )}
             <div className="row" style={{ gap: 0, margin: '0 -16px', background: 'rgba(0,0,0,.16)' }}>
-              {[['details', t('Details')], ['money', t('Money')], ['music', t('Music & songs')], ['chat', <>{t('Chat')}{unread(g, viewerOf(user)) ? <span className="cbadge">{unread(g, viewerOf(user))}</span> : null}</>]].map(([k, l]) => (
-                <button key={k} onClick={() => { setTab(k); close() }} style={{ flex: 1, border: 0, background: 'none', color: '#fff', opacity: tab === k ? 1 : .72, fontWeight: tab === k ? 700 : 500, fontSize: 14, padding: '11px 0 9px', borderBottom: `3px solid ${tab === k ? '#7FD3FF' : 'transparent'}`, cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
+              {[['details', t('Details')], ['money', t('Money & docs')], ['music', t('Music & songs')], ['chat', <>{t('Chat')}{unread(g, viewerOf(user)) ? <span className="cbadge">{unread(g, viewerOf(user))}</span> : null}</>]].map(([k, l]) => (
+                <button key={k} onClick={() => { setTab(k); close() }} style={{ flex: '1 0 auto', border: 0, background: 'none', color: '#fff', opacity: tab === k ? 1 : .72, fontWeight: tab === k ? 700 : 500, fontSize: 13, padding: '11px 4px 9px', borderBottom: `3px solid ${tab === k ? '#7FD3FF' : 'transparent'}`, cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
               ))}
             </div>
           </div>

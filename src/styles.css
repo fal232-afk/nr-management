@@ -199,3 +199,12 @@ html:has(.app.signin), html:has(.app.signin) body { background: #16100e; }
 .divider.on::before, .divider:focus-visible::before { background: var(--navy); width: 2px; }
 .divider.on span, .divider:focus-visible span { background: var(--navy); }
 .divider:focus { outline: 0; }
+
+/* Who's free: six in a row, or two rows of three when the column is narrow (Duo open) */
+.free-faces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 2px; }
+.split > .pane-list > .page { container-type: inline-size; }
+@container (max-width: 340px) {
+  .free-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .counts > button { padding-left: 8px !important; padding-right: 6px !important; }
+  .counts > button .mut > span { display: block; }
+}

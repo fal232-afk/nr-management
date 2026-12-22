@@ -162,7 +162,7 @@ export default function Reports({ open, onAvatar, mine = false, title, seg, afte
             {!st.length && <span className="mut">{t('Nothing billed yet.')}</span>}
             {st.map((r) => (
               <button key={r.key} className="kv" onClick={() => setDoc(r.key)} style={{ alignItems: 'center', border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '8px 0', cursor: 'pointer', width: '100%', textAlign: 'start' }}>
-                <span style={{ color: 'var(--ink)' }}>{r.label} · {r.lines.length} {t('gigs')}</span>
+                <span style={{ color: 'var(--ink)' }}>{r.label} · {r.lines.length} {t(r.lines.length === 1 ? 'gig' : 'gigs')}</span>
                 <span className="row" style={{ gap: 8 }}>{money(r.owed)}<span className={'pill ' + ({ paid: 'ok', overdue: 'due', partial: 'hold', open: 'hold' }[r.status] || '')}>{t({ paid: 'Paid', overdue: 'Overdue', partial: 'Part paid', open: 'Open', current: 'This period' }[r.status] || 'Open')}</span> ›</span>
               </button>
             ))}
