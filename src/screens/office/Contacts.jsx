@@ -77,7 +77,7 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
   const [mode, setMode] = useState(null) // 'add' | 'edit'
   const [remind, setRemind] = useState(false)
 
-  const gigsOf = (c) => db.gigs.filter((g) => g.client_id === c.id || g.agent_id === c.id ||
+  const gigsOf = (c) => db.gigs.filter((g) => g.client_id === c.id || g.agent_id === c.id || g.singers.some((r) => r.booking?.client_id === c.id || r.booking?.agent_id === c.id) ||
     (g.musicians || []).some((m) => m.name === c.name)).sort((a, b) => b.event_date.localeCompare(a.event_date))
   const callsOf = (c) => db.calls.filter((k) => k.contact_id === c.id)
 

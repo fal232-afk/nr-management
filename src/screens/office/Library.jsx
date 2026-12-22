@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore, gigMoney } from '../../lib/store.jsx'
+import { gigTotals, sidesOf } from '../../lib/sides.js'
 import { today, nice, money, parse } from '../../lib/dates.js'
 import Contacts from './Contacts.jsx'
 import Ideas from '../../components/Ideas.jsx'
@@ -58,13 +59,13 @@ function Gigs({ open }) {
       if (when === 'past' && g.event_date >= t) return false
       if (when === 'holds' && g.status !== 'hold') return false
       if (when === 'inq' && g.status !== 'inquiry') return false
-      if (when === 'unpaid' && !(g.event_date < t && gigMoney(g, g.singers[0], singer(g.singers[0]?.singer_id)).balance > 0 && g.status !== 'cancelled')) return false
+      if (when === 'unpaid' && !(g.event_date < t && gigTotals(g).open > 0 && g.status !== 'cancelled')) return false
       if (f.year && !g.event_date.startsWith(f.year)) return false
       if (f.type && g.event_type !== f.type) return false
       if (f.community && g.community !== f.community) return false
       if (f.status && g.status !== f.status) return false
       if (f.region && venue(g.venue_id)?.region_sub !== f.region && venue(g.venue_id)?.region_area !== f.region) return false
-      if (f.agent && g.agent_id !== f.agent) return false
+      if (f.agent && !sidesOf(g).some((v) => v.agent_id === f.agent)) return false
       if (qq) {
         const v = venue(g.venue_id), c = contact(g.client_id), a = contact(g.agent_id)
         const hay = [g.title, g.chosson, g.kallah, g.honoree, c?.name, c?.phone, a?.name, v?.name, v?.region_sub, g.event_type, g.community, ...g.singers.map((s) => singer(s.singer_id)?.full_name),

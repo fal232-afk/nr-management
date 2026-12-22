@@ -5,12 +5,25 @@ import { NR_CONTRACTS, nrContractFor } from '../../lib/nrContracts.js'
 import { SignatureShow } from '../../components/SignaturePad.jsx'
 import { today, long } from '../../lib/dates.js'
 import { canEmbed } from '../../lib/songBank.js'
+import { docChoices } from '../../lib/sides.js'
+import DocFor from '../../components/DocFor.jsx'
 
 // Office: start from the baseline template, filled from the gig; edit any line; send for signature.
 export default function Contract({ gigId, back }) {
-  const { db, gig, singer, contact, venue, updateGig, user } = useStore()
-  const g = gig(gigId)
+  const { gig } = useStore()
+  const whole = gig(gigId)
+  const choices = docChoices(whole)
+  const [who, setWho] = useState(choices[0].id)
+  const choice = choices.find((c) => c.id === who) || choices[0]
+  return <ContractFor key={choice.id} whole={whole} choice={choice} picker={<DocFor g={whole} choices={choices} value={choice.id} onPick={setWho} />} back={back} />
+}
+
+function ContractFor({ whole, choice, picker, back }) {
+  const { db, singer, contact, venue, updateGig, user } = useStore()
+  const g = choice.view // this booking only: its singers, price, client and payments
   const s = singer(g.singers[0]?.singer_id)
+  // Each singer's own contract is kept on him; a shared one stays on the gig
+  const put = (contract, log) => updateGig(whole.id, contract === undefined ? {} : choice.row ? { singers: whole.singers.map((r) => (r.singer_id === choice.row.singer_id ? { ...r, contract } : r)) } : { contract }, log)
   const client = contact(g.client_id) || contact(g.agent_id)
   const paid = (g.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0)
   const c = g.contract || {}
@@ -26,11 +39,10 @@ export default function Contract({ gigId, back }) {
   const [paper, setPaper] = useState(false)
   const signed = !!c.client_signed
 
-  const save = (patch = {}) => updateGig(g.id, { contract: { ...c, text, lang, variant: nr?.id || null, deposit: dep === '' ? null : Number(dep), extra, ...patch } })
+  const save = (patch = {}, log) => put({ ...c, text, lang, variant: nr?.id || null, deposit: dep === '' ? null : Number(dep), extra, ...patch }, log)
   const send = async () => {
-    save({ sent_at: today(), office_signed: c.office_signed || { name: user.name, at: today() } })
-    updateGig(g.id, {}, `${user.name}: sent the contract for signature`)
-    const url = `${location.origin}${location.pathname}#sign/${g.id}`
+    save({ sent_at: today(), office_signed: c.office_signed || { name: user.name, at: today() } }, `${user.name}: sent the contract for signature (${g.singers.map((r) => singer(r.singer_id)?.name).join(' + ')})`)
+    const url = `${location.origin}${location.pathname}#sign/${g.id}${choice.row ? '~' + choice.row.singer_id : ''}`
     try { await navigator.clipboard.writeText(url); setCopied(true) } catch { setCopied(false) }
   }
 
@@ -39,12 +51,13 @@ export default function Contract({ gigId, back }) {
       <div className="row no-print" style={{ justifyContent: 'space-between' }}>
         <button className="link" onClick={back}>‹ {g.title}</button><b>Contract</b><span />
       </div>
+      {picker}
       {signed ? (
         <div className="card" style={{ background: 'var(--ok-bg)', borderColor: '#BFE3CD' }}>
           <b style={{ color: 'var(--ok)' }}>Signed by {c.client_signed.name} on {c.client_signed.at}</b>
           <SignatureShow sig={c.client_signed} />
           <span className="mut">Signed copies can't be edited. Start a new version if something changes.</span>
-          <button className="btn ghost small" onClick={() => { updateGig(g.id, { contract: { text, version: (c.version || 1) + 1 } }, 'Started a new contract version'); }}>Start new version</button>
+          <button className="btn ghost small" onClick={() => { put({ text, version: (c.version || 1) + 1 }, 'Started a new contract version') }}>Start new version</button>
         </div>
       ) : (
         <>

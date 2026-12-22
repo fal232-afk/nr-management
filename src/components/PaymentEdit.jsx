@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx'
 import { money, today } from '../lib/dates.js'
 import { cleanNum } from '../lib/clash.js'
 import { picsOf } from './Pics.jsx'
+import { isSplit, sidesOf } from '../lib/sides.js'
 
 const METHODS = [['cash', 'Cash'], ['zelle', 'Zelle'], ['check', 'Check'], ['quickpay', 'QuickPay'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['card', 'Card'], ['other', 'Other']]
 const HOLDERS = [['singer', 'Singer'], ['nr', 'NR'], ['agent', 'Agent'], ['band', 'Band'], ['other', 'Someone else']]
@@ -23,8 +24,9 @@ export default function PaymentEdit({ g, p, close }) {
   const picked = many && f.received_by === 'singer' ? 'singer:' + who : f.received_by
   const pick = (v) => { const [rb, sid] = v.split(':'); set('received_by', rb); if (sid) setWho(sid) }
 
+  const [side, setSide] = useState(p.for || '')
   const save = () => {
-    const next = { ...p, amount, paid_on: f.paid_on, method: f.method, kind: f.kind, received_by: f.received_by, singer_id: f.received_by === 'singer' ? who : undefined, holder: middle ? f.holder : undefined, memo: f.memo, proof: undefined, proof2: undefined, proofs: f.pics }
+    const next = { ...p, for: side || undefined, amount, paid_on: f.paid_on, method: f.method, kind: f.kind, received_by: f.received_by, singer_id: f.received_by === 'singer' ? who : undefined, holder: middle ? f.holder : undefined, memo: f.memo, proof: undefined, proof2: undefined, proofs: f.pics }
     if (f.received_by !== p.received_by) { next.passed_on = undefined; next.passed_amount = undefined }
     updateGig(g.id, { payments: g.payments.map((x) => (x.id === p.id ? next : x)) },
       `${user.name}: changed a payment (${money(p.amount)}${amount !== Number(p.amount) ? ' → ' + money(amount) : ''})`)
@@ -45,6 +47,10 @@ export default function PaymentEdit({ g, p, close }) {
       </div>
       {chips(METHODS, 'method')}
       {chips([['payment', 'Payment'], ['tip', 'Tip']], 'kind')}
+      {isSplit(g) && <>
+        <p className="lbl">Whose booking</p>
+        <div className="chips">{sidesOf(g).map((v) => <button key={v.own || 'main'} className={'chip' + (side === (v.own || '') ? ' on' : '')} style={{ minHeight: 40, padding: '5px 12px', fontSize: 13 }} onClick={() => setSide(v.own || '')}>{v.singers.map((x) => singer(x.singer_id)?.name).join(' + ')}</button>)}</div>
+      </>}
       <p className="lbl">Who got the money</p>
       <div className="chips">{holders.map(([v, l]) => <button key={v} className={'chip' + (picked === v ? ' on' : '')} style={{ minHeight: 40, padding: '5px 12px', fontSize: 13 }} onClick={() => pick(v)}>{l}</button>)}</div>
       {middle && <input className="input" placeholder="Their name" value={f.holder} onChange={(e) => set('holder', e.target.value)} />}

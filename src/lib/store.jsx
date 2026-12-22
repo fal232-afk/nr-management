@@ -1,5 +1,6 @@
 // App data. In demo mode everything lives on this phone (localStorage).
 // Next step: the same functions talk to Supabase instead.
+import { sideView } from './sides.js'
 import { addRealNames } from './realNames.js'
 import { LOCK } from './lock.js'
 import { addPersonal } from './samplePersonal.js'
@@ -117,14 +118,15 @@ export const visibleGigs = (db, user) =>
   user?.role === 'office' ? db.gigs : db.gigs.filter((g) => g.singers.some((s) => s.singer_id === user?.singer_id))
 
 // Money math for one singer on a gig (spec: price → subtotal → NR fee)
-export function gigMoney(gig, singerRow, singer) {
+export function gigMoney(whole, singerRow, singer) {
+  const gig = sideView(whole, singerRow?.singer_id) // money never crosses between separate bookings
   const lead = gig.singers[0]?.singer_id === singerRow?.singer_id
   const fee = Number(singerRow?.final_fee || 0)
   const addons = lead ? (gig.addons || []).reduce((a, x) => a + Number(x.amount || 0), 0) : 0
   const ot = Number(singerRow?.overtime_amount || 0)
   const gross = fee + addons + ot
   const commission = gig.agent_commission_flat != null
-    ? Number(gig.agent_commission_flat)
+    ? (lead ? Number(gig.agent_commission_flat) : 0) // a flat amount is taken once, not from every singer
     : (gross * Number(gig.agent_commission_pct || 0)) / 100
   const expenses = lead ? (gig.expenses || []).filter((e) => e.paid === 'singer').reduce((a, e) => a + Number(e.amount || 0), 0) : 0
   const musicians = lead && gig.is_package ? (gig.musicians || []).reduce((a, m) => a + Number(m.fee || 0), 0) : 0

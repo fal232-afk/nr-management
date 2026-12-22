@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useStore, gigMoney } from '../lib/store.jsx'
+import { useStore } from '../lib/store.jsx'
 import { today, nice, money, parse } from '../lib/dates.js'
 import { Avatar } from '../components/ui.jsx'
 import { AddPics } from '../components/Pics.jsx'
 import { ClashList } from '../components/Clash.jsx'
 import { clashesFor, cleanNum } from '../lib/clash.js'
 import { useT } from '../lib/i18n.js'
+import { isSplit, sidesOf, sideView, sideTotals, gigTotals } from '../lib/sides.js'
 
 // Add a payment: pick the gig, amount, how it was paid. Pictures are optional, as many as you like.
 // Nothing fills itself in. Reading a screenshot automatically may come with the live version.
@@ -19,7 +20,7 @@ export default function PaymentScan({ back, presetGig, open }) {
   const office = user.role === 'office'
   const [gigId, setGigId] = useState(presetGig || null)
   const [search, setSearch] = useState('')
-  const [r, setR] = useState({ amount: '', date: today(), method: '', part: '', to: '', holder: '', payer: '', ref: '', memo: '' })
+  const [r, setR] = useState({ whose: '', amount: '', date: today(), method: '', part: '', to: '', holder: '', payer: '', ref: '', memo: '' })
   const [pics, setPics] = useState([])
   const [confirmHold, setConfirmHold] = useState(true)
   const [okDup, setOkDup] = useState(false)
@@ -28,11 +29,16 @@ export default function PaymentScan({ back, presetGig, open }) {
   const set = (k, v) => setR((x) => ({ ...x, [k]: v }))
 
   const g = db.gigs.find((x) => x.id === gigId) || null
-  const lead = g && singer(g.singers[0]?.singer_id)
-  const paidBefore = g ? (g.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0) : 0
+  // Two bookers on one gig: first say whose booking the money is for
+  const split = !!g && isSplit(g)
+  const whose = !split ? null : !office ? user.singer_id : r.whose
+  const side = g ? sideView(g, whose || g.singers[0]?.singer_id) : null
+  const lead = side && singer(side.singers[0]?.singer_id)
+  const paidBefore = side ? sideTotals(side).paid : 0
+  const who = (v) => `${v.singers.map((x) => singer(x.singer_id)?.name).join(' + ')} · ${contact(v.client_id || v.agent_id)?.name || 'booker not named'}`
   const kind = r.part || (paidBefore > 0 ? 'balance' : 'deposit')
   const amount = Number(r.amount || 0)
-  const balanceAfter = g ? gigMoney(g, g.singers[0], lead).gross - paidBefore - (kind === 'tip' ? 0 : amount) : 0
+  const balanceAfter = g ? sideTotals(side).total - paidBefore - (kind === 'tip' ? 0 : amount) : 0
   const dup = r.ref.trim() && db.gigs.flatMap((x) => (x.payments || []).map((p) => ({ x, p }))).find(({ p }) => p.ref && norm(p.ref) === norm(r.ref))
 
   const hits = g && g.status === 'hold' && kind === 'deposit' && confirmHold ? clashesFor(db, g) : []
@@ -41,24 +47,24 @@ export default function PaymentScan({ back, presetGig, open }) {
   const band = (g?.musicians || []).find((m) => m.role === 'lead')
   const holders = g ? [
     ...(office
-      ? g.singers.map((s) => ({ key: 'singer:' + s.singer_id, rb: 'singer', sid: s.singer_id, label: singer(s.singer_id)?.name, name: singer(s.singer_id)?.full_name }))
+      ? [...g.singers].sort((a, b) => (side.singers.some((x) => x.singer_id === b.singer_id) ? 1 : 0) - (side.singers.some((x) => x.singer_id === a.singer_id) ? 1 : 0)).map((s) => ({ key: 'singer:' + s.singer_id, rb: 'singer', sid: s.singer_id, label: singer(s.singer_id)?.name, name: singer(s.singer_id)?.full_name }))
       : [{ key: 'singer', rb: 'singer', sid: user.singer_id, label: t('Me'), name: singer(user.singer_id)?.full_name }]),
     { key: 'nr', rb: 'nr', label: 'NR', name: 'NR Management' },
-    ...(g.agent_id && contact(g.agent_id) ? [{ key: 'agent', rb: 'agent', label: contact(g.agent_id).name, name: contact(g.agent_id).name }] : []),
+    ...(side.agent_id && contact(side.agent_id) ? [{ key: 'agent', rb: 'agent', label: contact(side.agent_id).name, name: contact(side.agent_id).name }] : []),
     ...(band?.name ? [{ key: 'band', rb: 'band', label: band.name, name: band.name }] : []),
     { key: 'other', rb: 'other', label: t('Someone else'), name: r.holder.trim() },
   ] : []
   const got = holders.find((h) => h.key === r.to) || holders[0]
 
-  const missing = !g ? t('Pick the gig') : !(amount > 0) ? t('Add the amount') : !r.method ? t('Tap how it was paid') : got.key === 'other' && !got.name ? t('Who has the money?') : dup && !okDup ? t('Check the warning above') : hits.length && !okClash ? t('Check the double booking warning') : ''
+  const missing = !g ? t('Pick the gig') : split && !whose ? t('Whose booking is it for?') : !(amount > 0) ? t('Add the amount') : !r.method ? t('Tap how it was paid') : got.key === 'other' && !got.name ? t('Who has the money?') : dup && !okDup ? t('Check the warning above') : hits.length && !okClash ? t('Check the double booking warning') : ''
 
   const save = () => {
-    const pay = { id: 'p' + Date.now(), kind: kind === 'tip' ? 'tip' : 'payment', part: kind, amount, paid_on: r.date, method: r.method, received_by: got.rb, singer_id: got.sid,
+    const pay = { id: 'p' + Date.now(), kind: kind === 'tip' ? 'tip' : 'payment', part: kind, amount, paid_on: r.date, method: r.method, received_by: got.rb, singer_id: got.sid, for: side.own || undefined,
       holder: ['agent', 'band', 'other'].includes(got.rb) ? got.name : undefined, to: got.name, payer: r.payer.trim(), ref: r.ref.trim(), memo: r.memo.trim(), proofs: pics, logged_by: user.name }
     const patch = { payments: [...(g.payments || []), pay] }
     const confirm = g.status === 'hold' && kind === 'deposit' && confirmHold
     if (confirm) patch.status = 'confirmed'
-    updateGig(g.id, patch, `${user.name}: ${money(amount)} ${kind} (${METHODS.find((m) => m[0] === r.method)?.[1]}) · to ${got.name}${r.payer.trim() ? ' · from ' + r.payer.trim() : ''}${confirm ? ' · confirmed' : ''}`)
+    updateGig(g.id, patch, `${user.name}: ${money(amount)} ${kind}${split ? ' for ' + singer(side.singers[0].singer_id)?.name : ''} (${METHODS.find((m) => m[0] === r.method)?.[1]}) · to ${got.name}${r.payer.trim() ? ' · from ' + r.payer.trim() : ''}${confirm ? ' · confirmed' : ''}`)
     setDone(true)
   }
 
@@ -92,18 +98,25 @@ export default function PaymentScan({ back, presetGig, open }) {
   const near = (x) => Math.abs(parse(x.event_date) - parse(today()))
   const list = q
     ? mine.filter((x) => [x.title, venue(x.venue_id)?.name, ...x.singers.map((s) => singer(s.singer_id)?.full_name)].join(' ').toLowerCase().includes(q)).sort((a, b) => near(a) - near(b)).slice(0, 6)
-    : mine.filter((x) => x.status !== 'inquiry' && gigMoney(x, x.singers[0], singer(x.singers[0]?.singer_id)).balance > 0).sort((a, b) => near(a) - near(b)).slice(0, 4)
+    : mine.filter((x) => x.status !== 'inquiry' && gigTotals(x).open > 0).sort((a, b) => near(a) - near(b)).slice(0, 4)
 
   return (
     <div className="page">
       <div className="row" style={{ justifyContent: 'space-between' }}><button className="link" onClick={back}>‹ {t('Back')}</button><b>{t('Add payment')}</b><span style={{ width: 40 }} /></div>
 
-      {g ? gigRow(g, () => { setGigId(null); set('to', ''); setSearch('') }, t('Change')) : (
+      {g ? gigRow(g, () => { setGigId(null); set('to', ''); set('whose', ''); setSearch('') }, t('Change')) : (
         <div className="card">
           <p className="lbl">{t('Which gig?')}</p>
           <input className="input" type="search" placeholder={t('Search name, hall or singer…')} value={search} onChange={(e) => setSearch(e.target.value)} />
           {list.map((x) => gigRow(x, () => setGigId(x.id)))}
           {!list.length && <span className="mut">{t('No gig found.')}</span>}
+        </div>
+      )}
+
+      {split && office && (
+        <div className="card">
+          <p className="lbl">{t('Whose booking is it for?')}</p>
+          <div className="chips">{sidesOf(g).map((v) => { const id = v.singers[0].singer_id; return chip(whose && side.singers[0].singer_id === id, `${who(v)} · ${money(Math.max(0, sideTotals(v).balance))} open`, () => { set('whose', id); set('to', '') }, id) })}</div>
         </div>
       )}
 
@@ -134,7 +147,7 @@ export default function PaymentScan({ back, presetGig, open }) {
 
         {g.status === 'hold' && kind === 'deposit' && <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={confirmHold} onChange={(e) => setConfirmHold(e.target.checked)} style={{ width: 20, height: 20 }} />{t('Deposit is in — confirm the gig (now on hold)')}</label>}
         {hits.length > 0 && <><ClashList hits={hits} /><label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={okClash} onChange={(e) => setOkClash(e.target.checked)} style={{ width: 20, height: 20 }} />{t('Book anyway')}</label></>}
-        {kind !== 'tip' && amount > 0 && <div className="kv"><span className="mut">{t('Balance after this')}</span><b>{money(Math.max(0, balanceAfter))}</b></div>}
+        {kind !== 'tip' && amount > 0 && !(split && !whose) && <div className="kv"><span className="mut">{t('Balance after this')}</span><b>{money(Math.max(0, balanceAfter))}</b></div>}
         <div className="card">
           {pics.length > 0 && (
             <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>

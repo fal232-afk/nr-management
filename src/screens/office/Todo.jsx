@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useStore, gigMoney } from '../../lib/store.jsx'
+import { useStore } from '../../lib/store.jsx'
+import { gigTotals } from '../../lib/sides.js'
 import { today, addDays, daysBetween, nice, money } from '../../lib/dates.js'
 import { Header } from '../../components/ui.jsx'
 import RemindMe from '../../components/RemindMe.jsx'
@@ -63,9 +64,9 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
 
   const openMoney = (id) => { try { sessionStorage.setItem('nr-gig-tab', 'money') } catch {} open(id) }
   // What the client owes and has paid on this gig, with a way in
-  const moneyLine = (g) => { const m = gigMoney(g, g.singers[0], singer(g.singers[0]?.singer_id)); return (
+  const moneyLine = (g) => { const m = gigTotals(g); return (
     <button className="btn ghost small" style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }} onClick={() => openMoney(g.id)}>
-      <span>Paid {money(m.paid)} · still open {money(Math.max(0, m.balance))}</span><span>Money ›</span>
+      <span>Paid {money(m.paid)} · still open {money(m.open)}</span><span>Money ›</span>
     </button>) }
 
   const Card = ({ i }) => {

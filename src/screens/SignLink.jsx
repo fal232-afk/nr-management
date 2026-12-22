@@ -5,12 +5,17 @@ import { tr } from '../lib/i18n.js'
 import SignaturePad, { SignatureShow, deviceText } from '../components/SignaturePad.jsx'
 import { NrPaper } from './office/Contract.jsx'
 import { nrContractFor } from '../lib/nrContracts.js'
+import { docChoices } from '../lib/sides.js'
 
 // What the client sees from the signing link: the contract, then name + drawn signature. No login.
 // We keep the name, the drawing, the exact time and the device. (Live: the IP address too.)
 export default function SignLink({ gigId, backToApp }) {
   const { gig, updateGig, singer, contact } = useStore()
-  const g = gig(gigId)
+  const [id, sid] = gigId.split('~')
+  const whole = gig(id)
+  // A link with a singer in it shows only that singer's booking
+  const choice = whole && docChoices(whole).find((x) => (sid ? x.row?.singer_id === sid : !x.row))
+  const g = choice?.view
   const c = g?.contract
   const [lang, setLang] = useState(c?.lang || g?.contract_lang || 'en')
   const t = tr(lang)
@@ -47,7 +52,7 @@ export default function SignLink({ gigId, backToApp }) {
             {t('I agree to this agreement and sign it electronically.')}
           </label>
           <button className="btn" disabled={!ready} style={{ opacity: ready ? 1 : 0.4 }}
-            onClick={() => updateGig(g.id, { contract: { ...c, client_signed: { name: name.trim(), at: today(), time: new Date().toISOString(), device: deviceText(), image } } }, `Client signed the contract (${name.trim()}, ${deviceText()})`)}>
+            onClick={() => updateGig(whole.id, ((contract) => (sid ? { singers: whole.singers.map((r) => (r.singer_id === sid ? { ...r, contract } : r)) } : { contract }))({ ...c, client_signed: { name: name.trim(), at: today(), time: new Date().toISOString(), device: deviceText(), image } }), `Client signed the contract (${name.trim()}, ${deviceText()})`)}>
             {t('Sign agreement')}
           </button>
         </div>

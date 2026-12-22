@@ -1,6 +1,7 @@
 import { useT } from '../lib/i18n.js'
 import { useMemo, useState } from 'react'
 import { useStore, gigMoney } from '../lib/store.jsx'
+import { sideView } from '../lib/sides.js'
 import { money, parse, nice } from '../lib/dates.js'
 import { Header } from '../components/ui.jsx'
 import { statementRows, singerBalance } from '../lib/books.js'
@@ -27,7 +28,7 @@ export default function Reports({ open, onAvatar, mine = false, title, seg, afte
         if (mine && r.singer_id !== user.singer_id) return
         const s = singer(r.singer_id); const m = gigMoney(g, r, s); const d = parse(g.event_date); const v = venue(g.venue_id)
         out.push({ g, year: d.getFullYear(), month: d.getMonth(), income: m.fee + m.ot + m.addons, nr: m.nrFee, subtotal: m.subtotal,
-          singer: s?.name, agent: contact(g.agent_id)?.name || 'Direct', type: g.event_type, community: g.community || '—',
+          singer: s?.name, agent: contact(sideView(g, r.singer_id).agent_id)?.name || 'Direct', type: g.event_type, community: g.community || '—',
           region: v?.region_sub || v?.region_area || '—' })
       })
     })

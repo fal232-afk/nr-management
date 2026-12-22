@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore, gigMoney } from '../../lib/store.jsx'
+import { sideView } from '../../lib/sides.js'
 import { money, today, nice, addDays } from '../../lib/dates.js'
 import { Header, Avatar } from '../../components/ui.jsx'
 import { canEmbed } from '../../lib/songBank.js'
@@ -256,8 +257,8 @@ function Owed({ open }) {
       <div className="kv"><p className="lbl" style={{ margin: 0 }}>Clients still owe · after the gig</p><b>{$(clients.reduce((a, x) => a + x.amount, 0))}</b></div>
       {!clients.length && <span className="mut">Everyone paid.</span>}
       {clients.map(({ g, amount, days }) => (
-        <button key={g.id} className="kv" onClick={() => open(g.id)} style={{ border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '8px 0', cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-          <span><b style={{ color: 'var(--ink)' }}>{g.title}</b><div className="mut" style={{ fontSize: 12 }}>{singer(g.singers[0]?.singer_id)?.name} · {nice(g.event_date)} · {contact(g.client_id)?.name || '—'}</div></span>
+        <button key={g.id + (g.own || '')} className="kv" onClick={() => open(g.id)} style={{ border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '8px 0', cursor: 'pointer', textAlign: 'left', width: '100%' }}>
+          <span><b style={{ color: 'var(--ink)' }}>{g.title}</b><div className="mut" style={{ fontSize: 12 }}>{singer(g.singers[0]?.singer_id)?.name} · {nice(g.event_date)} · {contact(g.client_id || g.agent_id)?.name || '—'}</div></span>
           <span style={{ textAlign: 'right' }}><b>{$(amount)}</b><div style={{ fontSize: 11, color: days > 30 ? 'var(--due)' : 'var(--muted)', fontWeight: 600 }}>{days}d</div></span>
         </button>
       ))}
@@ -280,6 +281,14 @@ function Agents({ open }) {
   const [aid, setAid] = useState(null)
   const y = today().slice(0, 4)
   const all = commissions(db)
+  // One write per gig, so settling two bookings of the same gig keeps both
+  const done = {}
+  const mark = (x, patch, log) => {
+    if (!x.g.own) return updateGig(x.g.id, patch, log)
+    const singers = (done[x.g.id] || db.gigs.find((g) => g.id === x.g.id).singers).map((r) => r.singer_id === x.g.own ? { ...r, booking: { ...r.booking, ...patch } } : r)
+    done[x.g.id] = singers
+    updateGig(x.g.id, { singers }, log)
+  }
   const by = {}
   all.forEach((x) => { (by[x.agent_id] ||= []).push(x) })
   const agents = Object.entries(by).map(([id, list]) => ({ a: contact(id), list, year: list.filter((x) => x.g.event_date.startsWith(y)).reduce((s, x) => s + x.amount, 0), unpaid: list.filter((x) => x.past && !x.paid_on) }))
@@ -294,18 +303,18 @@ function Agents({ open }) {
         <div className="kv"><span>Usual</span><span>{A.a.default_commission_flat != null ? `${$(A.a.default_commission_flat)} flat` : `${A.a.default_commission_pct ?? 10}%`}</span></div>
         <div className="kv"><span>{y} commission</span><b>{$(A.year)}</b></div>
         <div className="kv"><span>Not settled yet</span><b style={{ color: unpaidSum ? 'var(--due)' : 'var(--ok)' }}>{$(unpaidSum)}</b></div>
-        {A.unpaid.length > 0 && <button className="btn small" onClick={() => A.unpaid.forEach((x) => updateGig(x.g.id, { commission_paid_on: today() }, `Commission to ${A.a.name} settled`))}>Mark all {A.unpaid.length} settled</button>}
+        {A.unpaid.length > 0 && <button className="btn small" onClick={() => A.unpaid.forEach((x) => mark(x, { commission_paid_on: today() }, `Commission to ${A.a.name} settled`))}>Mark all {A.unpaid.length} settled</button>}
       </div>
       {A.list.map((x) => (
-        <div key={x.g.id} className="card" style={{ gap: 4 }}>
+        <div key={x.g.id + (x.g.own || '')} className="card" style={{ gap: 4 }}>
           <button className="kv" onClick={() => open(x.g.id)} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
             <span><b style={{ color: 'var(--ink)' }}>{x.g.title}</b><div className="mut" style={{ fontSize: 12 }}>{nice(x.g.event_date)} · {singer(x.g.singers[0]?.singer_id)?.name}</div></span><b>{$(x.amount)}</b>
           </button>
           {!x.past ? <span className="pill">Upcoming</span> : x.paid_on
-            ? <div className="kv"><span className="pill ok">{x.kept ? 'Agent kept it from the payment' : `Settled ${nice(x.paid_on)}`}</span><button className="link" style={{ color: 'var(--muted)', fontSize: 13 }} onClick={() => updateGig(x.g.id, { commission_paid_on: null, commission_kept: false })}>Undo</button></div>
+            ? <div className="kv"><span className="pill ok">{x.kept ? 'Agent kept it from the payment' : `Settled ${nice(x.paid_on)}`}</span><button className="link" style={{ color: 'var(--muted)', fontSize: 13 }} onClick={() => mark(x, { commission_paid_on: null, commission_kept: false })}>Undo</button></div>
             : <div className="row" style={{ gap: 8 }}>
-                <button className="btn ghost small" style={{ flex: 1 }} onClick={() => updateGig(x.g.id, { commission_paid_on: today(), commission_kept: true }, 'Agent kept commission')}>Agent kept it</button>
-                <button className="btn small" style={{ flex: 1 }} onClick={() => updateGig(x.g.id, { commission_paid_on: today() }, 'Commission paid')}>Paid ✓</button>
+                <button className="btn ghost small" style={{ flex: 1 }} onClick={() => mark(x, { commission_paid_on: today(), commission_kept: true }, 'Agent kept commission')}>Agent kept it</button>
+                <button className="btn small" style={{ flex: 1 }} onClick={() => mark(x, { commission_paid_on: today() }, 'Commission paid')}>Paid ✓</button>
               </div>}
         </div>
       ))}
@@ -450,8 +459,8 @@ function Export() {
     'NR expenses': () => [['Date', 'Paid to', 'Category', 'Method', 'Amount', 'For singer', 'Note', 'Receipt', 'Logged by', 'Repeating'], ...(db.nr_expenses || []).filter((e) => e.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.vendor, e.category, e.method, e.amount, db.singers.find((x) => x.id === e.for_singer)?.full_name || '', e.note || '', e.receipt ? 'yes' : 'no', e.by || '', e.repeat || e.repeat_of ? 'yes' : ''])],
     'Gigs (all singers)': () => [['Date', 'Gig', 'Singer', 'Client', 'Agent', 'Hall', 'Status', 'Booked', 'Agent commission', 'Singer costs', 'Subtotal', 'NR %', 'NR fee', 'Client paid', 'Client balance'],
       ...db.gigs.filter((g) => BOOKED.includes(g.status) && g.event_date.startsWith(y)).sort((a, b) => a.event_date.localeCompare(b.event_date)).flatMap((g) => g.singers.map((r) => {
-        const s = singer(r.singer_id); const m = gigMoney(g, r, s)
-        return [g.event_date, g.title, s?.full_name, contact(g.client_id)?.name || '', contact(g.agent_id)?.name || '', venue(g.venue_id)?.name || '', g.status, Math.round(m.gross), Math.round(m.commission), Math.round(m.expenses + m.musicians), Math.round(m.subtotal), m.pct, Math.round(m.nrFee), Math.round(m.paid), Math.round(m.balance)]
+        const s = singer(r.singer_id); const m = gigMoney(g, r, s); const v = sideView(g, r.singer_id)
+        return [g.event_date, g.title, s?.full_name, contact(v.client_id)?.name || '', contact(v.agent_id)?.name || '', venue(g.venue_id)?.name || '', g.status, Math.round(m.gross), Math.round(m.commission), Math.round(m.expenses + m.musicians), Math.round(m.subtotal), m.pct, Math.round(m.nrFee), Math.round(m.paid), Math.round(m.balance)]
       }))],
     'Agent commissions': () => [['Date', 'Gig', 'Agent', 'Commission', 'Settled', 'How'], ...commissions(db).filter((x) => x.g.event_date.startsWith(y)).reverse().map((x) => [x.g.event_date, x.g.title, contact(x.agent_id)?.name, x.amount, x.paid_on || '', x.paid_on ? (x.kept ? 'Agent kept it' : 'Paid') : ''])],
   }

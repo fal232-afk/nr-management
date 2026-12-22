@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isSplit, sidesOf, sideView, sideTotals, gigTotals, allInvoices, allContracts } from '../lib/sides.js'
 import { useStore, gigMoney, agreedText, managerOf, songListDays } from '../lib/store.jsx'
 import { long, hebrew, money, today, addDays, nice, daysBetween } from '../lib/dates.js'
 import { AddPics, picsOf } from '../components/Pics.jsx'
@@ -71,7 +72,10 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
   const field = (k) => ({ value: f[k] ?? '', onChange: (e) => setF({ ...f, [k]: e.target.value }) })
   const numField = (k) => ({ value: f[k] ?? '', onChange: (e) => setF({ ...f, [k]: cleanNum(e.target.value) }) })
 
-  const client = contact(g.client_id), agent = contact(g.agent_id), v = venue(g.venue_id)
+  // Two bookers on one gig: a singer only ever sees his own booking
+  const split = isSplit(g)
+  const my = office ? g : sideView(g, user.singer_id)
+  const client = contact(my.client_id), agent = contact(my.agent_id), v = venue(g.venue_id)
   const mine = office ? g.singers : g.singers.filter((s) => s.singer_id === user.singer_id)
   const leadSinger = singer(g.singers[0]?.singer_id)
 
@@ -119,9 +123,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
     <div className="page" style={{ paddingTop: 0 }}>
       {(() => {
         const gross = g.singers.reduce((a, r) => a + (gigMoney(g, r, singer(r.singer_id)).gross || 0), 0)
-        const paid = (g.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0)
-        const bal = gross - paid
-        const showBal = g.status !== 'cancelled' && gross > 0 && (office || g.singers.length === 1)
+        const bal = office ? (split ? gigTotals(g).open : sideTotals(g).balance) : sideTotals(my).balance
+        const showBal = g.status !== 'cancelled' && gross > 0 && (office || my.singers.length === 1)
         const c = g.contract
         const col = leadSinger?.color || 'var(--navy)'
         return (
@@ -230,11 +233,11 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       {/* Client & booking */}
       <div className="card">
         {Head('Client & booking', 'client', office ? 'Edit' : null, () => openForm('client', { cust: g.client_id || '', pct: g.agent_commission_pct ?? '', flat: g.agent_commission_flat ?? '', cmode: g.agent_commission_flat != null ? 'flat' : 'pct', type: g.event_type, community: g.community, title: g.title, sv_name: g.shvoger?.name || '', sv_phone: g.shvoger?.phone || '', sv_note: g.shvoger?.note || '' }))}
-        {g.referrer_id && contact(g.referrer_id) && <div className="kv"><span>{t('Called in by')}</span><span style={{ textAlign: 'right' }}><b>{contact(g.referrer_id).name}</b>{contact(g.referrer_id).phone && <> · <a dir="ltr" href={`tel:${contact(g.referrer_id).phone}`}>{contact(g.referrer_id).phone}</a></>}</span></div>}
-        <div className="kv"><span>{t('Customer')}</span>{client?.name ? <b>{client.name}</b> : office ? <button className="link" onClick={() => openForm('client', { pct: g.agent_commission_pct ?? '', flat: g.agent_commission_flat ?? '', cmode: g.agent_commission_flat != null ? 'flat' : 'pct', type: g.event_type, community: g.community, title: g.title, sv_name: '', sv_phone: '', sv_note: '', cust: '' })}>+ Add the customer</button> : <b>—</b>}</div>
+        {my.referrer_id && contact(my.referrer_id) && <div className="kv"><span>{t('Called in by')}</span><span style={{ textAlign: 'right' }}><b>{contact(my.referrer_id).name}</b>{contact(my.referrer_id).phone && <> · <a dir="ltr" href={`tel:${contact(my.referrer_id).phone}`}>{contact(my.referrer_id).phone}</a></>}</span></div>}
+        <div className="kv"><span>{t('Customer')}{split && office ? ` (${leadSinger?.name})` : ''}</span>{client?.name ? <b>{client.name}</b> : office ? <button className="link" onClick={() => openForm('client', { pct: g.agent_commission_pct ?? '', flat: g.agent_commission_flat ?? '', cmode: g.agent_commission_flat != null ? 'flat' : 'pct', type: g.event_type, community: g.community, title: g.title, sv_name: '', sv_phone: '', sv_note: '', cust: '' })}>+ Add the customer</button> : <b>—</b>}</div>
         {client?.phone && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${client.phone}`}>{client.phone}</a></div>}
         {agent && <div className="kv"><span>{t('Agent')}</span><b>{agent.name}</b></div>}
-        {g.shvoger?.name && edit !== 'client' && (
+        {my.shvoger?.name && edit !== 'client' && (
           <div style={{ background: 'var(--note-bg)', border: '1px solid #F0D29C', borderRadius: 12, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div className="kv"><span style={{ color: 'var(--hold)', fontWeight: 700 }}>🙄 {t('Shvoger')}</span><b>{g.shvoger.name}</b></div>
             {g.shvoger.phone && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${g.shvoger.phone}`}>{g.shvoger.phone}</a></div>}
@@ -271,8 +274,58 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             </>}
             {SaveRow(() => set({ client_id: (() => { const n = (f.custName ?? '').trim(); if (f.custName === undefined) return g.client_id; if (!n) return null; const ex = db.contacts.find((x) => x.name.toLowerCase() === n.toLowerCase()); return ex ? ex.id : addContact({ name: n, phone: f.custPhone || '', kind: 'client' }).id })(), title: f.title || g.title, event_type: f.type, community: f.community, agent_commission_pct: f.cmode === 'flat' || f.pct === '' ? null : Number(f.pct), agent_commission_flat: f.cmode === 'flat' && f.flat !== '' ? Number(f.flat) : null, shvoger: f.sv_name?.trim() ? { name: f.sv_name.trim(), phone: f.sv_phone, note: f.sv_note } : null }, `booking details updated`))}
           </>
-        ) : agent && (() => { const m = gigMoney(g, g.singers[0], leadSinger); const usual = agent.default_commission_pct; const custom = agent.default_commission_flat != null ? g.agent_commission_flat !== agent.default_commission_flat : g.agent_commission_flat != null || (usual != null && g.agent_commission_pct !== usual); return (
-          <div className="kv"><span>{t('Commission')}</span><span>{g.agent_commission_flat != null ? `${money(g.agent_commission_flat)} flat` : `${g.agent_commission_pct ?? 0}% · ${money(m.commission)}`}{office && custom && <span className="pill hold" style={{ marginInlineStart: 6 }}>custom</span>}</span></div>) })()}
+        ) : agent && (() => { const m = gigMoney(my, my.singers[0], singer(my.singers[0]?.singer_id)); const usual = agent.default_commission_pct; const custom = agent.default_commission_flat != null ? my.agent_commission_flat !== agent.default_commission_flat : my.agent_commission_flat != null || (usual != null && my.agent_commission_pct !== usual); return (
+          <div className="kv"><span>{t('Commission')}</span><span>{my.agent_commission_flat != null ? `${money(my.agent_commission_flat)} flat` : `${my.agent_commission_pct ?? 0}% · ${money(m.commission)}`}{office && custom && <span className="pill hold" style={{ marginInlineStart: 6 }}>custom</span>}</span></div>) })()}
+        {office && g.singers.slice(1).map((row) => {
+          const s = singer(row.singer_id), key = 'own' + row.singer_id, b = row.booking
+          const booker = b && contact(b.client_id || b.agent_id)
+          const save = () => {
+            let booking
+            if (f.mode === 'other') {
+              const n = (f.name || '').trim()
+              if (!n) return
+              const who = db.contacts.find((x) => x.name.toLowerCase() === n.toLowerCase()) || addContact({ name: n, phone: f.phone || '', kind: f.kind })
+              const isAgent = who.kind === 'agent' || f.kind === 'agent'
+              booking = { ...(b || {}), client_id: isAgent ? null : who.id, agent_id: isAgent ? who.id : null,
+                agent_commission_pct: isAgent && f.cmode !== 'flat' && f.pct !== '' ? Number(f.pct) : null,
+                agent_commission_flat: isAgent && f.cmode === 'flat' && f.flat !== '' ? Number(f.flat) : null }
+            }
+            set({ singers: g.singers.map((x) => x.singer_id === row.singer_id ? { ...x, booking } : x) }, booking ? `${s?.name} is booked separately, by ${f.name.trim()}` : `${s?.name} is on the same booking again`)
+            close()
+          }
+          return (
+            <div key={key} style={{ borderTop: '1px solid var(--soft)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="kv" style={{ alignItems: 'center' }}><span>{s?.name} booked by</span><span className="row" style={{ gap: 10 }}><b>{b ? booker?.name || '—' : `Same as ${leadSinger?.name}`}</b>
+                {edit !== key && <button className="link" style={{ minHeight: 44 }} onClick={() => openForm(key, { mode: b ? 'other' : 'same', name: booker?.name || '', kind: b?.agent_id ? 'agent' : booker?.kind || 'client', cmode: b?.agent_commission_flat != null ? 'flat' : 'pct', pct: b?.agent_commission_pct ?? booker?.default_commission_pct ?? '', flat: b?.agent_commission_flat ?? '' })}>Change</button>}</span></div>
+              {b && booker?.phone && edit !== key && <div className="kv"><span>{t('Phone')}</span><a dir="ltr" href={`tel:${booker.phone}`}>{booker.phone}</a></div>}
+              {edit === key && (
+                <>
+                  {Chips([['same', `Same as ${leadSinger?.name}`], ['other', 'Someone else']], 'mode')}
+                  {f.mode === 'other' && <>
+                    {Chips([['client', 'Customer / family'], ['agent', 'Agent'], ['band', 'Band']], 'kind')}
+                    <input className="input" list="nr-bookers" placeholder="Name of who booked him" {...field('name')} />
+                    <datalist id="nr-bookers">{db.contacts.filter((x) => (f.kind === 'agent' ? ['agent'] : f.kind === 'band' ? ['band', 'oneman'] : ['client', 'planner', 'organization']).includes(x.kind)).map((x) => <option key={x.id} value={x.name} />)}</datalist>
+                    {f.name?.trim() && !db.contacts.some((x) => x.name.toLowerCase() === f.name.trim().toLowerCase()) && <input className="input" placeholder="Their phone (optional)" inputMode="tel" {...field('phone')} />}
+                    {f.kind === 'agent' && <div className="row">
+                      <div className="seg" style={{ flex: 1 }}>
+                        <button className={f.cmode !== 'flat' ? 'on' : ''} onClick={() => setF({ ...f, cmode: 'pct' })}>Percent</button>
+                        <button className={f.cmode === 'flat' ? 'on' : ''} onClick={() => setF({ ...f, cmode: 'flat' })}>Flat $</button>
+                      </div>
+                      {f.cmode === 'flat'
+                        ? <input className="input" style={{ width: 110, padding: 8 }} inputMode="decimal" placeholder="$" {...numField('flat')} />
+                        : <input className="input" style={{ width: 90, padding: 8 }} inputMode="decimal" placeholder="%" {...numField('pct')} />}
+                    </div>}
+                    <span className="mut" style={{ fontSize: 12 }}>His money, invoice and contract are then kept apart.</span>
+                  </>}
+                  <div className="row">
+                    <button className="btn ghost small" style={{ flex: 1 }} onClick={close}>{t('Cancel')}</button>
+                    <button className="btn small" style={{ flex: 1, opacity: f.mode === 'other' && !f.name?.trim() ? 0.4 : 1 }} onClick={save}>{t('Save')}</button>
+                  </div>
+                </>
+              )}
+            </div>
+          )
+        })}
         {g.source && <div className="kv"><span>{t('How they found us')}</span><span>{t(cap(g.source))}</span></div>}
       </div>
 
@@ -440,6 +493,12 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             {m.musicians > 0 && <div className="kv"><span>Musicians (package)</span><span>{money(-m.musicians)}</span></div>}
             <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Subtotal')}</b><b>{money(m.subtotal)}</b></div>
             <div className="kv"><span>{office ? `NR fee ${m.pct}%${m.musicNr ? ' + music' : ''}` : t('Owed to NR')}</span><b style={{ color: 'var(--title)' }}>{money(m.nrFee)}</b></div>
+            {split && (() => { const side = sideView(g, row.singer_id); if (side.singers.length > 1) return null; const x = sideTotals(side); const who = contact(side.client_id || side.agent_id)?.name; return (
+              <div style={{ borderTop: '1px solid var(--soft)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {who && <div className="kv"><span>Booked by</span><span>{who}</span></div>}
+                <div className="kv"><span>Client paid</span><span>{money(x.paid)}</span></div>
+                <div className="kv"><b>Still open</b><b style={{ color: x.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(x.balance)}</b></div>
+              </div>) })()}
             {office && lead && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--soft)', paddingTop: 8 }}>
                 <label className="row" style={{ fontSize: 14 }}><input type="checkbox" checked={!!g.is_package} onChange={(e) => set({ is_package: e.target.checked }, e.target.checked ? 'package price (includes music)' : 'not a package')} style={{ width: 20, height: 20 }} />Package price — includes the music</label>
@@ -473,13 +532,14 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       <div className="card">
         {Head('Client payments', 'pay', '+ Payment', onPay)}
         {bigProof && <div onClick={() => setBigProof(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><img src={bigProof} alt="Proof" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 8 }} /></div>}
-        {(g.payments || []).map((p) => {
+        {(my.payments || []).map((p) => {
           const held = ['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on
           return (
             <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid var(--soft)', paddingTop: 8 }}>
               <div className="kv"><span>{t(p.kind === 'tip' ? 'Tip' : 'Payment')} · {t(cap(p.method || 'other'))} · {p.paid_on ? nice(p.paid_on) : ''}</span><span className="row" style={{ gap: 10 }}><b>{money(p.amount)}</b>{office && <button className="link" onClick={() => setPayEdit(payEdit === p.id ? null : p.id)}>{t('Edit')}</button>}</span></div>
               {payEdit === p.id && <PaymentEdit g={g} p={p} close={() => setPayEdit(null)} />}
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                {split && office && <span className="pill">for {sidesOf(g).find((x) => (x.own || '') === (g.singers.some((r) => r.singer_id === p.for && r.booking) ? p.for : ''))?.singers.map((r) => singer(r.singer_id)?.name).join(' + ')}</span>}
                 <span className={'pill ' + (held ? 'hold' : 'ok')}>{held ? `${t('Held by')} ${p.holder || t(cap(p.received_by))}` : p.received_by === 'singer' ? (g.singers.length > 1 && office ? `${t('With')} ${singer(p.singer_id || g.singers[0]?.singer_id)?.name}` : t('With singer')) : p.passed_on ? `${t('Passed to singer')} ${nice(p.passed_on)}` : `${t('With')} ${t(cap(p.received_by))}`}</span>
                 {picsOf(p).map((src, i) => String(src).startsWith('data:image')
                   ? <button key={i} onClick={() => setBigProof(src)} style={{ border: 0, padding: 0, background: 'none', cursor: 'pointer' }} aria-label="See proof"><img src={src} alt="Proof" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--line)' }} /></button>
@@ -491,9 +551,15 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             </div>
           )
         })}
-        {!(g.payments || []).length && <span className="mut">{t('No payments logged yet.')}</span>}
-        {g.status !== 'cancelled' && (g.payments || []).length > 0 && (() => { const m = gigMoney(g, g.singers[0], leadSinger); return (
-          <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Balance due')}</b><b style={{ color: m.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(m.balance)}</b></div>) })()}
+        {!(my.payments || []).length && <span className="mut">{t('No payments logged yet.')}</span>}
+        {g.status !== 'cancelled' && split && office && (
+          <div style={{ borderTop: '1px solid var(--soft)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {sidesOf(g).map((v) => { const x = sideTotals(v); return <div key={v.own || 'main'} className="kv"><span>{v.singers.map((r) => singer(r.singer_id)?.name).join(' + ')} · paid {money(x.paid)} of {money(x.total)}</span><b>{money(x.balance)}</b></div> })}
+            {(() => { const x = gigTotals(g); return <div className="kv"><b>Total open · paid {money(x.paid)} of {money(x.total)}</b><b style={{ color: x.open > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(x.open)}</b></div> })()}
+          </div>
+        )}
+        {g.status !== 'cancelled' && !(split && office) && (my.payments || []).length > 0 && (() => { const x = sideTotals(my); return (
+          <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Balance due')}</b><b style={{ color: x.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(x.balance)}</b></div>) })()}
       </div>
 
       </>}
@@ -542,7 +608,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       {tab === 'money' && <>
       <span className="sec" style={{ margin: '6px 2px -4px' }}>{office ? t('Papers') : t('Notes')}</span>
       {office && (() => {
-        const c = g.contract, inv = (g.invoices || [])[0]
+        const cons = allContracts(g), invs = allInvoices(g)
+        const c = cons.length > 1 ? null : cons[0], inv = invs.length > 1 ? null : invs[0]
         const docBtn = (label, state, cls, onClick) => (
           <button className="card" onClick={onClick} style={{ flex: 1, cursor: 'pointer', textAlign: 'left', gap: 4, padding: 12, flexDirection: 'row', alignItems: 'center' }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="2" aria-hidden="true"><path d="M14 3H6v18h12V7z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></svg>
@@ -551,8 +618,8 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         )
         return (
           <div className="row" style={{ alignItems: 'stretch' }}>
-            {docBtn('Contract', c?.client_signed ? 'Signed ✓' : c?.sent_at ? 'Sent, not signed' : c ? 'Draft' : 'Create', c?.client_signed ? 'ok' : c?.sent_at ? 'hold' : 'navy', () => onDoc('contract'))}
-            {docBtn('Invoice', inv ? `${inv.number} · ${inv.status}` : 'Create', inv?.status === 'sent' ? 'ok' : 'navy', () => onDoc('invoice'))}
+            {docBtn('Contract', cons.length > 1 ? `${cons.filter((x) => x.client_signed).length} of ${cons.length} signed` : c?.client_signed ? 'Signed ✓' : c?.sent_at ? 'Sent, not signed' : c ? 'Draft' : 'Create', c?.client_signed ? 'ok' : c?.sent_at ? 'hold' : 'navy', () => onDoc('contract'))}
+            {docBtn('Invoice', invs.length > 1 ? `${invs.length} made` : inv ? `${inv.number} · ${inv.status}` : 'Create', inv?.status === 'sent' ? 'ok' : 'navy', () => onDoc('invoice'))}
           </div>
         )
       })()}
@@ -580,7 +647,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         <textarea className="input" rows={2} value={g.singer_notes || ''} placeholder={t('Requests, timing, special moments…')} onChange={(e) => updateGig(g.id, { singer_notes: e.target.value })} />
       </div>
 
-      {(g.log || []).length > 0 && (
+      {(g.log || []).length > 0 && (office || !split) && (
         <div className="card">
           <p className="lbl">{t('Activity')}</p>
           {g.log.slice(0, 8).map((l, i) => <div key={i} className="mut">{l.at} · {l.text}</div>)}

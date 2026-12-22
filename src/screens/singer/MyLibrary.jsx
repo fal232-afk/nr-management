@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { sideView } from '../../lib/sides.js'
 import { useStore } from '../../lib/store.jsx'
 import { useT } from '../../lib/i18n.js'
 import { nice, today } from '../../lib/dates.js'
@@ -74,7 +75,7 @@ function Clients({ open }) {
   const [q, setQ] = useState('')
   const mine = db.gigs.filter((g) => g.singers.some((r) => r.singer_id === user.singer_id) && !['inquiry', 'cancelled'].includes(g.status))
   const by = {}
-  mine.forEach((g) => { const c = contact(g.client_id); if (c) (by[c.id] ||= { c, gigs: [] }).gigs.push(g) })
+  mine.forEach((g) => { const c = contact(sideView(g, user.singer_id).client_id); if (c) (by[c.id] ||= { c, gigs: [] }).gigs.push(g) })
   const qq = q.trim().toLowerCase()
   const list = Object.values(by).filter((x) => !qq || [x.c.name, x.c.phone].join(' ').toLowerCase().includes(qq)).sort((a, b) => a.c.name.localeCompare(b.c.name))
   return (<>

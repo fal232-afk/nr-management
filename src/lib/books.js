@@ -1,6 +1,7 @@
 // NR's own books: what singers owe NR (fee statements), NR's expenses, agent commissions,
 // and money still owed to singers. Singers' gig money is tracked, but it is never NR income.
 import { gigMoney } from './store.jsx'
+import { sidesOf, sideView } from './sides.js'
 import { today, parse, iso, addDays } from './dates.js'
 
 export const BOOKED = ['confirmed', 'done', 'settled']
@@ -74,10 +75,15 @@ export function nrByMonth(db, year) {
 // Agent commissions, per gig and per agent
 export function commissions(db) {
   const t = today(); const out = []
-  for (const g of db.gigs) {
-    if (!g.agent_id || !BOOKED.includes(g.status)) continue
-    const amt = g.singers.reduce((a, r) => a + gigMoney(g, r, db.singers.find((x) => x.id === r.singer_id)).commission, 0)
-    if (amt > 0) out.push({ g, agent_id: g.agent_id, amount: Math.round(amt), past: g.event_date <= t, paid_on: g.commission_paid_on || null, kept: !!g.commission_kept })
+  for (const whole of db.gigs) {
+    if (!BOOKED.includes(whole.status)) continue
+    for (const g of sidesOf(whole)) {
+      if (!g.agent_id) continue
+      const amt = g.singers.reduce((a, r) => a + gigMoney(whole, r, db.singers.find((x) => x.id === r.singer_id)).commission, 0)
+      // Settled marks of a separate booking are kept on that singer's booking
+      const mark = g.own ? g : whole
+      if (amt > 0) out.push({ g, agent_id: g.agent_id, amount: Math.round(amt), past: g.event_date <= t, paid_on: mark.commission_paid_on || null, kept: !!mark.commission_kept })
+    }
   }
   return out.sort((a, b) => b.g.event_date.localeCompare(a.g.event_date))
 }
@@ -87,9 +93,13 @@ export function owedToSingers(db) {
   const t = today(); const clients = [], held = []
   for (const g of db.gigs) {
     if (!BOOKED.includes(g.status)) continue
-    const lead = g.singers[0]; const m = gigMoney(g, lead, db.singers.find((x) => x.id === lead?.singer_id))
-    if (g.event_date <= t && m.balance > 0 && g.status !== 'settled' && g.checkin !== 'paid') clients.push({ g, amount: m.balance, days: Math.round((parse(t) - parse(g.event_date)) / 864e5) })
-    for (const p of g.payments || []) if (['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on) held.push({ g, p, amount: Number(p.amount) })
+    for (const v of sidesOf(g)) {
+      const lead = v.singers[0]; const m = gigMoney(g, lead, db.singers.find((x) => x.id === lead?.singer_id))
+      // The singer's "paid" check-in can't speak for someone else's booking
+      const said = g.checkin === 'paid' && sidesOf(g).length === 1
+      if (g.event_date <= t && m.balance > 0 && g.status !== 'settled' && !said) clients.push({ g: v, amount: m.balance, days: Math.round((parse(t) - parse(g.event_date)) / 864e5) })
+    }
+    for (const p of g.payments || []) if (['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on) held.push({ g: sideView(g, p.for), p, amount: Number(p.amount) })
   }
   return { clients: clients.sort((a, b) => b.days - a.days), held }
 }

@@ -33,7 +33,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
 
   const hits = q.trim()
     ? active.filter((g) => {
-        const hay = [g.title, contact(g.client_id)?.name, contact(g.client_id)?.phone, contact(g.agent_id)?.name, g.chosson, g.kallah].join(' ').toLowerCase()
+        const hay = [g.title, contact(g.client_id)?.name, contact(g.client_id)?.phone, contact(g.agent_id)?.name, g.chosson, g.kallah, ...g.singers.flatMap((r) => [contact(r.booking?.client_id)?.name, contact(r.booking?.client_id)?.phone, contact(r.booking?.agent_id)?.name])].join(' ').toLowerCase()
         return hay.includes(q.toLowerCase())
       })
     : null

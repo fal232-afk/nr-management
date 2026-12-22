@@ -39,8 +39,22 @@ export default function EditBooking({ g, close }) {
     if (title.trim() !== g.title) notes.push(`title → ${title.trim()}`)
     if (!notes.length) return close()
     // Money the replaced singer already has shows as held by him until it's passed on
-    const payments = withOld.length ? g.payments.map((p) => (heldByGone(p) ? { ...p, received_by: 'other', holder: oldNames, passed_on: undefined } : p)) : g.payments
-    updateGig(g.id, { event_date: date, singers: rows, event_type: type, title: title.trim(), payments,
+    let payments = withOld.length ? g.payments.map((p) => (heldByGone(p) ? { ...p, received_by: 'other', holder: oldNames, passed_on: undefined } : p)) : g.payments
+    // A one-for-one swap hands the separate booking to the new singer
+    let extra = {}
+    if (swap) {
+      const was = g.singers.find((r) => r.singer_id === gone[0])
+      if (was?.booking) rows.forEach((r, i) => { if (r.singer_id === added[0]) rows[i] = { ...r, booking: was.booking, invoices: was.invoices, contract: was.contract } })
+      payments = payments.map((p) => (p.for === gone[0] ? { ...p, for: added[0] } : p))
+    }
+    // The first singer always carries the gig's main booking
+    if (rows[0]?.booking) {
+      const { booking, invoices, contract, ...first } = rows[0]
+      payments = payments.map((p) => (p.for === first.singer_id ? { ...p, for: undefined } : p))
+      rows[0] = first
+      extra = { client_id: null, agent_id: null, agent_commission_pct: null, agent_commission_flat: null, ...booking, invoices: invoices || [], contract: contract || null }
+    }
+    updateGig(g.id, { ...extra, event_date: date, singers: rows, event_type: type, title: title.trim(), payments,
       with_chuppah: type === 'Wedding' ? (g.event_type === 'Wedding' ? g.with_chuppah : null) : false,
       ...(date !== g.event_date ? { moved_from: g.event_date, moved_on: today() } : {}) }, `${user.name}: ${notes.join(' · ')}`)
     close()
