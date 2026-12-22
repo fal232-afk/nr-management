@@ -4,7 +4,6 @@ import { useStore, visibleGigs } from '../lib/store.jsx'
 import { today, iso, nice, hebrew } from '../lib/dates.js'
 import { Header, GigCard, Avatar } from '../components/ui.jsx'
 import Traffic from './office/Traffic.jsx'
-import { liveCalls } from '../lib/traffic.js'
 
 // Remember where the office was, so coming back from a gig or a call lands on the same spot
 const remembered = () => { try { return JSON.parse(sessionStorage.getItem('nr-cal')) || {} } catch { return {} } }
@@ -27,9 +26,6 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
     .filter((g) => !office || g.singers.some((s) => !off[s.singer_id]))
   const byDate = {}
   gigs.forEach((g) => { (byDate[g.event_date] ||= []).push(g) })
-  // Hot dates: how many calls asked about each date (office only)
-  const calls = {}
-  if (office) liveCalls(db).forEach((c) => (c.dates || []).forEach((d) => { (calls[d] ||= []).push(c) }))
 
   const first = month.getDay()
   const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
@@ -82,7 +78,6 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
               {cells.map((d, i) => d ? (
                 <button key={d} className={d === sel ? 'sel' : ''} onClick={() => setSel(d)} aria-label={nice(d)} style={{ position: 'relative' }}>
                   <span style={d === today() ? { background: 'var(--navy)', color: '#fff', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' } : undefined}>{Number(d.slice(8))}</span>
-                  {calls[d] && <span style={{ position: 'absolute', top: 2, right: 3, fontSize: 9, fontWeight: 700, color: '#fff', background: '#D9822B', borderRadius: 6, padding: '0 4px', lineHeight: '13px' }}>{calls[d].length}</span>}
                   <span style={{ display: 'flex', gap: 2 }}>
                     {(byDate[d] || []).map((g) => (
                       <span key={g.id} className="dot" style={g.status === 'hold' ? { border: `2px solid ${colorOf(g)}` } : g.status === 'inquiry' ? { border: `2px dashed ${colorOf(g)}`, opacity: 0.8 } : { background: colorOf(g) }} />
@@ -95,17 +90,10 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
               <span className="row" style={{ gap: 6 }}><span className="dot" style={{ background: 'var(--navy)' }} />{t('Booked')}</span>
               <span className="row" style={{ gap: 6 }}><span className="dot" style={{ border: '2px solid var(--navy)' }} />{t('Hold')}</span>
               {office && <span className="row" style={{ gap: 6 }}><span className="dot" style={{ border: '2px dashed var(--navy)' }} />Inquiry</span>}
-              {office && <span className="row" style={{ gap: 6 }}><span style={{ fontSize: 9, fontWeight: 700, color: '#fff', background: '#D9822B', borderRadius: 6, padding: '0 4px' }}>2</span>Calls asking</span>}
             </div>
           </div>
           <p className="lbl">{nice(sel)} · {hebrew(sel)}</p>
           {office && onNewOn && <button className="btn small" style={{ whiteSpace: 'nowrap', fontSize: 13 }} onClick={() => onNewOn(sel)}>+ Inquiry, hold or booking on {nice(sel)}</button>}
-          {calls[sel] && (
-            <div className="card" style={{ borderColor: '#F0D29C', background: 'var(--note-bg)' }}>
-              <b>Hot date: {calls[sel].length} call{calls[sel].length > 1 ? 's' : ''} about this day</b>
-              {calls[sel].map((c) => <div key={c.id} className="mut">{c.caller} · {(c.singer_ids || []).map((id) => singer(id)?.name).join(', ')}{c.note ? ` · ${c.note}` : ''}</div>)}
-            </div>
-          )}
           {(byDate[sel] || []).length > 0 && <div className="rows">{(byDate[sel] || []).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={office} />)}</div>}
           {!(byDate[sel] || []).length && <p className="mut">{t('Nothing on this day.')}</p>}
           {(() => { const gone = visibleGigs(db, user).filter((g) => g.status === 'cancelled' && g.event_date === sel); return gone.length > 0 && <>

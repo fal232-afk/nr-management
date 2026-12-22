@@ -2,7 +2,7 @@ import { useStore } from '../lib/store.jsx'
 
 // Demo sign-in. With Supabase connected this becomes email + password (accounts made by the office).
 // The team picture: each face is a button. Boxes are [left, top, width, height] in the
-// original 1932px artwork, of which roster.jpg is the part from (270, 90), 1370 x 1680.
+// original 1932px artwork, of which roster.jpg is the part from (200, 40), 1520 x 1860.
 const FACES = {
   s1: [780, 130, 360, 490],
   s2: [380, 340, 330, 520],
@@ -11,8 +11,8 @@ const FACES = {
   s6: [465, 880, 240, 340],
   s4: [955, 810, 380, 540],
 }
-const px = (x) => `${((x - 270) / 1370) * 100}%`
-const py = (y) => `${((y - 90) / 1680) * 100}%`
+const px = (x) => `${((x - 200) / 1520) * 100}%`
+const py = (y) => `${((y - 40) / 1860) * 100}%`
 
 export default function Login() {
   const { db, signIn, locked } = useStore()
@@ -33,27 +33,29 @@ export default function Login() {
   const enter = (s) => signIn({ role: 'singer', name: s.name, singer_id: s.id })
   const others = db.singers.filter((s) => !FACES[s.id])
   return (
-    <div className="app" style={{ minHeight: '100dvh', background: '#140D0C' }}>
-      <div className="page" style={{ paddingTop: 'calc(12px + env(safe-area-inset-top))', paddingBottom: 24, gap: 10, alignItems: 'center' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%', maxWidth: 420 }}>
+    <div className="app signin">
+      <div className="signin-glow" aria-hidden="true" style={{ backgroundImage: 'url(./roster.jpg)' }} />
+      <div className="page signin-page">
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
           {office.map(([n, role]) => (
-            <button key={n} onClick={() => signIn({ role: 'office', name: n })} aria-label={`Office · ${n}`}
-              style={{ minHeight: 48, borderRadius: 14, border: '1px solid rgba(255,236,190,.35)', background: 'rgba(255,255,255,.07)', color: '#FFEFC4', cursor: 'pointer' }}>
-              <b style={{ fontSize: 15 }}>{n}</b><span style={{ fontSize: 12, opacity: .7 }}> · {role}</span>
+            <button key={n} className="signin-office" onClick={() => signIn({ role: 'office', name: n })} aria-label={`Office · ${n}`}>
+              <b>{n}</b><span> · {role}</span>
             </button>
           ))}
         </div>
-        <div style={{ color: '#FFEFC4', opacity: .8, fontSize: 13 }}>Singers: tap your picture</div>
 
-        <div style={{ position: 'relative', width: 'min(100vw, 100%, max(300px, calc((100dvh - 130px) * 0.815)))', aspectRatio: '1370 / 1680' }}>
-          <img src="./roster.jpg" alt="NR Management, Leaders in Talent" style={{ width: '100%', height: '100%', display: 'block' }} />
+        <div className="signin-pic">
+          <img src="./roster.jpg" alt="NR Management, Leaders in Talent" />
           {db.singers.filter((s) => FACES[s.id]).map((s) => {
             const [x, y, w, h] = FACES[s.id]
-            return (
-              <button key={s.id} onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`} className="face"
-                  style={{ position: 'absolute', left: px(x), top: py(y), width: `${(w / 1370) * 100}%`, height: `${(h / 1680) * 100}%` }} />
-            )
+            return <button key={s.id} className="face" onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`}
+              style={{ position: 'absolute', left: px(x), top: py(y), width: `${(w / 1520) * 100}%`, height: `${(h / 1860) * 100}%` }} />
           })}
+        </div>
+
+        <div className="signin-welcome">
+          <h1 className="h">Welcome</h1>
+          <p>Singers, tap your picture to come in.</p>
         </div>
 
         {others.length > 0 && (
@@ -61,7 +63,7 @@ export default function Login() {
             {others.map((s) => <button key={s.id} className="chip" onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`}>{s.full_name}</button>)}
           </div>
         )}
-        <p style={{ textAlign: 'center', margin: 0, fontSize: 12, color: '#FFEFC4', opacity: .55 }}>Test version · sample data only</p>
+        <p className="signin-foot">Test version · sample data only</p>
       </div>
     </div>
   )
