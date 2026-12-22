@@ -1,3 +1,5 @@
+import { askingCount } from '../../lib/traffic.js'
+import { shabbosTimes, clockText } from '../../lib/shabbos.js'
 import { useMemo, useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
 import { nice, hebrew, today, addDays } from '../../lib/dates.js'
@@ -125,17 +127,18 @@ export default function NewGig({ done, open, presetSinger, presetDate, me, fromC
           <h2 className="h" style={{ fontSize: 22 }}>{me ? 'Which date?' : 'Which date and singer?'}</h2>
           <p className="mut" style={{ margin: 0 }}>{who?.name}</p>
           <DateField value={date} onChange={setDate} autoFocus strict />
+          {!me && date && (() => { const z = shabbosTimes(date, null, db); return z && <span className="mut" style={{ fontSize: 13 }}>🕯 {z.day === 5 ? `Friday: candle lighting ${clockText(z.candles)}` : `Saturday: Shabbos ends ${clockText(z.ends)}. Before that, vocals only`} (Brooklyn times)</span> })()}
           {me && date && !clashes.length && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>You're free on {nice(date)} ✓</span>}
           <div style={{ display: me ? 'none' : 'flex', flexDirection: 'column', gap: 8 }}>
             {db.singers.map((s) => {
-              const a = avail(s.id); const on = singers.includes(s.id)
+              const a = avail(s.id); const on = singers.includes(s.id); const asking = date && !a ? askingCount(db, s.id, date) : 0
               return (
                 <button key={s.id} onClick={() => { toggleSinger(s.id); setOverride(false) }}
                   style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', borderRadius: 14, padding: 8,
                     background: on ? s.color : '#fff', color: on ? '#fff' : 'var(--ink)', border: `2px solid ${on ? s.color : s.color + '55'}` }}>
                   <Avatar singer={s} size={44} ring={!on} />
                   <span style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{s.full_name || s.name}</b></span>
-                  {date && <span className={'pill ' + (!a ? 'ok' : a === 'on hold' ? 'hold' : 'due')}>{a || 'free'}</span>}
+                  {date && <span className={'pill ' + (!a ? 'ok' : a === 'on hold' ? 'hold' : 'due')}>{a || (asking ? `${asking} asking` : 'free')}</span>}
                   <span aria-hidden="true" style={{ width: 22, textAlign: 'center', fontSize: 16 }}>{on ? '✓' : ''}</span>
                 </button>
               )

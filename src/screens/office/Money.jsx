@@ -251,6 +251,7 @@ export function StatementDoc({ sid, periodKey, back, open, readOnly }) {
 function Owed({ open }) {
   const { db, singer, contact } = useStore()
   const { clients, held } = owedToSingers(db)
+  const names = (g) => g.singers.map((r) => singer(r.singer_id)?.name).join(' + ')
   return (<>
     <span className="mut" style={{ fontSize: 13 }}>Money that belongs to the singers. NR follows up, but it isn't NR income.</span>
     <div className="card">
@@ -258,7 +259,7 @@ function Owed({ open }) {
       {!clients.length && <span className="mut">Everyone paid.</span>}
       {clients.map(({ g, amount, days }) => (
         <button key={g.id + (g.own || '')} className="kv" onClick={() => open(g.id)} style={{ border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '8px 0', cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-          <span><b style={{ color: 'var(--ink)' }}>{g.title}</b><div className="mut" style={{ fontSize: 12 }}>{singer(g.singers[0]?.singer_id)?.name} · {nice(g.event_date)} · {contact(g.client_id || g.agent_id)?.name || '—'}</div></span>
+          <span><b style={{ color: 'var(--ink)' }}>{g.title}</b><div className="mut" style={{ fontSize: 12 }}>{names(g)} · {nice(g.event_date)} · {contact(g.client_id || g.agent_id)?.name || '—'}</div>{g.singers.length > 1 && <div className="mut" style={{ fontSize: 12 }}>One joint balance · fees: {g.singers.map((r) => `${singer(r.singer_id)?.name.split(' ')[0]} ${money(Number(r.final_fee || 0) + Number(r.overtime_amount || 0))}`).join(', ')}</div>}</span>
           <span style={{ textAlign: 'right' }}><b>{$(amount)}</b><div style={{ fontSize: 11, color: days > 30 ? 'var(--due)' : 'var(--muted)', fontWeight: 600 }}>{days}d</div></span>
         </button>
       ))}
@@ -268,7 +269,7 @@ function Owed({ open }) {
       {!held.length && <span className="mut">Nobody is holding singers' money.</span>}
       {held.map(({ g, p, amount }) => (
         <button key={p.id} className="kv" onClick={() => open(g.id)} style={{ border: 0, borderTop: '1px solid var(--soft)', background: 'none', padding: '8px 0', cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-          <span><b style={{ color: 'var(--ink)' }}>{p.holder || (p.received_by === 'agent' ? contact(g.agent_id)?.name : p.received_by)}</b><div className="mut" style={{ fontSize: 12 }}>{g.title} · {singer(g.singers[0]?.singer_id)?.name}{p.paid_on ? ` · since ${nice(p.paid_on)}` : ''}</div></span>
+          <span><b style={{ color: 'var(--ink)' }}>{p.holder || (p.received_by === 'agent' ? contact(g.agent_id)?.name : p.received_by)}</b><div className="mut" style={{ fontSize: 12 }}>{g.title} · {names(g)}{p.paid_on ? ` · since ${nice(p.paid_on)}` : ''}</div></span>
           <b>{$(amount)}</b>
         </button>
       ))}
@@ -278,6 +279,7 @@ function Owed({ open }) {
 
 function Agents({ open }) {
   const { db, contact, updateGig, singer } = useStore()
+  const names = (g) => g.singers.map((r) => singer(r.singer_id)?.name).join(' + ')
   const [aid, setAid] = useState(null)
   const y = today().slice(0, 4)
   const all = commissions(db)
@@ -308,7 +310,7 @@ function Agents({ open }) {
       {A.list.map((x) => (
         <div key={x.g.id + (x.g.own || '')} className="card" style={{ gap: 4 }}>
           <button className="kv" onClick={() => open(x.g.id)} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-            <span><b style={{ color: 'var(--ink)' }}>{x.g.title}</b><div className="mut" style={{ fontSize: 12 }}>{nice(x.g.event_date)} · {singer(x.g.singers[0]?.singer_id)?.name}</div></span><b>{$(x.amount)}</b>
+            <span><b style={{ color: 'var(--ink)' }}>{x.g.title}</b><div className="mut" style={{ fontSize: 12 }}>{nice(x.g.event_date)} · {names(x.g)}</div></span><b>{$(x.amount)}</b>
           </button>
           {!x.past ? <span className="pill">Upcoming</span> : x.paid_on
             ? <div className="kv"><span className="pill ok">{x.kept ? 'Agent kept it from the payment' : `Settled ${nice(x.paid_on)}`}</span><button className="link" style={{ color: 'var(--muted)', fontSize: 13 }} onClick={() => mark(x, { commission_paid_on: null, commission_kept: false })}>Undo</button></div>

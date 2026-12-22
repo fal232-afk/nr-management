@@ -22,3 +22,6 @@ export function trafficByDate(db, sid) {
 }
 
 export const heat = (n) => (n >= 5 ? ['#C9641A', '#fff'] : n >= 3 ? ['#F7C581', '#1B1E4B'] : n >= 1 ? ['#FDEBD3', '#1B1E4B'] : null)
+
+// How many are asking about a singer on a date (inquiries and open calls), the same on every screen
+export const askingCount = (db, sid, date) => (trafficByDate(db)[date] || []).filter((a) => a.singers.includes(sid) && !['Booked', 'Hold', 'Released', 'Closed'].includes(a.kind)).length

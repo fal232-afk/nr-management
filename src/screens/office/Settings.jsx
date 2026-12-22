@@ -1,3 +1,4 @@
+import { shabbosSettings } from '../../lib/shabbos.js'
 import { useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
 import { CONTRACT_TEMPLATE, CONTRACT_TEMPLATE_HE, PLACEHOLDERS } from '../../lib/contract.js'
@@ -12,6 +13,7 @@ export default function Settings({ back }) {
   const [text, setText] = useState(st.contract_template || CONTRACT_TEMPLATE)
   const [saved, setSaved] = useState(false)
   const days = st.songlist_days || { default: 21 }
+  const sh = shabbosSettings(db)
   const setDays = (type, v) => updateSettings({ songlist_days: { ...days, [type]: v === '' ? undefined : Number(v) * 7 } })
 
   return (
@@ -45,6 +47,15 @@ export default function Settings({ back }) {
             </span>
           </label>
         ))}
+      </div>
+
+      <div className="card">
+        <p className="lbl">Shabbos warnings</p>
+        <span className="mut">Times are worked out for the hall's area. Advice only, not a psak: check your own luach.</span>
+        {[['candle_before', 'Candle lighting, minutes before sunset', '18'], ['ends_after', 'Shabbos ends, minutes after sunset', 'nightfall'], ['travel_after', 'Travel and setup after Shabbos, minutes', '90']].map(([k, label, ph]) => (
+          <label key={k} className="kv" style={{ alignItems: 'center' }}><span>{label}</span>
+            <input className="input" style={{ width: 90, padding: 8 }} inputMode="numeric" placeholder={ph} value={sh[k] ?? ''} onChange={(e) => updateSettings({ shabbos: { ...sh, [k]: e.target.value === '' ? null : Number(e.target.value.replace(/\D/g, '')) } })} />
+          </label>))}
       </div>
 
       <div className="card">

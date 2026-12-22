@@ -1,3 +1,4 @@
+import { BOOKED } from '../../lib/books.js'
 import { useMemo, useState } from 'react'
 import { useStore, gigMoney } from '../../lib/store.jsx'
 import { gigTotals, sidesOf } from '../../lib/sides.js'
@@ -79,10 +80,13 @@ function Gigs({ open }) {
   }, [db, q, who, when, f, sort])
 
   const live = list.filter((g) => g.status !== 'cancelled')
-  const total = live.reduce((a, g) => a + fee(g), 0)
-  const nrTotal = live.reduce((a, g) => a + nr(g), 0)
+  // Only confirmed work is "booked". Holds and inquiries are possible money, shown apart.
+  const sumOf = (l) => ({ n: l.length, money: l.reduce((a, g) => a + fee(g), 0), nr: Math.round(l.reduce((a, g) => a + nr(g), 0)) })
+  const sure = sumOf(live.filter((g) => BOOKED.includes(g.status)))
+  const holds = sumOf(live.filter((g) => g.status === 'hold'))
+  const asks = sumOf(live.filter((g) => g.status === 'inquiry'))
 
-  const keyOf = (g) => group === 'month' ? monthKey(g.event_date) : group === 'singer' ? (singer(g.singers[0]?.singer_id)?.full_name || '—')
+  const keyOf = (g) => group === 'month' ? monthKey(g.event_date) : group === 'singer' ? (g.singers.map((r) => singer(r.singer_id)?.full_name).filter(Boolean).join(' + ') || '—')
     : group === 'venue' ? (venue(g.venue_id)?.name || 'No hall') : group === 'agent' ? (contact(g.agent_id)?.name || 'Direct') : group === 'type' ? g.event_type : ''
   const shown = list.slice(0, n)
   const groups = []
@@ -132,20 +136,24 @@ function Gigs({ open }) {
         </div>
       )}
 
-      <div className="mut" style={{ fontSize: 12.5, margin: '-4px 2px' }}><b style={{ color: 'var(--ink)' }}>{live.length} gig{live.length === 1 ? '' : 's'}</b> · {money(total)} booked · avg {money(live.length ? Math.round(total / live.length) : 0)} · NR {money(Math.round(nrTotal))}</div>
+      <div className="mut" style={{ fontSize: 12.5, margin: '-4px 2px' }}>
+        <div><b style={{ color: 'var(--ink)' }}>{sure.n} confirmed</b> · {money(sure.money)}{sure.n ? ` · avg ${money(Math.round(sure.money / sure.n))}` : ''} · NR {money(sure.nr)}</div>
+        {holds.n > 0 && <div>{holds.n} on hold · {money(holds.money)} possible · NR {money(holds.nr)}</div>}
+        {asks.n > 0 && <div>{asks.n} inquir{asks.n === 1 ? 'y' : 'ies'} · {money(asks.money)} asked about · NR {money(asks.nr)}</div>}
+      </div>
 
       {list.length === 0 && <p className="mut">Nothing matches. Try fewer filters.</p>}
       {groups.map((grp) => (
         <div key={grp.k || 'all'} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {group !== 'none' && (() => { const a = allIn(grp.k).filter((g) => g.status !== 'cancelled'); return (
-            <div className="sec" style={{ margin: '6px 2px 0' }}><span style={{ color: 'var(--title)' }}>{group === 'month' ? monthName(grp.k) : grp.k}</span><span>{a.length} · {money(a.reduce((x, g) => x + fee(g), 0))}</span></div>) })()}
+            <div className="sec" style={{ margin: '6px 2px 0' }}><span style={{ color: 'var(--title)' }}>{group === 'month' ? monthName(grp.k) : grp.k}</span><span>{a.length} · {money(sumOf(a.filter((g) => BOOKED.includes(g.status))).money)} confirmed</span></div>) })()}
           <div className="rows">{grp.items.map((g) => { const p = singer(g.singers[0]?.singer_id), v = venue(g.venue_id); return (
             <button key={g.id} onClick={() => open(g.id)} className="grow" style={{ boxShadow: `inset 4px 0 0 ${p?.color || 'var(--line)'}` }}>
               <Avatar singer={p} size={34} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 6 }}><b style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.title}</b><b style={{ fontSize: 14 }}>{money(fee(g))}</b></div>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 6 }}>
-                  <span className="mut" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nice(g.event_date)}, {g.event_date.slice(0, 4)} · {[v?.name, v?.region_sub].filter(Boolean).join(', ') || g.event_type}{g.singers.length > 1 ? ` · +${g.singers.length - 1}` : ''}</span>
+                  <span className="mut" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nice(g.event_date)}, {g.event_date.slice(0, 4)} · {[v?.name, v?.region_sub].filter(Boolean).join(', ') || g.event_type}{g.singers.length > 1 ? ` · ${g.singers.map((r) => singer(r.singer_id)?.name.split(' ')[0]).join(' + ')}` : ''}</span>
                   {g.status !== 'confirmed' && <StatusPill gig={g} />}
                 </div>
               </div>

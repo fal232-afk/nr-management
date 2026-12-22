@@ -1,5 +1,5 @@
 // Sample data for demo mode (no database connected yet). Clients, halls and amounts are made up.
-import { today, addDays } from './dates.js'
+import { today, addDays, parse } from './dates.js'
 import { buildSlots } from './songTemplate.js'
 import { SONGS as BANK1, songsFor } from './songBank.js'
 import { MORE_SONGS } from './songBank2.js'
@@ -195,6 +195,8 @@ export function makeDemo() {
   const old = gigs.find((g) => g.id.startsWith('h') && g.singers[0].singer_id === 's2')
   if (old) old.feedback = [{ id: 'f2', by: 'singer', singer_id: 's2', name: 'Shloime D.', at: old.event_date, client: 'tough', crowd: 'easy', venue: 'ok', tags: ['Client pushed for free overtime'], note: 'Father argued about every minute.' }]
 
+  realWeek(gigs, t)
+
   const settings = {
     songlist_days: { default: 21, Concert: 56 },
     contract_template: null, // null = NR's standard text
@@ -218,4 +220,23 @@ export function addSamples(db) {
     times: [], musicians: [], payments: [], expenses: [], addons: [], song_list: 'none', log: [{ at: addDays(t, -2), text: 'Yehuda: hold for Levy' }],
   }
   return { ...db, contacts, gigs: [...db.gigs, g] }
+}
+
+// Sample dates that make sense: nothing with a band on Friday or Shabbos.
+function realWeek(gigs, t) {
+  const day = (d) => parse(d).getDay()
+  const busy = (d, g) => gigs.some((x) => x !== g && x.event_date === d && x.singers.some((r) => g.singers.some((s) => s.singer_id === r.singer_id)))
+  for (const g of gigs) {
+    if (![5, 6].includes(day(g.event_date))) continue
+    const past = g.event_date < t
+    const spots = [1, -2, 2, -3, -4, 3].map((n) => addDays(g.event_date, n)).filter((d) => ![5, 6].includes(day(d)) && (past ? d < t : d > t))
+    const to = spots.find((d) => !busy(d, g)) || spots[0]
+    if (to) g.event_date = to
+  }
+  // Real Shabbos work: vocals only on Shabbos, a full band Motzei Shabbos
+  let sat = addDays(t, (6 - day(t) + 7) % 7 || 7)
+  const add = (n, x) => { gigs.push({ times: [], payments: [], musicians: [], expenses: [], addons: [], log: [], song_list: 'none', status: 'confirmed', with_chuppah: false, community: 'Chassidish', ...x, id: 'sh' + n, event_date: sat }); sat = addDays(sat, 7) }
+  add(1, { title: 'Friedman Shabbos Sheva Brachos', event_type: 'Sheva brachos', venue_id: 'v6', agreed: { start: '12:30', hours: 2 }, singers: [{ singer_id: 's2', final_fee: 2800 }], musicians: [{ id: 'sh1c', role: 'choir', name: 'Zemiros Boys', size: '4 boys', booked: 'client' }] })
+  add(2, { title: 'Gold Melave Malka', event_type: 'Dinner', venue_id: 'v3', agreed: { start: '21:00', hours: 3 }, singers: [{ singer_id: 's1', final_fee: 3500 }], musicians: [{ id: 'sh2b', role: 'lead', name: 'Neginah Band', size: '6 pc', booked: 'client' }] })
+  add(3, { title: 'Braun Motzei Shabbos Vort', event_type: 'Vort / L’chaim', venue_id: 'v5', agreed: { start: '18:00', hours: 2 }, singers: [{ singer_id: 's4', final_fee: 2200 }], musicians: [{ id: 'sh3b', role: 'lead', name: 'Yanky K. One-Man Band', booked: 'client' }] })
 }

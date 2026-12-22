@@ -1,3 +1,4 @@
+import { askingCount } from '../../lib/traffic.js'
 import { useEffect, useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
 import { today, addDays, nice, hebrew, daysBetween, parse } from '../../lib/dates.js'
@@ -43,7 +44,8 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
     const day = active.filter((x) => x.event_date === date && x.singers.some((s) => s.singer_id === sid))
     if (day.some((x) => !['hold', 'inquiry'].includes(x.status))) return ['booked', 'due']
     if (day.some((x) => x.status === 'hold')) return ['on hold', 'hold']
-    if (day.length) return ['free · asked about', 'ok']
+    const asking = askingCount(db, sid, date)
+    if (asking) return [`${asking} asking`, 'ok']
     return ['free', 'ok']
   }
 
@@ -78,7 +80,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
                   <button key={s.id} onClick={() => setPicked(picked === s.id ? null : s.id)} aria-pressed={picked === s.id} aria-label={`${s.full_name || s.name}: ${txt}`} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, border: 0, background: 'none', padding: '2px 0', cursor: 'pointer', color: 'inherit' }}>
                     <span style={{ position: 'relative', borderRadius: '50%', outline: picked === s.id ? `3px solid ${s.color}` : 'none', outlineOffset: 2 }}><Avatar singer={s} size={46} /><span style={{ position: 'absolute', right: -1, bottom: -1, width: 14, height: 14, borderRadius: 7, background: dot, border: '2px solid var(--card)' }} /></span>
                     <b className="one" style={{ fontSize: 12, color: s.color, maxWidth: '100%' }}>{s.name.split(' ')[0]}</b>
-                    <span className="one" style={{ fontSize: 10.5, fontWeight: 600, color: dot, maxWidth: '100%' }}>{txt.replace('free · asked about', 'asked')}</span>
+                    <span className="one" style={{ fontSize: 10.5, fontWeight: 600, color: dot, maxWidth: '100%' }}>{txt}</span>
                   </button>
                 )
               })}

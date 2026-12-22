@@ -1,3 +1,4 @@
+import ShabbosWarnings from '../components/ShabbosWarnings.jsx'
 import { useState } from 'react'
 import { isSplit, sidesOf, sideView, sideTotals, gigTotals, allInvoices, allContracts } from '../lib/sides.js'
 import { useStore, gigMoney, agreedText, managerOf, songListDays } from '../lib/store.jsx'
@@ -193,6 +194,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
           <span className="mut" style={{ fontSize: 12 }}>Fix anything below, then tap Looks right.</span>
           <button className="btn" onClick={() => set({ review: 'ok', reviewed_by: user.name, reviewed_on: today() }, 'checked the singer\'s booking ✓')}>Looks right ✓</button>
         </div>) })()}
+      {office && <ShabbosWarnings g={g} />}
       {!office && g.review === 'pending' && <span className="pill hold" style={{ alignSelf: 'flex-start' }}>{t('Sent to the office — waiting for them to check')}</span>}
       {!office && g.review === 'ok' && g.added_by && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>{t('Checked by the office')} ✓</span>}
       {!office && ['inquiry', 'hold'].includes(g.status) && g.event_date >= today() && (

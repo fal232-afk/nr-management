@@ -17,8 +17,29 @@ const nextOf = (m, d) => {
   return thisYear && thisYear >= today() ? thisYear : valid(t.getFullYear() + 1, m, d)
 }
 
+// Adar typed any way: "Adar 1", "Adar Rishon", "Adar Sheni", "אדר א׳", "אדר ב׳" → one spelling
+const clean = (input) => {
+  let s = (input || '').trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/[׳'’]/g, '').replace(/,/g, ' ').replace(/\s+/g, ' ')
+  s = s.replace(/אדר (א|ראשון)(?= |$)/, 'adar i').replace(/אדר (ב|שני)(?= |$)/, 'adar ii').replace(/אדר/, 'adar')
+  s = s.replace(/adar[ -](rishon|alef|aleph|a)(?= |$)/, 'adar i').replace(/adar[ -](sheni|shaini|sheini|beis|bet|b)(?= |$)/, 'adar ii')
+  // "15 Adar 2" or "Adar 2 15": the 1 or 2 is which Adar, because the day is the other number
+  s = s.replace(/^(\d{1,2}) adar ([12])$/, (_, d, n) => `${d} adar ${n === '1' ? 'i' : 'ii'}`).replace(/^adar ([12]) (\d{1,2})$/, (_, n, d) => `adar ${n === '1' ? 'i' : 'ii'} ${d}`)
+  return s
+}
+const nextHebrew = (wants) => { for (let i = 0; i < 800; i++) { const d = addDays(today(), i); if (wants.includes(hebrew(d))) return d } return null }
+
+// Plain "15 Adar" in a leap year could be either Adar: give both dates so the person picks
+export function adarChoices(input) {
+  const m = clean(input).match(/^(?:(\d{1,2}) adar|adar (\d{1,2}))$/)
+  if (!m) return null
+  const day = +(m[1] || m[2])
+  const first = nextHebrew([`${day} Adar`, `${day} Adar I`, `${day} Adar II`])
+  if (!first || hebrew(first) === `${day} Adar`) return null
+  return [['Adar I', nextHebrew([`${day} Adar I`])], ['Adar II', nextHebrew([`${day} Adar II`])]].filter(([, d]) => d)
+}
+
 export function parseDate(input) {
-  const s = (input || '').trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/,/g, ' ').replace(/\s+/g, ' ')
+  const s = clean(input)
   if (!s) return null
   if (s === 'today') return today()
   if (s === 'tomorrow') return addDays(today(), 1)
@@ -39,11 +60,8 @@ export function parseDate(input) {
     const re = new RegExp(`^(?:(\\d{1,2}) ${key}|${key} (\\d{1,2}))$`)
     if ((m = s.match(re))) {
       const day = +(m[1] || m[2]); const want = `${day} ${HEB[key]}`
-      for (let i = 0; i < 400; i++) {
-        const d = addDays(today(), i); const h = hebrew(d)
-        if (h === want || (HEB[key] === 'Adar' && h === `${day} Adar I`)) return d
-      }
-      return null
+      if (HEB[key] === 'Adar' && adarChoices(s)) return null // ask which Adar
+      return nextHebrew([want])
     }
   }
 
