@@ -1,10 +1,10 @@
 import { useStore } from '../../lib/store.jsx'
 import { today, iso, nice, hebrew, parse } from '../../lib/dates.js'
 import { Avatar, SingerChip } from '../../components/ui.jsx'
-import { trafficByDate, heat } from '../../lib/traffic.js'
+import { trafficByDate, heat, notWaiting } from '../../lib/traffic.js'
 
-const TAG = { Call: ['#8A5300', '#FFF1D6'], Inquiry: ['#2E3192', '#E9EAF7'], Hold: ['#fff', '#A85F12'], Booked: ['#fff', '#1E6B43'], Released: ['#4A4F63', '#E4E6EE'] }
-const ORDER = ['Booked', 'Hold', 'Inquiry', 'Call', 'Released']
+const TAG = { Call: ['#8A5300', '#FFF1D6'], Inquiry: ['#2E3192', '#E9EAF7'], Hold: ['#fff', '#A85F12'], Booked: ['#fff', '#1E6B43'], Released: ['#4A4F63', '#E4E6EE'], Closed: ['#4A4F63', '#E4E6EE'] }
+const ORDER = ['Booked', 'Hold', 'Inquiry', 'Call', 'Released', 'Closed']
 
 export default function Traffic({ month, shift, sid, setSid, day, setDay, open, onLogCall, onMakeInquiry }) {
   const { db, singer, contact } = useStore()
@@ -23,7 +23,7 @@ export default function Traffic({ month, shift, sid, setSid, day, setDay, open, 
       const person = c ? contact(c.contact_id) : contact(g.client_id) || contact(g.agent_id)
       const phone = person?.phone || c?.phone
       const name = c ? c.caller : g.title
-      const sub = c ? c.note : a.kind === 'Released' ? [person?.name, g.cancelled_reason].filter(Boolean).join(' · ') : person?.name
+      const sub = c ? [c.lost_reason, c.note].filter(Boolean).join(' · ') : a.kind === 'Released' ? [person?.name, g.cancelled_reason].filter(Boolean).join(' · ') : person?.name
       const body = <>
         <span style={{ fontSize: 11, fontWeight: 700, color: fg, background: bg, borderRadius: 6, padding: '3px 0', width: 52, textAlign: 'center', flex: 'none' }}>{a.kind}</span>
         <span style={{ flex: 1, minWidth: 0 }}><b className="one" style={{ fontSize: 14 }}>{name}</b>{sub && <span className="one mut" style={{ fontSize: 12 }}>{sub}</span>}{c && <span className="mut" style={{ fontSize: 11, display: 'block' }}>called {nice(c.at)}</span>}</span>
@@ -37,10 +37,10 @@ export default function Traffic({ month, shift, sid, setSid, day, setDay, open, 
           </div>
     }
     const status = (list) => {
-      const waiting = list.filter((a) => !['Booked', 'Released'].includes(a.kind)).length
+      const waiting = list.filter((a) => !notWaiting(a.kind)).length
       if (list.some((a) => a.kind === 'Booked')) return [waiting ? `Booked · ${waiting} waiting` : 'Booked', 'var(--due)']
       if (list.some((a) => a.kind === 'Hold')) return [`On hold${waiting > 1 ? ` · ${waiting - 1} more` : ''}`, 'var(--hold)']
-      return [waiting ? `Free · ${waiting} asking` : 'Free · hold released', 'var(--muted)']
+      return [waiting ? `Free · ${waiting} asking` : 'Free · nobody waiting', 'var(--muted)']
     }
     const Group = ({ head, list, color }) => (
       <div className="card" style={{ padding: 0, gap: 0, overflow: 'hidden', borderInlineStart: `4px solid ${color}` }}>
@@ -111,9 +111,10 @@ export default function Traffic({ month, shift, sid, setSid, day, setDay, open, 
       {!busy.length && <p className="mut">Nobody is waiting on a date this month.</p>}
       {busy.length > 0 && <div className="rows">{busy.map(([d, list]) => {
         const per = db.singers.map((s) => [s, list.filter((a) => a.singers.includes(s.id)).length]).filter(([s, n]) => n && (!sid || s.id === sid)).sort((a, b) => b[1] - a[1])
-        const booked = db.singers.filter((s) => list.some((a) => a.kind === 'Booked' && a.singers.includes(s.id)) && list.some((a) => !['Booked', 'Released'].includes(a.kind) && a.singers.includes(s.id)))
-        const waiting = list.filter((a) => !['Booked', 'Released'].includes(a.kind)).length
+        const booked = db.singers.filter((s) => list.some((a) => a.kind === 'Booked' && a.singers.includes(s.id)) && list.some((a) => !notWaiting(a.kind) && a.singers.includes(s.id)))
+        const waiting = list.filter((a) => !notWaiting(a.kind)).length
         const gone = list.filter((a) => a.kind === 'Released').length
+        const closed = list.filter((a) => a.kind === 'Closed').length
         return (
           <button key={d} onClick={() => setDay(d)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', border: 0, background: 'none', color: 'inherit', font: 'inherit', textAlign: 'start', cursor: 'pointer', width: '100%' }}>
             <span style={{ width: 62, flex: 'none', lineHeight: 1.2 }}><b style={{ fontSize: 14 }}>{parse(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><span className="mut" style={{ fontSize: 11, display: 'block' }}>{hebrew(d)}</span></span>
@@ -122,7 +123,7 @@ export default function Traffic({ month, shift, sid, setSid, day, setDay, open, 
                 {per.slice(0, 4).map(([s, n]) => <span key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}><Avatar singer={s} size={26} /><b style={{ fontSize: 12 }}>×{n}</b></span>)}
                 {!per.length && <span className="mut" style={{ fontSize: 13 }}>Any singer</span>}
               </span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: booked.length ? 'var(--due)' : 'var(--muted)' }}>{booked.length ? `${booked.map(first).join(', ')} booked, others still asking` : [waiting && `${waiting} waiting`, gone && `${gone} released`].filter(Boolean).join(' · ') || 'Booked'}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: booked.length ? 'var(--due)' : 'var(--muted)' }}>{booked.length ? `${booked.map(first).join(', ')} booked, others still asking` : [waiting && `${waiting} waiting`, gone && `${gone} released`, closed && `${closed} closed`].filter(Boolean).join(' · ') || 'Booked'}</span>
             </span>
             <b className="h" style={{ fontSize: 22 }}>{list.length}</b>
           </button>
