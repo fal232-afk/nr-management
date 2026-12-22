@@ -2,7 +2,7 @@ import { useT } from '../lib/i18n.js'
 import { useEffect, useState } from 'react'
 import { useStore, visibleGigs } from '../lib/store.jsx'
 import { today, iso, nice, hebrew } from '../lib/dates.js'
-import { Header, GigCard, Avatar } from '../components/ui.jsx'
+import { Header, GigCard, SingerChip } from '../components/ui.jsx'
 import Traffic from './office/Traffic.jsx'
 
 // Remember where the office was, so coming back from a gig or a call lands on the same spot
@@ -54,12 +54,7 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
 
       {office && view !== 'traffic' && (
         <div className="chips">
-          {db.singers.map((s) => (
-            <button key={s.id} className="chip" style={{ opacity: off[s.id] ? 0.4 : 1, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px 4px 4px', borderColor: s.color, color: s.color }}
-              onClick={() => setOff({ ...off, [s.id]: !off[s.id] })}>
-              <Avatar singer={s} size={22} />{s.name.split(' ')[0]}
-            </button>
-          ))}
+          {db.singers.map((s) => <SingerChip key={s.id} s={s} dim={off[s.id]} onClick={() => setOff({ ...off, [s.id]: !off[s.id] })} />)}
         </div>
       )}
 

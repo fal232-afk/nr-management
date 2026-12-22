@@ -5,6 +5,7 @@ import { long, hebrew } from '../lib/dates.js'
 import { buildSlots } from '../lib/songTemplate.js'
 import { tr, hebrewHe, longHe } from '../lib/i18n.js'
 import SongList from './SongList.jsx'
+import ReadyLists from '../components/ReadyLists.jsx'
 
 // What the client sees from the link: no login, only this gig's song list.
 // (Demo: link uses the gig id. Live: a private token per gig.)
@@ -33,6 +34,8 @@ export default function ClientLink({ gigId, backToApp }) {
         <h1 className="h" style={{ fontSize: 26 }}>{g.title}</h1>
         <p className="mut" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>{lang === 'he' ? t("Here's how the night flows, in order. Add only what you want — anything you leave empty is the singer's choice. It saves as you go.") : `Here's how the night flows, in order. Add only what you want — anything you leave empty is ${first}'s choice. It saves as you go.`}</p>
       </div>
+      {!locked && <ReadyLists playlists={db.playlists} bank={(db.songs || []).filter((x) => !x.owner)} slots={slots} style={g.community} t={t}
+        onUse={(x) => updateGig(g.id, { slots: x, song_list: g.song_list === 'received' ? 'received' : 'started' })} />}
       <SongList noKeys slots={slots} singerName={first} locked={locked} t={t} bank={(db.songs || []).filter((x) => !x.owner)} who={lang === 'he' ? 'הלקוח' : 'Client'}
         onChange={(x) => updateGig(g.id, { slots: x, song_list: g.song_list === 'received' ? 'received' : 'started' })}
         dontPlay={g.dont_play || []} onDontPlay={(d) => updateGig(g.id, { dont_play: d })} />

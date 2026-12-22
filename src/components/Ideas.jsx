@@ -61,7 +61,7 @@ export default function Ideas({ moment: m0 = 'chuppah', style: s0 = null, onUse,
                   <input className="input" autoFocus placeholder={t('Playlist name')} value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1 }} />
                   <button className="btn small" onClick={() => save(lines)}>{t('Save')}</button>
                 </div>
-              ) : <button className="btn ghost small" style={{ flex: 1, minWidth: 110 }} onClick={() => { setNaming(id); setName(title.replace(/ · .*/, '')) }}>{office ? t('Save as NR playlist') : t('Save to my playlists')}</button>}
+              ) : <button className="btn ghost small" style={{ flex: 1, minWidth: 110 }} onClick={() => { setNaming(id); setName(id.startsWith('g') ? `${mName} ideas` : title.replace(/ · .*/, '')) }}>{office ? t('Save as NR playlist') : t('Save to my playlists')}</button>}
               {canDelete && <button className="link" style={{ color: 'var(--due)', fontSize: 13 }} onClick={() => setPlaylists((all) => all.filter((p) => p.id !== id))}>{t('Delete')}</button>}
             </div>
           </div>

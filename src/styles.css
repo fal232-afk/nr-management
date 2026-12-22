@@ -191,3 +191,11 @@ html[data-duo][data-wide][data-app] div[style*="inset: 0"] { padding-top: var(--
 html[data-layout] .app.signin { max-width: none; margin: 0; padding: 0; }
 html[data-layout] .app.signin::before { display: none; }
 html:has(.app.signin), html:has(.app.signin) body { background: #16100e; }
+/* draggable divider between the two sides */
+.split > .pane-list { border-right: 0; }
+.divider { flex: none; width: 28px; margin: 0 -14px; position: relative; z-index: 15; display: flex; align-items: center; justify-content: center; cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.divider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line); }
+.divider span { position: relative; width: 6px; height: 48px; border-radius: 6px; background: var(--field); }
+.divider.on::before, .divider:focus-visible::before { background: var(--navy); width: 2px; }
+.divider.on span, .divider:focus-visible span { background: var(--navy); }
+.divider:focus { outline: 0; }

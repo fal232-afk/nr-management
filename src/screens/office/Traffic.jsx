@@ -1,6 +1,6 @@
 import { useStore } from '../../lib/store.jsx'
 import { today, iso, nice, hebrew, parse } from '../../lib/dates.js'
-import { Avatar } from '../../components/ui.jsx'
+import { Avatar, SingerChip } from '../../components/ui.jsx'
 import { trafficByDate, heat } from '../../lib/traffic.js'
 
 const TAG = { Call: ['#8A5300', '#FFF1D6'], Inquiry: ['#2E3192', '#E9EAF7'], Hold: ['#fff', '#A85F12'], Booked: ['#fff', '#1E6B43'] }
@@ -80,14 +80,8 @@ export default function Traffic({ month, shift, sid, setSid, day, setDay, open, 
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={() => setSid(null)} aria-pressed={!sid} style={{ width: 44, height: 44, borderRadius: 22, border: '2px solid var(--line)', background: sid ? 'none' : 'var(--navy)', color: sid ? 'var(--muted)' : '#fff', fontWeight: 700, cursor: 'pointer' }}>All</button>
-        {db.singers.map((s) => (
-          <button key={s.id} onClick={() => setSid(sid === s.id ? null : s.id)} aria-pressed={sid === s.id} aria-label={first(s)}
-            style={{ border: 0, padding: 0, background: 'none', borderRadius: '50%', cursor: 'pointer', opacity: sid && sid !== s.id ? 0.35 : 1, outline: sid === s.id ? `3px solid ${s.color}` : 'none', outlineOffset: 1 }}>
-            <Avatar singer={s} size={42} />
-          </button>
-        ))}
+      <div className="chips">
+        {db.singers.map((s) => <SingerChip key={s.id} s={s} dim={sid && sid !== s.id} pressed={sid === s.id} onClick={() => setSid(sid === s.id ? null : s.id)} />)}
       </div>
       <div className="card" style={{ padding: 10 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>

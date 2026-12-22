@@ -111,3 +111,13 @@ export function GigCard({ gig, onOpen, showSingers = true }) {
     </button>
   )
 }
+
+// One look for picking singers, on every calendar screen: face + name in a pill with his color.
+export function SingerChip({ s, dim, pressed, onClick }) {
+  return (
+    <button className="chip" aria-pressed={pressed} onClick={onClick}
+      style={{ opacity: dim ? 0.4 : 1, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px 4px 4px', borderColor: s.color, color: s.color, boxShadow: pressed ? `inset 0 0 0 2px ${s.color}` : 'none' }}>
+      <Avatar singer={s} size={22} />{s.name.split(' ')[0]}
+    </button>
+  )
+}

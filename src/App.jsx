@@ -7,6 +7,7 @@ import Home from './screens/office/Home.jsx'
 import Todo from './screens/office/Todo.jsx'
 import { today } from './lib/dates.js'
 import Overview from './components/Overview.jsx'
+import SplitPanes from './components/SplitPanes.jsx'
 import MyNumbers from './screens/singer/MyNumbers.jsx'
 import Payroll from './screens/office/Payroll.jsx'
 import { payrollState } from './lib/personal.js'
@@ -229,10 +230,7 @@ function Shell() {
   else if (gigId && doc === 'invoice') body = <Invoice gigId={gigId} back={() => setDoc(null)} />
   else if (gigId && doc === 'contract') body = <Contract gigId={gigId} back={() => setDoc(null)} />
   else if (splitTab) body = (
-    <div className="split">
-      <div className="pane-list">{tabBody}</div>
-      <div className="pane-detail">{gigId ? gigEl : <Overview open={open} go={go} singerId={office ? null : user.singer_id} />}</div>
-    </div>)
+    <SplitPanes left={tabBody} right={gigId ? gigEl : <Overview open={open} go={go} singerId={office ? null : user.singer_id} />} />)
   else if (gigId) body = gigEl
   else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); let d = null; try { d = sessionStorage.getItem('nr-free-date') } catch {} setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} />
   else body = tabBody

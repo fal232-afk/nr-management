@@ -268,6 +268,12 @@ const HE = {
   agreement: 'הסכם', Sign: 'חתימה', 'Your full legal name': 'שמך המלא', 'I agree to this agreement and sign it electronically.': 'אני מסכים/ה להסכם וחותם/ת עליו אלקטרונית.',
   'Sign agreement': 'חתימה על ההסכם', 'Sign here with your finger': 'חתמו כאן עם האצבע', Clear: 'ניקוי', 'A copy is saved with your booking.': 'עותק נשמר עם ההזמנה שלכם.',
   'Signed by': 'נחתם על ידי', on: 'ב-',
+  'Ready-made lists': 'רשימות מוכנות',
+  'Not sure what to pick? Start from one of ours, then change anything.': 'לא בטוחים מה לבחור? התחילו מאחת מהרשימות שלנו ושנו מה שתרצו.',
+  'Use this list': 'להשתמש ברשימה',
+  'This replaces songs you already picked. Tap again to replace.': 'זה יחליף שירים שכבר בחרתם. לחצו שוב להחלפה.',
+  'Yes, replace': 'כן, להחליף',
+  'Added to your list ✓': 'נוסף לרשימה שלכם ✓',
 }
 
 export const tr = (lang) => (s) => (lang === 'he' && HE[s]) || s
