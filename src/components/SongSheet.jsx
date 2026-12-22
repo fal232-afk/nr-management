@@ -214,7 +214,7 @@ export default function SongSheet({ base, own = {}, onChange, onClose, canEdit =
     setErr('')
   }
   return (
-    <div className="page" style={{ paddingBottom: 40 }}>
+    <div className="page">
       <button className="link" onClick={onClose} style={{ alignSelf: 'flex-start' }}>‹ {backLabel || t('Back')}</button>
       {info ? (
         <div className="card">

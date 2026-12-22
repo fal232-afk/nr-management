@@ -9,7 +9,7 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: I
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--blue); }
 .app { max-width: 520px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
-.page { flex: 1; padding: 14px 16px 96px; display: flex; flex-direction: column; gap: 14px; }
+.page { flex: 1; padding: 14px 16px calc(84px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .h { font-family: Oswald, sans-serif; font-weight: 600; color: var(--title); margin: 0; }
 .lbl { font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); margin: 0; }
 .mut { color: var(--muted); font-size: 13px; }

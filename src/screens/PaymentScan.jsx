@@ -92,7 +92,7 @@ export default function PaymentScan({ back, presetGig, open }) {
     : mine.filter((x) => x.status !== 'inquiry' && gigMoney(x, x.singers[0], singer(x.singers[0]?.singer_id)).balance > 0).sort((a, b) => near(a) - near(b)).slice(0, 4)
 
   return (
-    <div className="page" style={{ paddingBottom: 40 }}>
+    <div className="page">
       <div className="row" style={{ justifyContent: 'space-between' }}><button className="link" onClick={back}>‹ {t('Back')}</button><b>{t('Add payment')}</b><span style={{ width: 40 }} /></div>
 
       {g ? gigRow(g, () => { setGigId(null); set('to', ''); setSearch('') }, t('Change')) : (
