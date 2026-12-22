@@ -7,7 +7,23 @@ import { waiting } from './chat.js'
 
 // One list of everything the office has to do. Home and To-do both count from here,
 // so the numbers always match.
+// Snoozing or removing a line is remembered by its key. The signature lets it come back when something new happens.
+export const todoSig = (i) => (i.kind === 'msg' ? i.last.at : i.kind === 'stmt' ? i.rows.map((r) => r.key).join() : i.kind === 'pay' ? i.due : '')
+
 export function todoItems(db, user) {
+  const state = db.todo_state || {}
+  return allItems(db, user).flatMap((i) => {
+    const st = state[i.key]
+    if (!st || st.sig !== todoSig(i)) return [i]
+    if (st.removed) return []
+    return [{ ...i, due: st.until, snoozed: true }]
+  }).sort((a, b) => a.due.localeCompare(b.due))
+}
+
+// Lines somebody took off the list, so they can be brought back
+export const removedItems = (db, user) => allItems(db, user).filter((i) => { const st = (db.todo_state || {})[i.key]; return st?.removed && st.sig === todoSig(i) })
+
+function allItems(db, user) {
   const t = today()
   const singerOf = (id) => db.singers.find((s) => s.id === id)
   const gigMine = (g) => g.singers.some((s) => managerOf(singerOf(s.singer_id)) === user.name)
@@ -47,7 +63,7 @@ export function todoItems(db, user) {
   }
   // Yehuda's salary is late — only Nachman sees this
   if (user.name === 'Nachman') { const st = payrollState((db.payroll || {}).yehuda); if (st.late) items.push({ key: 'pay-yehuda', kind: 'pay', due: st.lastDue, mine: true, owed: st.owed }) }
-  return items.sort((a, b) => a.due.localeCompare(b.due))
+  return items
 }
 
 export const TODO_CHIPS = [

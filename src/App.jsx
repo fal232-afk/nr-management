@@ -159,6 +159,7 @@ function Shell() {
   const [gigId, setGigId] = useState(null)
   const [stage, setStage] = useState(false)
   const [todoChip, setTodoChip] = useState(null)
+  const [moneyAt, setMoneyAt] = useState(null)
   const [libStart, setLibStart] = useState(null)
   const [overlay, setOverlay] = useState(null) // 'new' | 'account' | 'statements'
   const [doc, setDoc] = useState(null) // 'invoice' | 'contract' on the open gig
@@ -178,7 +179,7 @@ function Shell() {
   const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i])
   const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
   const open = (id) => { setOverlay(null); setStage(false); setDoc(null); setGigId(id) }
-  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
+  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setMoneyAt(null); setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
   const openSinger = (id) => { setSingerFrom(gigId); setGigId(null); setOverlay(null); setSingerId(id) }
   // The test drive jumps around the app with these
   const nav = {
@@ -209,9 +210,9 @@ function Shell() {
   const tabBody =
     current === 'home' ? <Home open={open} go={go} onAvatar={onAvatar} onSinger={openSinger} onPay={() => setOverlay('pay')} onNewFor={(sid, d) => { setPreset(sid || null); setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} /> :
     current === 'library' ? office ? <Library key={libStart || 'gigs'} open={open} onAvatar={onAvatar} start={libStart} /> : <MyLibrary key={libStart || 'songs'} open={open} onAvatar={onAvatar} start={libStart} /> :
-    current === 'todo' ? <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={() => go('reports')} /> :
+    current === 'todo' ? <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={(sid, key) => { go('reports'); setMoneyAt({ sid, key }) }} /> :
     current === 'calendar' ? <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setFromCall(null); setOverlay('new') }} onLogCall={(d) => { setPresetDate(d); setOverlay('call') }} onMakeInquiry={(c) => { setFromCall(c); setOverlay('new') }} /> :
-    current === 'reports' ? <Money open={open} onAvatar={onAvatar} /> :
+    current === 'reports' ? <Money key={moneyAt?.key || 'm'} at={moneyAt} open={open} onAvatar={onAvatar} /> :
     current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} onPractice={() => go('library', 'practice')} /> :
     current === 'numbers' ? <MyNumbers open={open} onAvatar={onAvatar} /> :
     <Account asTab onAvatar={onAvatar} nav={nav} />

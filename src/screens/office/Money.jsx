@@ -14,10 +14,10 @@ const STATUS = { paid: ['Paid', 'ok'], partial: ['Part paid', 'hold'], overdue: 
 const SECTIONS = [['overview', 'Overview'], ['statements', 'Statements'], ['owed', 'Owed to singers'], ['agents', 'Agents'], ['expenses', 'Expenses'], ['reports', 'Reports'], ['export', 'Export']]
 
 // Money tab (office only): NR's own books. Singers' gig money is shown, never counted as NR income.
-export default function Money({ open, onAvatar, start }) {
-  const [sec, setSec] = useState(start || 'overview')
-  const [doc, setDoc] = useState(null) // { sid, key }
-  const [sid, setSid] = useState(null)
+export default function Money({ open, onAvatar, start, at }) {
+  const [sec, setSec] = useState(at ? 'statements' : start || 'overview')
+  const [doc, setDoc] = useState(at || null) // { sid, key }
+  const [sid, setSid] = useState(at?.sid || null)
   const seg = (
     <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
       {SECTIONS.map(([k, l]) => <button key={k} className={'chip' + (sec === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => { setSec(k); setDoc(null) }}>{l}</button>)}

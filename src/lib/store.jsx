@@ -100,6 +100,7 @@ export function StoreProvider({ children }) {
     song: (id) => (db.songs || []).find((s) => s.id === id),
     addSong: (s) => { const row = { id: 's' + Date.now(), moments: [], notes: [], ...s }; setDb((d) => ({ ...d, songs: [row, ...(d.songs || [])] })); return row },
     updateSong: (id, patch) => setDb((d) => ({ ...d, songs: (d.songs || []).map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
+    setTodoState: (key, st) => setDb((d) => { const next = { ...(d.todo_state || {}) }; if (st) next[key] = st; else delete next[key]; return { ...d, todo_state: next } }),
     updateSettings: (patch) => setDb((d) => ({ ...d, settings: { ...(d.settings || {}), ...patch } })),
     addReminder: (r) => setDb((d) => ({ ...d, reminders: [{ id: 'r' + Date.now(), done: false, loop: [], ...r }, ...(d.reminders || [])] })),
     updateReminder: (id, patch) => setDb((d) => ({ ...d, reminders: (d.reminders || []).map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
