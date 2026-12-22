@@ -137,14 +137,14 @@ html[data-layout="duo-open"] .tabs-in { gap: 2px; }
 
 /* iPhone Duo opened: the app fills the whole screen. Only the corner with iOS's time/battery bubble is kept clear:
    the gig header's color runs up under it, and full-width pages start just below it. */
-html[data-duo][data-wide] .gig-head { padding-top: calc(10px + env(safe-area-inset-top)) !important; }
+html[data-duo][data-wide] .gig-head { padding-top: calc(10px + var(--safe-top)) !important; }
 html[data-duo][data-wide] .pane-detail > .page { padding-top: 0; }
-html[data-duo][data-wide] .pane-empty { padding-top: env(safe-area-inset-top); }
-html[data-duo][data-wide] .app > .page { padding-top: calc(14px + env(safe-area-inset-top)); }
+html[data-duo][data-wide] .pane-empty { padding-top: var(--safe-top); }
+html[data-duo][data-wide] .app > .page { padding-top: calc(14px + var(--safe-top)); }
 html[data-duo][data-wide] .app > .page > :first-child, html[data-duo][data-wide] .pane-detail > .page > :not(.gig-head):first-child { padding-right: env(safe-area-inset-right); }
-html[data-duo][data-wide] .pane-detail > .page > :not(.gig-head):first-child { padding-top: env(safe-area-inset-top); }
-html[data-duo][data-wide] .stage-root > div > div:first-child { padding-top: calc(10px + env(safe-area-inset-top)) !important; padding-right: calc(14px + env(safe-area-inset-right)) !important; }
-html[data-duo][data-wide] .stage-root aside { top: calc(61px + env(safe-area-inset-top)) !important; height: calc(100dvh - 61px - env(safe-area-inset-top)) !important; }
+html[data-duo][data-wide] .pane-detail > .page > :not(.gig-head):first-child { padding-top: var(--safe-top); }
+html[data-duo][data-wide] .stage-root > div > div:first-child { padding-top: calc(10px + var(--safe-top)) !important; padding-right: calc(14px + env(safe-area-inset-right)) !important; }
+html[data-duo][data-wide] .stage-root aside { top: calc(61px + var(--safe-top)) !important; height: calc(100dvh - 61px - var(--safe-top)) !important; }
 
 /* Slim rows in one white block (cleanup, Dec 17) */
 .rows { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; flex: none; }
@@ -179,3 +179,15 @@ button.face:active, button.face:focus-visible { background: rgba(255, 236, 190, 
 .signin-welcome h1 { font-size: 30px; margin: 0; color: #FFEFC4; letter-spacing: .04em; }
 .signin-welcome p { margin: 4px 0 0; font-size: 14px; opacity: .8; }
 .signin-foot { margin: 0; font-size: 12px; color: #FFEFC4; opacity: .45; }
+/* Duo open, installed app: iOS swallows taps near the top edge, so every control starts below it.
+   The 64px is an estimate; raise it if the top still doesn't respond. */
+html[data-duo] { --safe-top: env(safe-area-inset-top); }
+html[data-duo][data-wide][data-app] { --safe-top: max(64px, env(safe-area-inset-top)); }
+html[data-duo][data-wide][data-app] .tabs { padding-top: var(--safe-top); }
+html[data-duo][data-wide][data-app] .split > .pane-list > .page { padding-top: var(--safe-top); }
+html[data-duo][data-wide][data-app] .app > .page:has(> .gig-head) { padding-top: 14px; }
+html[data-duo][data-wide][data-app] div[style*="inset: 0"] { padding-top: var(--safe-top); }
+/* sign-in has no menu: no room kept for it, and the dark carries to every edge */
+html[data-layout] .app.signin { max-width: none; margin: 0; padding: 0; }
+html[data-layout] .app.signin::before { display: none; }
+html:has(.app.signin), html:has(.app.signin) body { background: #16100e; }

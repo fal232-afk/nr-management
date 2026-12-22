@@ -12,6 +12,7 @@
       if (/iPhone/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 460) {
         var m = document.createElement('meta'); m.name = 'apple-mobile-web-app-status-bar-style'; m.content = 'black-translucent'; document.head.appendChild(m)
         document.documentElement.dataset.duo = '1'
+        if (navigator.standalone) document.documentElement.dataset.app = '1'
       }
     </script>
     <link rel="icon" type="image/png" href="./icon-192.png" />
