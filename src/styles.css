@@ -208,3 +208,11 @@ html:has(.app.signin), html:has(.app.signin) body { background: #16100e; }
   .counts > button { padding-left: 8px !important; padding-right: 6px !important; }
   .counts > button .mut > span { display: block; }
 }
+/* Narrow phones (360px and under): keep every singer's name whole */
+@media (max-width: 380px) {
+  .free-faces { column-gap: 0; }
+  .free-faces b { font-size: 11px !important; letter-spacing: -.3px; }
+}
+@media (max-width: 340px) {
+  .free-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
