@@ -76,7 +76,7 @@ export default function Traffic({ month, shift, sid, setSid, day, setDay, open, 
   // Busiest upcoming dates of the shown month: only ones where somebody is still waiting
   const busy = Object.entries(mine)
     .filter(([d, l]) => d.startsWith(prefix) && d >= t && l.some((a) => a.kind !== 'Booked'))
-    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 6)
 
   return (
     <>

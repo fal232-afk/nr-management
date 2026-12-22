@@ -5,6 +5,7 @@ import { LOCK } from './lock.js'
 import { addPersonal } from './samplePersonal.js'
 import { addPractice } from './practice.js'
 import { addChat } from './chat.js'
+import { addTraffic } from './sampleTraffic.js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { makeDemo, addSamples } from './demoData.js'
 import { addSampleBooks } from './books.js'
@@ -23,7 +24,7 @@ function tidy(d) {
 
 export function StoreProvider({ children }) {
   const [db, setDb] = useState(() => {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); return addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo())))))) } catch { return addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))))) }
+    try { const d = JSON.parse(localStorage.getItem(KEY)); return addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo()))))))) } catch { return addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))))) }
   })
   const [user, setUser] = useState(() => {
     try { const u = JSON.parse(localStorage.getItem(KEY + '-user')); return LOCK && u?.singer_id !== LOCK ? null : u } catch { return null }
@@ -43,7 +44,7 @@ export function StoreProvider({ children }) {
     locked: LOCK,
     signIn: (u) => { if (LOCK && u.singer_id !== LOCK) return; setUser(u) },
     signOut: () => setUser(null),
-    resetDemo: () => setDb(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))))),
+    resetDemo: () => setDb(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))))))),
     singer: (id) => db.singers.find((s) => s.id === id),
     contact: (id) => db.contacts.find((c) => c.id === id),
     venue: (id) => db.venues.find((v) => v.id === id),
