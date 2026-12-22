@@ -3,7 +3,7 @@ import { useStore } from '../../lib/store.jsx'
 import { addDays, today, nice } from '../../lib/dates.js'
 import DateField from '../../components/DateField.jsx'
 import { Avatar } from '../../components/ui.jsx'
-import { trafficByDate } from '../../lib/traffic.js'
+import { trafficByDate, SLOTS, AREAS } from '../../lib/traffic.js'
 
 // One screen: someone is only checking a date. Date + singer + who, done.
 export default function QuickCall({ done, presetDate }) {
@@ -14,6 +14,8 @@ export default function QuickCall({ done, presetDate }) {
   const [picked, setPicked] = useState(null)
   const [note, setNote] = useState('')
   const [back, setBack] = useState(0)
+  const [slot, setSlot] = useState('')
+  const [area, setArea] = useState('')
 
   const typed = who.trim().toLowerCase()
   const matches = !picked && typed.length > 1 ? db.contacts.filter((c) => (c.name + ' ' + (c.phone || '')).toLowerCase().includes(typed)).slice(0, 3) : []
@@ -29,7 +31,7 @@ export default function QuickCall({ done, presetDate }) {
     const isPhone = /^[\d\s()+.-]{7,}$/.test(who.trim())
     addCall({
       caller: picked?.name || who.trim() || 'Caller (no name)', contact_id: picked?.id || null,
-      phone: picked?.phone || (isPhone ? who.trim() : ''), dates: [date], singer_ids: singers, note: note.trim(),
+      phone: picked?.phone || (isPhone ? who.trim() : ''), dates: [date], singer_ids: singers, note: note.trim(), slot: slot || undefined, area: area || undefined,
       follow_up_on: back ? addDays(today(), back) : null, outcome: back ? 'open' : 'noted',
     })
     done()
@@ -58,6 +60,11 @@ export default function QuickCall({ done, presetDate }) {
       </div>
       <input className="input" placeholder="Name or phone (optional)" value={who} onChange={(e) => { setWho(e.target.value); setPicked(null) }} />
       {matches.map((c) => <button key={c.id} className="card" style={{ textAlign: 'left', cursor: 'pointer', padding: '8px 12px' }} onClick={() => { setPicked(c); setWho(c.name) }}><b>{c.name}</b><span className="mut">{c.phone}</span></button>)}
+      <p className="lbl">What time and where? <span className="mut">(skip if unknown)</span></p>
+      <div className="chips">
+        {Object.entries(SLOTS).map(([k, [l]]) => <button key={k} className={'chip' + (slot === k ? ' on' : '')} onClick={() => setSlot(slot === k ? '' : k)}>{l}</button>)}
+        <select className="chip" aria-label="Area" value={area} onChange={(e) => setArea(e.target.value)}><option value="">Area…</option>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
+      </div>
       <input className="input" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="chips">
         {[[0, 'No call-back'], [1, 'Call back tomorrow'], [3, 'In 3 days']].map(([n, l]) => <button key={n} className={'chip' + (back === n ? ' on' : '')} style={{ minHeight: 44 }} onClick={() => setBack(n)}>{l}</button>)}

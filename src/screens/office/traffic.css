@@ -1,0 +1,72 @@
+.tf { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tf > *, .tf-sheet > * { flex: none; }
+.tf-sm { font-size: 12.5px; } .tf-xs { font-size: 11.5px; }
+.tf-up { color: var(--ok); font-weight: 700; font-size: 11.5px; } .tf-down { color: var(--due); font-weight: 700; }
+.tf-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #2E3192; border-radius: 12px; color: #fff; overflow: hidden; margin-top: -6px; }
+.tf-pulse button { background: none; border: 0; color: inherit; padding: 7px 8px; text-align: left; min-height: 52px; cursor: pointer; }
+.tf-pulse button + button { border-left: 1px solid #ffffff22; }
+.tf-pulse b { display: block; font: 600 19px Oswald, Inter, sans-serif; } .tf-pulse span { display: block; font-size: 10.5px; opacity: .85; line-height: 1.2; }
+.tf-faces { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.tf-face { display: flex; align-items: center; gap: 5px; border: 1.5px solid var(--line); background: var(--card); border-radius: 30px; padding: 3px 10px 3px 3px; font-weight: 700; font-size: 12.5px; white-space: nowrap; min-height: 40px; cursor: pointer; flex: none; }
+.tf-face.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--card)); }
+.tf-arrow, .tf-x, .tf-go, .tf-dots { min-width: 44px; min-height: 44px; border: 0; background: none; cursor: pointer; font-size: 20px; color: var(--muted); }
+.tf-go { color: var(--blue); min-width: 32px; }
+.tf-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.tf-day { position: relative; min-width: 0; min-height: 56px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); padding: 1px 1px 3px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; cursor: pointer; line-height: 1.1; }
+.tf-day b { font-size: 13px; } .tf-day small { font-size: 9px; color: var(--muted); }
+.tf-day.tf-h1 { background: #EEF2FB; border-color: #EEF2FB; } .tf-day.tf-h2 { background: #DCE5F8; border-color: #DCE5F8; }
+.tf-day.tf-h3 { background: #C6D5F3; border-color: #C6D5F3; } .tf-day.tf-h4 { background: #ADC3EE; border-color: #ADC3EE; }
+[data-theme="dark"] .tf-day.tf-h1 { background: #1F2650; border-color: #1F2650; } [data-theme="dark"] .tf-day.tf-h2 { background: #28336A; border-color: #28336A; }
+[data-theme="dark"] .tf-day.tf-h3 { background: #324284; border-color: #324284; } [data-theme="dark"] .tf-day.tf-h4 { background: #3D529E; border-color: #3D529E; }
+.tf-h3 small, .tf-h4 small { color: var(--ink) !important; }
+.tf-day.sel { border-color: var(--navy) !important; }
+.tf-day.today b { background: var(--navy); color: #fff; border-radius: 9px; padding: 0 5px; }
+.tf-hol { font-size: 8.5px; font-weight: 700; color: var(--title); max-width: 100%; overflow: hidden; white-space: nowrap; min-height: 9px; }
+.tf-n { font: 600 13px Oswald, Inter, sans-serif; min-height: 14px; }
+.tf-six { display: flex; gap: 1px; width: 100%; } .tf-six i { flex: 1; height: 5px; border-radius: 1px; background: var(--field); }
+.tf-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: #C62828; }
+.tf-veil { position: fixed; inset: 0; background: #0007; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.tf-sheet { background: var(--card); color: var(--ink); width: 100%; max-width: 560px; max-height: 88dvh; overflow: auto; border-radius: 18px 18px 0 0; padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); gap: 9px; }
+.tf-arow { border-top: 1px solid var(--line); padding: 7px 0; }
+.tf-req { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 0 5px 44px; min-height: 44px; border: 0; background: none; text-align: left; cursor: pointer; font-size: 13.5px; }
+.tf-tag { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 2px 8px; white-space: nowrap; }
+.tf-t-free { background: var(--ok-bg); color: var(--ok); } .tf-t-hold { background: var(--hold-bg); color: var(--hold); } .tf-t-booked { background: var(--navy-soft); color: var(--title); } .tf-t-lost { background: var(--due-bg); color: var(--due); } .tf-t-pend { background: var(--soft); color: var(--muted); }
+.tf-st { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 8px; padding: 1px 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tf-st-interested { color: var(--blue); border-color: var(--blue); } .tf-st-hold { background: var(--hold-bg); color: var(--hold); border-color: var(--hold-bg); } .tf-st-ready { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bg); }
+.tf-arow5 { display: grid; grid-template-columns: minmax(84px, 1.5fr) repeat(5, minmax(0, 1fr)); align-items: center; width: 100%; min-height: 52px; gap: 2px; padding: 0 8px; border: 0; background: none; text-align: right; font-size: 13px; cursor: pointer; }
+.tf-arow5.on { background: var(--soft); } .tf-arow5 small { display: block; font-size: 9px; color: var(--muted); }
+.tf-who { display: flex; align-items: center; gap: 6px; text-align: left; min-width: 0; }
+.tf-ah { min-height: 36px; cursor: default; } .tf-ah button { border: 0; background: none; font-size: 10.5px; color: var(--muted); text-align: right; min-height: 36px; padding: 0; cursor: pointer; }
+.tf-detail { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 14px; }
+.tf-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.tf-stats div { background: var(--card); padding: 5px 7px; min-width: 0; } .tf-stats b { display: block; font: 600 16px Oswald, Inter, sans-serif; } .tf-stats span { display: block; font-size: 10.5px; color: var(--muted); }
+.tf-bar { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 36px; border: 0; background: none; padding: 0; text-align: left; font-size: 12px; }
+button.tf-bar { cursor: pointer; min-height: 44px; }
+.tf-track { height: 10px; background: var(--soft); border-radius: 5px; position: relative; overflow: hidden; } .tf-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+.tf-money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tf-money div { background: var(--card); padding: 7px 8px; } .tf-money b { display: block; font: 600 18px Oswald, Inter, sans-serif; } .tf-money span { font-size: 11px; color: var(--muted); }
+.tf-money .est { background: repeating-linear-gradient(135deg, var(--card), var(--card) 5px, var(--soft) 5px, var(--soft) 10px); }
+.tf-group { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; border: 0; background: none; padding: 0 2px; font-weight: 700; cursor: pointer; text-align: left; }
+.tf-opp { background: var(--card); border: 1px solid var(--line); border-inline-start: 4px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 6px; }
+.tf-line { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; min-height: 44px; text-align: left; cursor: pointer; }
+.tf-clash { border-top: 1px solid var(--line); padding-top: 4px; }
+.tf-a { text-decoration: none; display: inline-flex; align-items: center; }
+.tf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tf-grid > button, .tf-grid > a { border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); min-height: 50px; padding: 6px 10px; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; display: flex; align-items: center; gap: 8px; text-align: left; }
+.tf-tl { border-left: 2px solid var(--line); margin-left: 5px; padding-left: 12px; font-size: 12.5px; }
+.tf-tl > div { margin-bottom: 6px; position: relative; } .tf-tl > div::before { content: ''; position: absolute; left: -17px; top: 4px; width: 8px; height: 8px; border-radius: 4px; background: var(--navy); }
+.tf-cmp { display: grid; min-width: 100%; }
+.tf-cmp > span, .tf-cmp > button, .tf-cmp > div > span, .tf-cmp > div > button { border: 0; border-bottom: 1px solid var(--line); background: none; padding: 5px 4px; text-align: center; font-size: 13px; }
+.tf-cmp .tf-lab { text-align: left; align-self: stretch; }
+.tf-cmp .tf-plan { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px 10px 0 0; min-height: 48px; cursor: pointer; }
+.tf-cmp .tf-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 66px; cursor: pointer; }
+.tf-cmp .sel { background: var(--soft); } .tf-cmp .tf-plan.sel { background: var(--navy); color: #fff; }
+.tf-lane { position: relative; flex: 1; height: 24px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.tf-lane i { position: absolute; top: 0; bottom: 0; font-style: normal; font-size: 10px; line-height: 24px; overflow: hidden; white-space: nowrap; text-align: center; }
+.tf-lane .g { background: var(--navy); color: #fff; }
+.tf .late { background: repeating-linear-gradient(45deg, #E9B949 0 3px, #F7E6C4 3px 6px); } .tf .drive { background: #9AA0B8; } .tf .prep { background: #B9D3EA; }
+.tf-k { display: inline-block; width: 10px; height: 10px; margin: 0 3px 0 6px; }
+.tf-hours { flex: 1; display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
+.tf-toast { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 45; display: flex; justify-content: center; pointer-events: none; }
+.tf-toast span { background: #1B1E4B; color: #fff; border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; pointer-events: auto; max-width: 520px; font-size: 14px; }
+.tf-toast button { border: 0; background: none; color: #9FD8FF; font-weight: 700; min-height: 32px; cursor: pointer; }

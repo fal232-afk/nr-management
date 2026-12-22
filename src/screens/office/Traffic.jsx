@@ -1,134 +1,192 @@
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
-import { today, iso, nice, hebrew, parse } from '../../lib/dates.js'
-import { Avatar, SingerChip } from '../../components/ui.jsx'
-import { trafficByDate, heat, notWaiting } from '../../lib/traffic.js'
+import { today, addDays, nice, parse } from '../../lib/dates.js'
+import { Avatar } from '../../components/ui.jsx'
+import { requests, night, active, quoteFor, moneyFor, rulesOf, stageOf, whenText, STAGES, SLOTS, AREAS, REASONS } from '../../lib/traffic.js'
+import Demand from './traffic/Demand.jsx'
+import Artists from './traffic/Artists.jsx'
+import Opportunities, { opportunities } from './traffic/Opportunities.jsx'
+import Compare from './traffic/Compare.jsx'
+import { Sheet, Stage, k, usd, first, phoneOk, waLink } from './traffic/shared.jsx'
+import './traffic.css'
 
-const TAG = { Call: ['#8A5300', '#FFF1D6'], Inquiry: ['#2E3192', '#E9EAF7'], Hold: ['#fff', '#A85F12'], Booked: ['#fff', '#1E6B43'], Released: ['#4A4F63', '#E4E6EE'], Closed: ['#4A4F63', '#E4E6EE'] }
-const ORDER = ['Booked', 'Hold', 'Inquiry', 'Call', 'Released', 'Closed']
+const kept = () => { try { return JSON.parse(sessionStorage.getItem('nr-traffic')) || {} } catch { return {} } }
 
-export default function Traffic({ month, shift, sid, setSid, day, setDay, open, onLogCall, onMakeInquiry }) {
-  const { db, singer, contact } = useStore()
-  const all = trafficByDate(db)
-  const mine = sid ? trafficByDate(db, sid) : all
+// Calendar → Traffic: what is being asked for, how each singer is doing, and what needs someone
+export default function Traffic({ month, shift, setMonth, day, setDay, open, onLogCall, onMakeInquiry }) {
+  const store = useStore()
+  const { db, user, updateGig, updateCall, updateSettings } = store
+  const [view, setView] = useState(() => ({ tab: 'demand', who: [], ...kept() }))
+  const set = (p) => setView((v) => ({ ...v, ...p }))
+  useEffect(() => { try { sessionStorage.setItem('nr-traffic', JSON.stringify(view)) } catch { /* fine */ } }, [view])
+  const [sheet, setSheet] = useState(null) // { kind: 'req' | 'menu' | 'close' | 'other' | 'compare', id, ... }
+  const [toast, setToast] = useState(null)
+  const timer = useRef()
+  const flash = (text, undo) => { clearTimeout(timer.current); setToast({ text, undo }); timer.current = setTimeout(() => setToast(null), 5000) }
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const all = requests(db)
+  const n = night(db, all)
   const t = today()
-  const first = (s) => s.name.split(' ')[0]
+  const byId = (id) => all.find((r) => r.id === id)
+  const singer = (id) => db.singers.find((s) => s.id === id)
+  const quote = (r, sid) => quoteFor(db, r, sid)
+  const value = (r, sid, price) => moneyFor(db, r, sid, price)
+  const freeFor = (r) => db.singers.filter((s) => !r.singers.includes(s.id) && n.can(r, s.id) === 'yes').sort((a, b) => n.asking(r.date, a.id).length - n.asking(r.date, b.id).length)
 
-  if (day) {
-    const asks = [...(all[day] || [])].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
-    const groups = db.singers.map((s) => ({ s, list: asks.filter((a) => a.singers.includes(s.id)) })).filter((g) => g.list.length)
-    const any = asks.filter((a) => !a.singers.length)
-    const free = db.singers.filter((s) => !asks.some((a) => a.singers.includes(s.id) && ['Booked', 'Hold'].includes(a.kind)))
-    const Row = ({ a }) => {
-      const c = a.call, g = a.gig, [fg, bg] = TAG[a.kind]
-      const person = c ? contact(c.contact_id) : contact(g.client_id) || contact(g.agent_id)
-      const phone = person?.phone || c?.phone
-      const name = c ? c.caller : g.title
-      const sub = c ? [c.lost_reason, c.note].filter(Boolean).join(' · ') : a.kind === 'Released' ? [person?.name, g.cancelled_reason].filter(Boolean).join(' · ') : person?.name
-      const body = <>
-        <span style={{ fontSize: 11, fontWeight: 700, color: fg, background: bg, borderRadius: 6, padding: '3px 0', width: 52, textAlign: 'center', flex: 'none' }}>{a.kind}</span>
-        <span style={{ flex: 1, minWidth: 0 }}><b className="one" style={{ fontSize: 14 }}>{name}</b>{sub && <span className="one mut" style={{ fontSize: 12 }}>{sub}</span>}{c && <span className="mut" style={{ fontSize: 11, display: 'block' }}>called {nice(c.at)}</span>}</span>
-      </>
-      const style = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 48, padding: '6px 12px', borderTop: '1px solid var(--line)', textAlign: 'start' }
-      return g
-        ? <button onClick={() => open(g.id)} style={{ ...style, borderInline: 0, borderBottom: 0, background: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer' }}>{body}<span className="mut">›</span></button>
-        : <div style={style}>{body}
-            {phone && <a href={`tel:${phone}`} className="link" style={{ fontSize: 13, minHeight: 44, display: 'flex', alignItems: 'center' }}>Call</a>}
-            <button className="btn ghost small" style={{ minHeight: 44, padding: '0 10px', fontSize: 12 }} onClick={() => onMakeInquiry(c)}>Make inquiry</button>
-          </div>
-    }
-    const status = (list) => {
-      const waiting = list.filter((a) => !notWaiting(a.kind)).length
-      if (list.some((a) => a.kind === 'Booked')) return [waiting ? `Booked · ${waiting} waiting` : 'Booked', 'var(--due)']
-      if (list.some((a) => a.kind === 'Hold')) return [`On hold${waiting > 1 ? ` · ${waiting - 1} more` : ''}`, 'var(--hold)']
-      return [waiting ? `Free · ${waiting} asking` : 'Free · nobody waiting', 'var(--muted)']
-    }
-    const Group = ({ head, list, color }) => (
-      <div className="card" style={{ padding: 0, gap: 0, overflow: 'hidden', borderInlineStart: `4px solid ${color}` }}>
-        <div className="row" style={{ gap: 10, padding: '8px 12px' }}>{head}</div>
-        {list.map((a) => <Row key={a.key} a={a} />)}
-      </div>
-    )
-    return (
-      <>
-        <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setDay(null)}>‹ All dates</button>
-        <div><h2 className="h" style={{ fontSize: 22, margin: 0 }}>{nice(day)}</h2><span className="mut">{hebrew(day)} · {asks.length} asking</span></div>
-        {!asks.length && <p className="mut">Nobody has asked about this date yet.</p>}
-        {groups.map(({ s, list }) => { const [txt, col] = status(list); return (
-          <Group key={s.id} color={s.color} list={list} head={<><Avatar singer={s} size={38} /><b style={{ flex: 1, fontSize: 16, color: s.color }}>{first(s)}</b><span style={{ fontSize: 12, fontWeight: 700, color: col }}>{txt}</span></>} />) })}
-        {any.length > 0 && <Group color="var(--field)" list={any} head={<b style={{ fontSize: 15 }}>Any singer</b>} />}
-        <div className="card">
-          <b style={{ fontSize: 13 }}>Still free to offer:</b>
-          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {free.map((s) => <Avatar key={s.id} singer={s} size={34} />)}
-            {!free.length && <span className="mut">Nobody.</span>}
-          </div>
-          {day >= t && <button className="btn small" style={{ minHeight: 44 }} onClick={() => onLogCall(day)}>+ Log a call for {nice(day)}</button>}
-        </div>
-      </>
-    )
+  // ----- actions, all on the same records the calendar and To-do use -----
+  const stamp = (text) => `${user.name}: ${text}`
+  const patch = (r, gigPatch, callPatch, msg) => {
+    const rec = r.gig || r.call, p = r.gig ? gigPatch : callPatch
+    const was = Object.fromEntries(Object.keys(p).map((key) => [key, rec[key]]))
+    const save = (x, log) => (r.gig ? updateGig(rec.id, x, log && stamp(log)) : updateCall(rec.id, x))
+    save(p, msg); setSheet(null); flash(msg, () => save(was, 'undone'))
+  }
+  const openGig = (r) => { setSheet(null); r.gig ? open(r.gig.id) : onMakeInquiry(r.call) }
+  const clash = (r) => r.singers.some((s) => n.can(r, s) === 'no')
+  const confirm = (r) => {
+    if (!r.gig) return openGig(r)
+    if (clash(r)) { setSheet(null); flash('Times clash that night. Check the gig first.'); return open(r.gig.id) }
+    patch(r, { status: 'confirmed' }, null, 'Confirmed')
+  }
+  const holdIt = (r) => {
+    if (!r.gig) return openGig(r)
+    if (clash(r)) { setSheet(null); flash('Times clash that night. Check the gig first.'); return open(r.gig.id) }
+    patch(r, { status: 'hold', hold_since: t, hold_remind_days: 3 }, null, 'Held for 3 days')
+  }
+  const offer = (r, sid) => {
+    const s = singer(sid), list = [...new Set([...r.offered, sid])]
+    patch(r, { offered: list }, { offered: list }, `${first(s)} offered. Saved on the request.`)
+    if (phoneOk(r.phone)) window.open(waLink(r.phone, `Hi, this is NR Management. For ${nice(r.date)}, ${s.name} is available. Would that work for you?`), '_blank')
+  }
+  const closeWith = (r, reason) => patch(r,
+    { status: 'cancelled', cancelled_reason: reason, status_before: r.gig?.status },
+    { outcome: 'lost', lost_reason: reason }, 'Closed: ' + reason)
+  const movedTo = (r, sid) => {
+    if (!r.gig) { setSheet(null); return onMakeInquiry({ ...r.call, singer_ids: [sid] }) }
+    const s = singer(sid), from = r.singers[0]
+    patch(r, { status: 'confirmed', offered: [...new Set([...r.offered, sid])], singers: r.gig.singers.map((x) => (x.singer_id === from ? { ...x, singer_id: sid, final_fee: s.base } : x)) }, null, 'Booked ' + first(s) + ' instead')
   }
 
-  const startDay = month.getDay()
-  const daysIn = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-  const cells = [...Array(startDay).fill(null), ...Array.from({ length: daysIn }, (_, i) => iso(new Date(month.getFullYear(), month.getMonth(), i + 1)))]
-  const title = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-  const prefix = iso(month).slice(0, 7)
-  // Busiest upcoming dates of the shown month: only ones where somebody is still waiting
-  const busy = Object.entries(mine)
-    .filter(([d, l]) => d.startsWith(prefix) && d >= t && l.some((a) => a.kind !== 'Booked'))
-    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 6)
+  const saveRules = (p) => updateSettings({ traffic: { ...rulesOf(db), ...p } })
+  const showOnCalendar = (sid) => set({ tab: 'demand', who: [sid] })
+  const ctx = {
+    db, all, n, who: view.who, setWho: (who) => set({ who }), quote, value, freeFor, flash, saveRules, showOnCalendar, open, openGig, covered: !!sheet,
+    openReq: (r) => setSheet({ kind: 'req', id: r.id }), menu: (r) => setSheet({ kind: 'menu', id: r.id }),
+    compare: (date, sid) => setSheet({ kind: 'compare', date, sid }), close: (r) => setSheet({ kind: 'close', id: r.id }),
+    confirm, offer, addRequest: (d) => { setDay(d); onLogCall(d) },
+  }
+  const o = opportunities({ db, all, n, who: [] })
 
+  const last = [addDays(t, -29), t], prev = [addDays(t, -59), addDays(t, -30)]
+  const got = ([a, b]) => all.filter((r) => r.created >= a && r.created <= b)
+  const rate = (l) => { const done = l.filter((r) => !active(r)); return done.length ? done.filter((r) => r.state === 'booked').length / done.length : 0 }
+  const now = got(last), was = got(prev)
+  const change = was.length ? Math.round(((now.length - was.length) / was.length) * 100) : 0
+  const points = Math.round((rate(now) - rate(was)) * 100)
+  const ahead = all.filter((r) => r.state === 'booked' && r.date >= t).reduce((a, r) => a + r.singers.reduce((x, s) => x + value(r, s).gross, 0), 0)
+
+  const r = sheet?.id && byId(sheet.id)
+  return (
+    <div className="tf">
+      {view.tab === 'demand' && <>
+        <div className="mut tf-xs">Last 30 days</div>
+        <div className="tf-pulse">
+          <button onClick={() => set({ tab: 'demand' })}><b>{now.length}</b><span>requests {change >= 0 ? '▲' : '▼'}{Math.abs(change)}%</span></button>
+          <button onClick={() => set({ tab: 'artists' })}><b>{Math.round(rate(now) * 100)}%</b><span>booked of answered {points >= 0 ? '▲' : '▼'}{Math.abs(points)}</span></button>
+          <button onClick={() => set({ tab: 'opps' })}><b>{k(ahead)}</b><span>confirmed ahead</span></button>
+          <button onClick={() => set({ tab: 'opps' })}><b style={{ color: '#FFB4A8' }}>{o.count}</b><span>need you now</span></button>
+        </div>
+      </>}
+      <div className="seg">
+        {[['demand', 'Demand'], ['artists', 'Artists'], ['opps', 'Opportunities']].map(([key, l]) => <button key={key} className={view.tab === key ? 'on' : ''} style={{ minHeight: 40 }} onClick={() => set({ tab: key })}>{l}{key === 'opps' && o.count > 0 && <span className="cbadge">{o.count}</span>}</button>)}
+      </div>
+
+      {view.tab === 'demand' && <Demand ctx={ctx} month={month} shift={shift} day={day} setDay={(d) => { setDay(d); if (d) { const x = parse(d); setMonth(new Date(x.getFullYear(), x.getMonth(), 1)) } }} />}
+      {view.tab === 'artists' && <Artists ctx={ctx} view={view} set={set} />}
+      {view.tab === 'opps' && <Opportunities ctx={ctx} />}
+
+      {sheet?.kind === 'compare' && <Compare ctx={ctx} date={sheet.date} sid={sheet.sid} onClose={() => setSheet(null)} />}
+
+      {sheet?.kind === 'req' && r && <Sheet title={r.name} sub={<>{r.phone} {active(r) && <Stage r={r} />}</>} onClose={() => setSheet(null)}>
+        <Details ctx={ctx} r={r} actions={{ confirm, holdIt, other: () => setSheet({ kind: 'other', id: r.id }), close: () => setSheet({ kind: 'close', id: r.id }), openGig, patch }} />
+      </Sheet>}
+
+      {sheet?.kind === 'menu' && r && <Sheet title={r.name} sub={`${r.singers.map((s) => first(singer(s))).join(', ')} · ${nice(r.date)} · ${whenText(r)}`} onClose={() => setSheet(null)}>
+        <div className="tf-grid">
+          <button onClick={() => setSheet({ kind: 'req', id: r.id })}>Details and history</button>
+          {phoneOk(r.phone) && <a href={waLink(r.phone, `Hi, this is NR Management about ${nice(r.date)}.`)} target="_blank" rel="noreferrer">WhatsApp</a>}
+          {phoneOk(r.phone) && <a href={'tel:' + r.phone.replace(/[^\d+]/g, '')}>Call</a>}
+          {active(r) && <>
+            <button onClick={() => confirm(r)}>Confirm booking</button>
+            <button onClick={() => holdIt(r)}>{r.state === 'hold' ? 'Extend hold' : 'Hold date'}</button>
+            <button onClick={() => setSheet({ kind: 'other', id: r.id })}>Offer another singer</button>
+            {r.state !== 'hold' && <button onClick={() => patch(r, { follow_up_on: addDays(t, 2) }, { follow_up_on: addDays(t, 2), outcome: 'open' }, 'I will remind you in 2 days')}>Called · remind in 2 days</button>}
+            <button onClick={() => setSheet({ kind: 'close', id: r.id })}>Close request</button>
+          </>}
+        </div>
+      </Sheet>}
+
+      {sheet?.kind === 'close' && r && <Sheet title="Why didn’t it happen?" sub={`${r.name} · ${nice(r.date)}. One tap closes it.`} onClose={() => setSheet(null)}>
+        <div className="tf-grid">{REASONS.map((x) => <button key={x} onClick={() => (x === 'Booked another NR artist' ? setSheet({ kind: 'other', id: r.id, booked: true }) : closeWith(r, x))}>{x}{x === 'Booked another NR artist' ? ' ›' : ''}</button>)}</div>
+      </Sheet>}
+
+      {sheet?.kind === 'other' && r && <Sheet title={sheet.booked ? 'Who did they book?' : 'Offer who?'} sub={`Fits ${nice(r.date)}, ${whenText(r)}`} onClose={() => setSheet(null)}>
+        <div className="tf-grid">{freeFor(r).map((s) => <button key={s.id} className="row" onClick={() => (sheet.booked ? movedTo(r, s.id) : offer(r, s.id))}><Avatar singer={s} size={34} /><span>{first(s)}<br /><span className="mut tf-xs">usually {k(s.base)}</span></span></button>)}
+          {!freeFor(r).length && <span className="mut">No one is free.</span>}</div>
+      </Sheet>}
+
+      {toast && <div className="tf-toast" role="status"><span>{toast.text}{toast.undo && <button onClick={() => { toast.undo(); setToast(null) }}>Undo</button>}</span></div>}
+    </div>
+  )
+}
+
+function Details({ ctx, r, actions }) {
+  const { db } = ctx
+  const singer = (id) => db.singers.find((s) => s.id === id)
+  const names = (ids) => ids.map((s) => singer(s)?.name).filter(Boolean).join(', ') || 'no singer yet'
+  const at = (s) => nice(String(s).slice(0, 10))
+  const lines = []
+  if (r.created) {
+    const a = r.asked[0]
+    lines.push([r.created, `Request taken${r.handler ? ' by ' + r.handler : ''}.${a ? ` ${first(singer(a))} was ${r.avail[a] === 'held' ? 'on hold' : r.avail[a] === 'booked' ? 'already booked' : r.avail[a] === 'free' ? 'available' : 'not recorded'}.` : ''}`])
+  }
+  r.history.slice(1).forEach((h) => lines.push([h.at, `${h.by ? h.by + ': ' : ''}${h.status === 'cancelled' || h.status === 'closed' ? 'closed' + (h.reason ? ` (${h.reason})` : '') : h.status === 'call' ? 'called again' : h.status} · ${names(h.singers)} · ${at(h.date)}`]))
+  if (r.calls > 1) lines.push([r.created, `${r.calls} calls about this date. Counted once.`])
+  if (r.offered.length) lines.push([null, `Offered: ${names(r.offered)}`])
+  const rec = r.gig || r.call
+  const note = (p, msg) => actions.patch(r, p, p, msg)
   return (
     <>
-      <div className="chips">
-        {db.singers.map((s) => <SingerChip key={s.id} s={s} dim={sid && sid !== s.id} pressed={sid === s.id} onClick={() => setSid(sid === s.id ? null : s.id)} />)}
+      <div className="tf-stats">
+        {[[nice(r.date), 'event date'], [r.type || 'not known', 'event'], [whenText(r), 'time'], [r.community || 'not known', 'community'], [r.hall || r.area || 'not known', r.hall && r.area ? r.area : 'place'], [r.source || 'not known', r.agent || 'source']].map(([v, l], i) => <div key={i}><b style={{ fontSize: 13, fontFamily: 'inherit' }}>{v}</b><span>{l}</span></div>)}
       </div>
-      <div className="card" style={{ padding: 10 }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <button className="link" style={{ minWidth: 44, minHeight: 36 }} onClick={() => shift(-1)} aria-label="Previous month">‹</button>
-          <b>{title}{sid ? ` · ${first(singer(sid))}` : ''}</b>
-          <button className="link" style={{ minWidth: 44, minHeight: 36 }} onClick={() => shift(1)} aria-label="Next month">›</button>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 3 }}>
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sha'].map((d) => <span key={d} className="lbl" style={{ textAlign: 'center', margin: 0 }}>{d}</span>)}
-          {cells.map((d, i) => {
-            if (!d) return <span key={'e' + i} />
-            const n = (mine[d] || []).length, h = heat(n)
-            return (
-              <button key={d} onClick={() => setDay(d)} aria-label={`${nice(d)}: ${n} asking`}
-                style={{ height: 46, minWidth: 0, padding: 0, borderRadius: 10, border: d === t ? '2px solid var(--navy)' : 0, background: h ? h[0] : 'transparent', color: h ? h[1] : 'var(--ink)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.05, cursor: 'pointer', font: 'inherit' }}>
-                <span style={{ fontSize: n ? 11 : 14 }}>{Number(d.slice(8))}</span>
-                {n > 0 && <b style={{ fontSize: 17 }}>{n}</b>}
-              </button>
-            )
-          })}
-        </div>
-        <div className="row mut" style={{ fontSize: 12, gap: 12, justifyContent: 'center' }}>
-          {[[1, '1–2 asking'], [3, '3–4'], [5, '5+']].map(([n, l]) => <span key={n} className="row" style={{ gap: 4 }}><span style={{ width: 12, height: 12, borderRadius: 4, background: heat(n)[0] }} />{l}</span>)}
-        </div>
+      <b className="tf-sm">Asked for: {(r.asked.length ? r.asked : r.singers).map((s) => `${singer(s)?.name} ${usd(ctx.quote(r, s))}`).join(' · ') || 'no singer named'}</b>
+      {r.note && <div className="tf-sm">{r.note}</div>}
+      {active(r) && !rec.agreed?.start && <>
+        <p className="lbl">Time of night</p>
+        <div className="chips">{Object.entries(SLOTS).map(([key, [l]]) => <button key={key} className={'chip' + (rec.slot === key ? ' on' : '')} onClick={() => note({ slot: rec.slot === key ? null : key }, 'Time saved')}>{l}</button>)}</div>
+      </>}
+      {active(r) && !r.hall && <select className="input" aria-label="Area" value={rec.area || ''} onChange={(e) => note({ area: e.target.value }, 'Area saved')}><option value="">Area not known</option>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>}
+      {active(r) && r.state !== 'hold' && <>
+        <p className="lbl">How serious?</p>
+        <div className="chips">{['inquiry', 'interested', 'ready'].map((key) => <button key={key} className={'chip' + (stageOf(r) === key ? ' on' : '')} onClick={() => note({ interest: key }, STAGES[key])}>{STAGES[key]}</button>)}</div>
+      </>}
+      <div className="tf-tl">{lines.map(([d, text], i) => <div key={i}>{d && <span className="mut tf-xs">{at(d)}<br /></span>}{text}</div>)}</div>
+      <div className="tf-grid">
+        {active(r) ? <>
+          <button onClick={() => actions.confirm(r)}>{r.gig ? 'Confirm booking' : 'Make it a booking'}</button>
+          {r.gig && <button onClick={() => actions.holdIt(r)}>{r.state === 'hold' ? 'Extend hold' : 'Hold date'}</button>}
+          <button onClick={actions.other}>Offer another</button>
+          <button onClick={actions.close}>Close request</button>
+          {r.gig && <button onClick={() => actions.openGig(r)}>Open the gig</button>}
+        </> : <>
+          {r.gig && <button onClick={() => actions.openGig(r)}>Open the gig</button>}
+          {r.call?.lost_reason && <button onClick={() => actions.patch(r, null, { lost_reason: null, outcome: 'noted' }, 'Reopened')}>Reopen</button>}
+        </>}
+        {phoneOk(r.phone) && <a href={waLink(r.phone, `Hi, this is NR Management about ${nice(r.date)}.`)} target="_blank" rel="noreferrer">WhatsApp</a>}
+        {phoneOk(r.phone) && <a href={'tel:' + r.phone.replace(/[^\d+]/g, '')}>Call</a>}
       </div>
-      <div className="sec"><span>Busiest dates</span></div>
-      {!busy.length && <p className="mut">Nobody is waiting on a date this month.</p>}
-      {busy.length > 0 && <div className="rows">{busy.map(([d, list]) => {
-        const per = db.singers.map((s) => [s, list.filter((a) => a.singers.includes(s.id)).length]).filter(([s, n]) => n && (!sid || s.id === sid)).sort((a, b) => b[1] - a[1])
-        const booked = db.singers.filter((s) => list.some((a) => a.kind === 'Booked' && a.singers.includes(s.id)) && list.some((a) => !notWaiting(a.kind) && a.singers.includes(s.id)))
-        const waiting = list.filter((a) => !notWaiting(a.kind)).length
-        const gone = list.filter((a) => a.kind === 'Released').length
-        const closed = list.filter((a) => a.kind === 'Closed').length
-        return (
-          <button key={d} onClick={() => setDay(d)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', border: 0, background: 'none', color: 'inherit', font: 'inherit', textAlign: 'start', cursor: 'pointer', width: '100%' }}>
-            <span style={{ width: 62, flex: 'none', lineHeight: 1.2 }}><b style={{ fontSize: 14 }}>{parse(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b><span className="mut" style={{ fontSize: 11, display: 'block' }}>{hebrew(d)}</span></span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {per.slice(0, 4).map(([s, n]) => <span key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}><Avatar singer={s} size={26} /><b style={{ fontSize: 12 }}>×{n}</b></span>)}
-                {!per.length && <span className="mut" style={{ fontSize: 13 }}>Any singer</span>}
-              </span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: booked.length ? 'var(--due)' : 'var(--muted)' }}>{booked.length ? `${booked.map(first).join(', ')} booked, others still asking` : [waiting && `${waiting} waiting`, gone && `${gone} released`, closed && `${closed} closed`].filter(Boolean).join(' · ') || 'Booked'}</span>
-            </span>
-            <b className="h" style={{ fontSize: 22 }}>{list.length}</b>
-          </button>
-        )
-      })}</div>}
     </>
   )
 }

@@ -6,7 +6,8 @@ import { LOCK } from './lock.js'
 import { addPersonal } from './samplePersonal.js'
 import { addPractice } from './practice.js'
 import { addChat } from './chat.js'
-import { addTraffic } from './sampleTraffic.js'
+import { addTraffic, addHistory } from './sampleTraffic.js'
+import { record } from './history.js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { makeDemo, addSamples } from './demoData.js'
 import { addSampleBooks } from './books.js'
@@ -25,7 +26,7 @@ function tidy(d) {
 
 export function StoreProvider({ children }) {
   const [db, setDb] = useState(() => {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); return addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo()))))))) } catch { return addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))))) }
+    try { const d = JSON.parse(localStorage.getItem(KEY)); return addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo())))))))) } catch { return addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))))))) }
   })
   const [user, setUser] = useState(() => {
     try { const u = JSON.parse(localStorage.getItem(KEY + '-user')); return LOCK && u?.singer_id !== LOCK ? null : u } catch { return null }
@@ -45,7 +46,7 @@ export function StoreProvider({ children }) {
     locked: LOCK,
     signIn: (u) => { if (LOCK && u.singer_id !== LOCK) return; setUser(u) },
     signOut: () => setUser(null),
-    resetDemo: () => setDb(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))))))),
+    resetDemo: () => setDb(addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))))))),
     singer: (id) => db.singers.find((s) => s.id === id),
     contact: (id) => db.contacts.find((c) => c.id === id),
     venue: (id) => db.venues.find((v) => v.id === id),
@@ -60,16 +61,16 @@ export function StoreProvider({ children }) {
       const row = { id: 'g' + Date.now(), times: [], payments: [], log: [], song_list: 'none', ...g }
       if (row.status === 'hold') row.hold_since = today()
       if (row.status === 'inquiry') row.inquiry_since = today()
-      setDb((d) => ({ ...d, gigs: [...d.gigs, row] }))
+      setDb((d) => record.newGig(d, row, user?.name))
       return row
     },
     updateGig: (id, patch, logText) =>
       setDb((d) => ({
         ...d,
-        gigs: d.gigs.map((g) => g.id !== id ? g : {
+        gigs: d.gigs.map((g) => g.id !== id ? g : record.gigChange(g, {
           ...g, ...patch,
           log: logText ? [{ at: today(), text: logText }, ...(g.log || [])] : g.log,
-        }),
+        }, user?.name)),
       })),
     updateSinger: (id, patch) => setDb((d) => ({ ...d, singers: d.singers.map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
     addVenue: (v) => {
@@ -77,7 +78,7 @@ export function StoreProvider({ children }) {
       setDb((d) => ({ ...d, venues: [...d.venues, row] }))
       return row
     },
-    updateCall: (id, patch) => setDb((d) => ({ ...d, calls: d.calls.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+    updateCall: (id, patch) => setDb((d) => record.callChange(d, id, patch, user?.name)),
     setStatements: (fn) => setDb((d) => ({ ...d, statements: fn(d.statements || []) })),
     // One statement record per singer + period: { singer_id, period, sent_on, payments: [] }
     patchStatement: (singer_id, period, fn) => setDb((d) => {
@@ -106,7 +107,7 @@ export function StoreProvider({ children }) {
     addReminder: (r) => setDb((d) => ({ ...d, reminders: [{ id: 'r' + Date.now(), done: false, loop: [], ...r }, ...(d.reminders || [])] })),
     updateReminder: (id, patch) => setDb((d) => ({ ...d, reminders: (d.reminders || []).map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
     logReveal: (what) => setDb((d) => ({ ...d, reveal_log: [{ at: new Date().toISOString(), by: user?.name, what }, ...(d.reveal_log || [])].slice(0, 200) })),
-    addCall: (c) => setDb((d) => ({ ...d, calls: [{ id: 'k' + Date.now(), at: today(), ...c }, ...d.calls] })),
+    addCall: (c) => setDb((d) => record.newCall(d, { id: 'k' + Date.now(), at: today(), ...c }, user?.name)),
   }
   return <Store.Provider value={api}>{children}</Store.Provider>
 }

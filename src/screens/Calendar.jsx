@@ -19,8 +19,7 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
   const [off, setOff] = useState({})
   const [view, setView] = useState(was.view || 'month')
   const [day, setDay] = useState(was.day || null)
-  const [sid, setSid] = useState(was.sid || null)
-  useEffect(() => { try { sessionStorage.setItem('nr-cal', JSON.stringify({ month: month.getTime(), view, day, sid })) } catch {} }, [month, view, day, sid])
+  useEffect(() => { try { sessionStorage.setItem('nr-cal', JSON.stringify({ month: month.getTime(), view, day })) } catch {} }, [month, view, day])
 
   const gigs = visibleGigs(db, user).filter((g) => g.status !== 'cancelled')
     .filter((g) => !office || g.singers.some((s) => !off[s.singer_id]))
@@ -59,7 +58,7 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
       )}
 
       {view === 'traffic' && office ? (
-        <Traffic month={month} shift={shift} sid={sid} setSid={setSid} day={day} setDay={setDay} open={open} onLogCall={onLogCall} onMakeInquiry={onMakeInquiry} />
+        <Traffic month={month} shift={shift} setMonth={setMonth} day={day} setDay={setDay} open={open} onLogCall={onLogCall} onMakeInquiry={onMakeInquiry} />
       ) : view === 'month' ? (
         <>
           <div className="card" style={{ padding: 12 }}>

@@ -51,7 +51,7 @@ export function StatusPill({ gig }) {
     return <span className="pill hold">{t('Hold')} · {d}d</span>
   }
   const map = { inquiry: ['Inquiry', ''], confirmed: ['Confirmed', 'ok'], done: ['Done', ''], settled: ['Settled', 'ok'], cancelled: ['Cancelled', 'due'] }
-  const why = gig.status === 'cancelled' ? (/releas/i.test(gig.cancelled_reason || '') ? 'Released' : /inquiry closed/i.test(gig.cancelled_reason || '') ? 'Closed' : null) : null
+  const why = gig.status === 'cancelled' ? (/releas/i.test(gig.cancelled_reason || '') || gig.status_before === 'hold' ? 'Released' : /inquiry closed/i.test(gig.cancelled_reason || '') || gig.status_before === 'inquiry' ? 'Closed' : null) : null
   const [label, c] = why ? [why, ''] : map[gig.status] || [gig.status, '']
   return <span className={'pill ' + c}>{t(label)}</span>
 }

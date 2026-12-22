@@ -1,3 +1,4 @@
+import { REASONS } from '../../lib/traffic.js'
 import { useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
 import { gigTotals } from '../../lib/sides.js'
@@ -82,7 +83,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
         <Top i={i} title={c.caller} sub={[c.dates?.map(nice).join(', '), c.singer_ids?.map((id) => singer(id)?.name).join(', '), c.note].filter(Boolean).join(' · ')} />
         {closing !== c.id && <Reach phone={contact(c.contact_id)?.phone || c.phone} name={c.caller} text={`Hi${/^(\d|\(|\+|Caller \()/.test(c.caller) ? '' : ' ' + first(c.caller)}, following up on your call about ${c.singer_ids?.map((id) => singer(id)?.full_name).join(' / ') || 'a date'}${c.dates?.length ? ` for ${c.dates.map(nice).join(', ')}` : ''}.`} />}
         {closing === c.id ? (
-          <div className="chips">{['Too expensive', 'Not available', 'Went elsewhere', 'Just checking'].map((r) => <button key={r} className="chip" style={{ minHeight: 34, padding: '6px 11px', fontSize: 13 }} onClick={() => { updateCall(c.id, { outcome: r === 'Just checking' ? 'just_checking' : 'lost', lost_reason: r }); setClosing(null) }}>{r}</button>)}</div>
+          <div className="chips">{REASONS.map((r) => <button key={r} className="chip" style={{ minHeight: 40, padding: '6px 11px', fontSize: 13 }} onClick={() => { updateCall(c.id, { outcome: 'lost', lost_reason: r }); setClosing(null) }}>{r}</button>)}</div>
         ) : (
           <div className="row">
             <button className="btn ghost small" style={btn} onClick={() => setClosing(c.id)}>Close</button>
@@ -129,8 +130,9 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
       <div className="card" style={{ borderStyle: 'dashed' }}>
         <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)}`} onOpen={() => open(g.id)} />
         {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, following up on ${full(g)} for ${nice(g.event_date)}. Would you like us to hold the date?`} />}
+        {closing === g.id && <div className="chips">{REASONS.map((r) => <button key={r} className="chip" style={{ minHeight: 40, padding: '6px 11px', fontSize: 13 }} onClick={() => { updateGig(g.id, { status: 'cancelled', cancelled_reason: r, status_before: 'inquiry' }, 'Inquiry closed: ' + r); setClosing(null) }}>{r}</button>)}</div>}
         <div className="row">
-          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Inquiry closed' }, 'Inquiry closed')}>Close</button>
+          <button className="btn ghost small" style={btn} onClick={() => setClosing(closing === g.id ? null : g.id)}>Close</button>
           <button className="btn ghost small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'hold', hold_since: t, hold_remind_days: 3 }, 'Inquiry → hold'))}>Make it a hold</button>
           <button className="btn small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'confirmed' }, 'Confirmed'))}>Confirm</button>
         </div>
