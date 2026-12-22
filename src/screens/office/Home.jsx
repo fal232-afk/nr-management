@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
-import { today, addDays, nice, hebrew, daysBetween } from '../../lib/dates.js'
+import { today, addDays, nice, hebrew, daysBetween, parse } from '../../lib/dates.js'
 import { GigCard, Icon, Avatar } from '../../components/ui.jsx'
 import DateField from '../../components/DateField.jsx'
 import { todoCounts } from '../../lib/todo.js'
@@ -8,9 +8,23 @@ import { todoCounts } from '../../lib/todo.js'
 export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) {
   const [picked, setPicked] = useState(null) // a face tapped in Who's free
   const { db, user, singer, contact } = useStore()
-  const t = today()
+  // Today moves on by itself, also when the app stays open or is brought back the next day
+  const [t, setT] = useState(today)
+  useEffect(() => {
+    const tick = () => setT(today())
+    const timer = setInterval(tick, 30000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick) }
+  }, [])
   const [q, setQ] = useState('')
-  const [freeDate, setFreeDate] = useState(() => { try { const d = sessionStorage.getItem('nr-free-date'); if (d && d >= t) return d } catch {} return addDays(t, 30) })
+  // Who's free shows today unless another date was chosen today
+  const [chosen, setChosen] = useState(() => { try { const d = sessionStorage.getItem('nr-free-date'); if (d && d >= t && sessionStorage.getItem('nr-free-on') === t) return { d, on: t }; sessionStorage.removeItem('nr-free-date') } catch {} return null })
+  const mine = chosen && chosen.on === t ? chosen : null
+  const freeDate = mine ? mine.d : t
+  const setFreeDate = (d) => {
+    setChosen(d === t ? null : { d, on: t })
+    try { if (d && d !== t) { sessionStorage.setItem('nr-free-date', d); sessionStorage.setItem('nr-free-on', t) } else sessionStorage.removeItem('nr-free-date') } catch {}
+  }
   const [menu, setMenu] = useState(false)
   const n = todoCounts(db, user)
 
@@ -54,8 +68,8 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
         <>
           <div className="card" style={{ gap: 8, padding: '10px 12px 12px' }}>
             <div className="row" style={{ justifyContent: 'space-between' }}><span className="sec" style={{ margin: 0 }}>Who's free?</span>
-              <button className="btn small" style={{ minHeight: 36, padding: '0 12px' }} onClick={() => onNewFor(null, freeDate)}>+ New inquiry</button></div>
-            <DateField value={freeDate} onChange={(d) => { setFreeDate(d); try { d ? sessionStorage.setItem('nr-free-date', d) : sessionStorage.removeItem('nr-free-date') } catch {} }} strict />
+              <button className="btn small" style={{ minHeight: 36, padding: '0 12px' }} onClick={() => onNewFor(null, mine?.d)}>+ New inquiry</button></div>
+            <DateField value={freeDate} onChange={setFreeDate} strict placeholder={freeDate === t ? `Today, ${parse(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : 'Type another date'} />
             {freeDate && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
               {db.singers.map((s) => {
                 const [txt, cls] = statusOn(s.id, freeDate)
@@ -74,7 +88,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
                 <Avatar singer={s} size={34} />
                 <div style={{ flex: 1, minWidth: 0 }}><b className="one" style={{ fontSize: 14 }}>{s.full_name || s.name}</b><span className="one mut" style={{ fontSize: 12 }}>{txt} · {nice(freeDate)}</span></div>
                 <button className="link" style={{ fontSize: 13, minHeight: 40 }} onClick={() => onSinger(s.id)}>Page</button>
-                <button className="btn small" style={{ minHeight: 40, padding: '0 12px' }} onClick={() => onNewFor(s.id, freeDate)}>+ Inquiry</button>
+                <button className="btn small" style={{ minHeight: 40, padding: '0 12px' }} onClick={() => onNewFor(s.id, mine?.d)}>+ Inquiry</button>
               </div>) })()}
           </div>
 
