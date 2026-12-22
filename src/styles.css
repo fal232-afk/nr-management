@@ -159,3 +159,6 @@ html[data-duo][data-wide] .stage-root aside { top: calc(61px + env(safe-area-ins
 .trow.open { background: var(--soft); }
 .cbadge { display: inline-block; min-width: 18px; margin-inline-start: 5px; padding: 0 5px; border-radius: 9px; background: #E5484D; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; vertical-align: 1px; }
 [data-theme="dark"] { --chat-mine: #CFEBD8; }
+/* sign-in: faces on the team picture */
+button.face { border: 0; background: transparent; padding: 0; border-radius: 45%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.face:active, button.face:focus-visible { background: rgba(255, 236, 190, .18); box-shadow: 0 0 0 2px rgba(255, 236, 190, .8); outline: 0; }

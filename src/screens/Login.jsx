@@ -1,6 +1,19 @@
 import { useStore } from '../lib/store.jsx'
 
 // Demo sign-in. With Supabase connected this becomes email + password (accounts made by the office).
+// The team picture: each face is a button. Boxes are [left, top, width, height] in the
+// original 1932px artwork, of which roster.jpg is the part from (270, 90), 1370 x 1680.
+const FACES = {
+  s1: { hit: [780, 130, 360, 490], tag: [960, 615] },
+  s2: { hit: [380, 340, 330, 520], tag: [545, 850] },
+  s3: { hit: [1190, 325, 430, 440], tag: [1330, 785] },
+  s5: { hit: [715, 640, 230, 360], tag: [835, 960] },
+  s6: { hit: [465, 880, 240, 340], tag: [575, 1190] },
+  s4: { hit: [955, 810, 380, 540], tag: [1195, 1345] },
+}
+const px = (x) => `${((x - 270) / 1370) * 100}%`
+const py = (y) => `${((y - 90) / 1680) * 100}%`
+
 export default function Login() {
   const { db, signIn, locked } = useStore()
   const office = [['Nachman', 'Owner'], ['Yehuda', 'Office']]
@@ -17,48 +30,41 @@ export default function Login() {
         </div>
       </div>
     </div>) }
+  const enter = (s) => signIn({ role: 'singer', name: s.name, singer_id: s.id })
+  const others = db.singers.filter((s) => !FACES[s.id])
   return (
-    <div className="app" style={{ minHeight: '100dvh', background: 'linear-gradient(180deg, var(--navy) 0, var(--navy) 210px, var(--bg) 210px)' }}>
-      <div className="page" style={{ paddingTop: 28, paddingBottom: 40, gap: 18 }}>
-        <img src="./logo-white.png" alt="NR Management, Leaders in Talent" style={{ width: '62%', alignSelf: 'center' }} />
-        <div style={{ color: '#D9DBF2', textAlign: 'center', fontSize: 14, marginTop: -6 }}>Who's signing in?</div>
+    <div className="app" style={{ minHeight: '100dvh', background: '#140D0C' }}>
+      <div className="page" style={{ paddingTop: 'calc(12px + env(safe-area-inset-top))', paddingBottom: 24, gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%', maxWidth: 420 }}>
+          {office.map(([n, role]) => (
+            <button key={n} onClick={() => signIn({ role: 'office', name: n })} aria-label={`Office · ${n}`}
+              style={{ minHeight: 48, borderRadius: 14, border: '1px solid rgba(255,236,190,.35)', background: 'rgba(255,255,255,.07)', color: '#FFEFC4', cursor: 'pointer' }}>
+              <b style={{ fontSize: 15 }}>{n}</b><span style={{ fontSize: 12, opacity: .7 }}> · {role}</span>
+            </button>
+          ))}
+        </div>
+        <div style={{ color: '#FFEFC4', opacity: .8, fontSize: 13 }}>Singers: tap your picture</div>
 
-        <div className="card" style={{ padding: 16 }}>
-          <p className="lbl">Office</p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {office.map(([n, role]) => (
-              <button key={n} onClick={() => signIn({ role: 'office', name: n })} aria-label={`Office · ${n}`}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 16, border: '1px solid var(--line)', background: 'var(--card)', cursor: 'pointer', textAlign: 'left' }}>
-                <span style={{ width: 48, height: 48, flex: 'none', borderRadius: '50%', background: 'var(--navy)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Oswald, sans-serif', fontSize: 22, fontWeight: 600 }}>{n[0]}</span>
-                <span><b style={{ fontSize: 16, display: 'block' }}>{n}</b><span className="mut" style={{ fontSize: 12 }}>{role}</span></span>
-              </button>
-            ))}
-          </div>
+        <div style={{ position: 'relative', width: 'min(100vw, 100%, max(300px, calc((100dvh - 130px) * 0.815)))', aspectRatio: '1370 / 1680' }}>
+          <img src="./roster.jpg" alt="NR Management, Leaders in Talent" style={{ width: '100%', height: '100%', display: 'block' }} />
+          {db.singers.filter((s) => FACES[s.id]).map((s) => {
+            const { hit: [x, y, w, h], tag: [tx, ty] } = FACES[s.id]
+            return (
+              <span key={s.id}>
+                <button onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`} className="face"
+                  style={{ position: 'absolute', left: px(x), top: py(y), width: `${(w / 1370) * 100}%`, height: `${(h / 1680) * 100}%` }} />
+                <span aria-hidden="true" style={{ position: 'absolute', left: px(tx), top: py(ty), transform: 'translate(-50%, -50%)', pointerEvents: 'none', whiteSpace: 'nowrap', background: 'rgba(15,10,9,.78)', color: '#FFEFC4', border: '1px solid rgba(255,236,190,.35)', borderRadius: 99, padding: '1px 9px', fontSize: 12, fontWeight: 600 }}>{s.full_name.split(' ')[0]}</span>
+              </span>
+            )
+          })}
         </div>
 
-        <div className="card" style={{ padding: '16px 12px 18px' }}>
-          <p className="lbl" style={{ paddingLeft: 4 }}>Singers</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', rowGap: 18, columnGap: 6 }}>
-            {db.singers.map((s) => {
-              const [first, ...rest] = (s.full_name || s.name).split(' ')
-              return (
-                <button key={s.id} onClick={() => signIn({ role: 'singer', name: s.name, singer_id: s.id })} aria-label={`Sign in as ${s.full_name}`}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
-                  <span style={{ width: '82%', maxWidth: 104, aspectRatio: '1', borderRadius: '50%', padding: 3, background: s.color, boxShadow: '0 4px 14px rgba(27,30,75,.18)' }}>
-                    {s.photo
-                      ? <img src={s.photo} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', border: '3px solid #fff', display: 'block' }} />
-                      : <span style={{ width: '100%', height: '100%', borderRadius: '50%', border: '3px solid #fff', background: s.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 700 }}>{first[0]}{rest[0]?.[0] || ''}</span>}
-                  </span>
-                  <span style={{ lineHeight: 1.15 }}>
-                    <b style={{ fontSize: 15, display: 'block', color: 'var(--ink)' }}>{first}</b>
-                    <span className="mut" style={{ fontSize: 12 }}>{rest.join(' ')}</span>
-                  </span>
-                </button>
-              )
-            })}
+        {others.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            {others.map((s) => <button key={s.id} className="chip" onClick={() => enter(s)} aria-label={`Sign in as ${s.full_name}`}>{s.full_name}</button>)}
           </div>
-        </div>
-        <p className="mut" style={{ textAlign: 'center', margin: 0, fontSize: 12 }}>Sample data only. Accounts are created by the NR office.</p>
+        )}
+        <p style={{ textAlign: 'center', margin: 0, fontSize: 12, color: '#FFEFC4', opacity: .55 }}>Test version · sample data only</p>
       </div>
     </div>
   )
