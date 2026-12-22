@@ -120,7 +120,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
         <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · ${(() => { const n = daysBetween(g.hold_since || t, t); return n === 1 ? '1 day' : `${n} days` })()} on hold`} onOpen={() => open(g.id)} />
         {w && <Reach phone={w.phone} name={w.name} onSent={(how) => logContact(g, w, how)} text={`Hi ${first(w.name)}, checking in on the hold for ${full(g)} on ${nice(g.event_date)}. Should we confirm it?`} />}
         <div className="row">
-          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Hold released' }, 'Hold released')}>Release</button>
+          <button className="btn ghost small" style={btn} onClick={() => updateGig(g.id, { status: 'cancelled', cancelled_reason: 'Hold released', status_before: 'hold' }, 'Hold released')}>Release</button>
           <button className="btn small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'confirmed' }, 'Confirmed'))}>Confirm</button>
         </div>
       </div>) }

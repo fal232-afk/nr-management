@@ -19,7 +19,7 @@ export default function QuickCall({ done, presetDate }) {
   const matches = !picked && typed.length > 1 ? db.contacts.filter((c) => (c.name + ' ' + (c.phone || '')).toLowerCase().includes(typed)).slice(0, 3) : []
   const onDay = date ? trafficByDate(db)[date] || [] : []
   const status = (sid) => {
-    const x = onDay.filter((a) => a.singers.includes(sid))
+    const x = onDay.filter((a) => a.singers.includes(sid) && a.kind !== 'Released')
     if (x.some((a) => a.kind === 'Booked')) return ['booked', 'var(--due)']
     if (x.some((a) => a.kind === 'Hold')) return ['on hold', 'var(--hold)']
     return [x.length ? `${x.length} asking` : 'free', '#2E9E5B']

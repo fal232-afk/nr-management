@@ -194,7 +194,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       {!office && g.review === 'ok' && g.added_by && <span className="pill ok" style={{ alignSelf: 'flex-start' }}>{t('Checked by the office')} ✓</span>}
       {!office && ['inquiry', 'hold'].includes(g.status) && g.event_date >= today() && (
         <div className="row">
-          <button className="btn ghost small" style={{ flex: 1 }} onClick={() => set({ status: 'cancelled', cancelled_reason: 'Released by singer', review: 'pending', added_by: user.singer_id, added_on: today() }, g.status === 'hold' ? 'released the hold' : 'closed the inquiry')}>{t(g.status === 'hold' ? 'Release' : 'Not happening')}</button>
+          <button className="btn ghost small" style={{ flex: 1 }} onClick={() => set({ status: 'cancelled', cancelled_reason: 'Released by singer', status_before: g.status, review: 'pending', added_by: user.singer_id, added_on: today() }, g.status === 'hold' ? 'released the hold' : 'closed the inquiry')}>{t(g.status === 'hold' ? 'Release' : 'Not happening')}</button>
           {g.status === 'inquiry' && <button className="btn ghost small" style={{ flex: 1 }} onClick={() => guard(g, () => set({ status: 'hold', hold_since: today(), review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'made it a hold'))}>{t('Hold the date')}</button>}
           <button className="btn small" style={{ flex: 1 }} onClick={() => guard(g, () => set({ status: 'confirmed', review: 'pending', added_by: g.added_by || user.singer_id, added_on: today() }, 'client confirmed'))}>{t('Client confirmed')} ✓</button>
         </div>)}
