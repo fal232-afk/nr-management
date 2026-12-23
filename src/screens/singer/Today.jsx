@@ -21,7 +21,10 @@ export default function Today({ open, onAvatar, onPay, onNew, onConfirmed }) {
   const { t, lang } = useT()
   const [, tick] = useState(0)
   const me = singer(user.singer_id)
-  const { day, clock } = singerDay(db, user)
+  // Test version only: look at this screen at another hour
+  const [peek, setPeek] = useState(() => { try { return sessionStorage.getItem('nr-peek') || '' } catch { return '' } })
+  const see = (k) => { setPeek(k); try { sessionStorage.setItem('nr-peek', k) } catch {} }
+  const { day, clock } = peek ? { day: today(), clock: peek === 'day' ? 720 : 1799 } : singerDay(db, user)
   const gigs = myBooked(db, user)
   const todays = gigs.filter((g) => g.event_date === day)
   const locale = lang === 'he' ? 'he-IL' : 'en-US'
@@ -41,6 +44,10 @@ export default function Today({ open, onAvatar, onPay, onNew, onConfirmed }) {
   const header = (<>
     <Header title={t('Today')} onAvatar={onAvatar} />
     <span className="mut" style={{ fontSize: 13, margin: '-6px 2px 0' }}>{sub}</span>
+    <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+      <span className="mut" style={{ fontSize: 12 }}>{t('Demo: see')}</span>
+      {[['', t('Now')], ['day', t('Daytime')], ['after', t('After the gig')]].map(([k, l]) => <button key={k} className={'chip' + (peek === k ? ' on' : '')} style={{ minHeight: 36, padding: '4px 10px', fontSize: 12.5 }} onClick={() => see(k)}>{l}</button>)}
+    </div>
   </>)
   if (finished) return <div className="page">{header}<AfterGig key={finished.id} g={finished} me={me} owed={owed(finished)} done={() => tick((x) => x + 1)} /><SingerPlus onNew={onNew} onPay={onPay} onConfirmed={onConfirmed} /></div>
 

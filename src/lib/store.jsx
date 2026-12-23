@@ -1,5 +1,6 @@
 // App data. In demo mode everything lives on this phone (localStorage).
 // Next step: the same functions talk to Supabase instead.
+import { addExamples } from './sampleToday.js'
 import { sideView } from './sides.js'
 import { addRealNames } from './realNames.js'
 import { LOCK } from './lock.js'
@@ -26,7 +27,7 @@ function tidy(d) {
 
 export function StoreProvider({ children }) {
   const [db, setDb] = useState(() => {
-    try { const d = JSON.parse(localStorage.getItem(KEY)); return addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo())))))))) } catch { return addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))))))) }
+    try { const d = JSON.parse(localStorage.getItem(KEY)); return addExamples(addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(d ? addSamples(tidy(d)) : makeDemo()))))))))) } catch { return addExamples(addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))))))) }
   })
   const [user, setUser] = useState(() => {
     try { const u = JSON.parse(localStorage.getItem(KEY + '-user')); return LOCK && u?.singer_id !== LOCK ? null : u } catch { return null }
@@ -46,7 +47,7 @@ export function StoreProvider({ children }) {
     locked: LOCK,
     signIn: (u) => { if (LOCK && u.singer_id !== LOCK) return; setUser(u) },
     signOut: () => setUser(null),
-    resetDemo: () => setDb(addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo()))))))))),
+    resetDemo: () => setDb(addExamples(addHistory(addTraffic(addChat(addPractice(addPersonal(addRealNames(addSampleLists(addSampleBooks(makeDemo())))))))))),
     singer: (id) => db.singers.find((s) => s.id === id),
     contact: (id) => db.contacts.find((c) => c.id === id),
     venue: (id) => db.venues.find((v) => v.id === id),

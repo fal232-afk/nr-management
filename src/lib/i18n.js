@@ -5,6 +5,7 @@ import { parse } from './dates.js'
 
 const HE = {
   // tabs & headers
+  'Demo: see': 'תצוגה:', Now: 'עכשיו', Daytime: 'ביום', 'After the gig': 'אחרי השמחה',
   Travel: 'נסיעות', Hotel: 'מלון', Copy: 'העתקה', 'Copied ✓': 'הועתק ✓', Confirmation: 'אישור', Terminal: 'טרמינל', Boarding: 'עלייה למטוס', 'Check in': 'כניסה', 'Check out': 'יציאה',
   'Boarding pass': 'כרטיס עלייה', 'Track flight': 'מעקב טיסה', Picture: 'תמונה', 'added by': 'נוסף על ידי', Date: 'תאריך', 'Takes off': 'המראה', From: 'מ', To: 'אל', Airline: 'חברת תעופה', 'Flight number': 'מספר טיסה', 'Boarding time': 'שעת עלייה',
   'Add boarding pass picture': 'הוספת תמונת כרטיס עלייה', 'Hotel name': 'שם המלון', Address: 'כתובת', 'Attach ticket or screenshot': 'צירוף כרטיס או צילום מסך', 'Cost $ (optional, adds to expenses)': 'עלות $ (לא חובה, נרשם בהוצאות)', 'Paid by': 'שולם על ידי', 'Remove this flight': 'מחיקת הטיסה', 'Remove this hotel': 'מחיקת המלון', Close: 'סגירה',
