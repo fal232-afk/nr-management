@@ -16,7 +16,7 @@ import NewGig from './screens/office/NewGig.jsx'
 import QuickCall from './screens/office/QuickCall.jsx'
 import { useWide } from './lib/layout.js'
 import Desk from './desk/Desk.jsx'
-import { useDesk } from './desk/useDesk.js'
+import { useDesk, autoDesk, deskChosen, chooseDesk } from './desk/useDesk.js'
 import Contacts from './screens/office/Contacts.jsx'
 import Calendar from './screens/Calendar.jsx'
 import Reports from './screens/Reports.jsx'
@@ -146,6 +146,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
           <span className="mut" style={{ fontSize: 18 }}>›</span>
         </button>) })()}
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>Appearance</b><Appearance /></div>
+      {!autoDesk() && window.innerWidth >= 700 && <button className="btn ghost" onClick={() => chooseDesk(!deskChosen())}>{deskChosen() ? 'Leave desktop view' : '🖥 Desktop view'}</button>}
       <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
       <div className="card">
         <p className="lbl">Calendar</p>

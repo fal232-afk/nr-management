@@ -92,3 +92,19 @@ html[data-desk] { --side: 224px; }
   .desk-side, .desk-top { display: none !important; }
   .desk-gigs, .desk-gigs > .docs { display: block; height: auto; overflow: visible; position: static; width: 100%; box-shadow: none; }
 }
+
+/* Smaller wide screens (iPhone Duo opened, with Desktop view on) */
+@media (max-width: 1000px) {
+  html[data-desk] { --side: 172px; }
+  .desk-top { padding-inline: 12px; gap: 8px; }
+  .desk-top .crumb { display: none; }
+  .desk-pad { padding-inline: 12px; }
+  .desk-weeks { min-width: 720px; }
+  .desk-tiles { gap: 8px; }
+}
+/* Duo installed app: iOS swallows taps near the top edge, so the bars start below it */
+html[data-duo][data-app] .desk-side { padding-top: var(--safe-top); }
+html[data-duo][data-app] .desk-top { padding-top: var(--safe-top); }
+html[data-duo][data-app] .desk-gigs { height: calc(100dvh - 55px - var(--safe-top)); }
+html[data-duo][data-app] .desk-gigs > .docs { top: calc(55px + var(--safe-top)); }
+html[data-duo][data-wide] .desk .gig-head { padding-top: 10px !important; }
