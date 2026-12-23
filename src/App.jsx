@@ -15,6 +15,8 @@ import SingerTestDrive from './screens/singer/SingerTestDrive.jsx'
 import NewGig from './screens/office/NewGig.jsx'
 import QuickCall from './screens/office/QuickCall.jsx'
 import { useWide } from './lib/layout.js'
+import Desk from './desk/Desk.jsx'
+import { useDesk } from './desk/useDesk.js'
 import Contacts from './screens/office/Contacts.jsx'
 import Calendar from './screens/Calendar.jsx'
 import Reports from './screens/Reports.jsx'
@@ -177,10 +179,11 @@ function Shell() {
   const { t, dir } = useT()
   setLocale(dir === 'rtl' ? 'he-IL' : 'en-US')
   useEffect(() => { window.scrollTo(0, 0) }, [tab, gigId, overlay, stage, doc, singerId])
+  const wide = useWide()
+  const desk = useDesk()
   if (!user) return <Login />
 
   const office = user.role === 'office'
-  const wide = useWide()
   const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i, k === 'gigs' && singerNeeds(db, user)])
   const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
   const open = (id) => { setOverlay(null); setStage(false); setDoc(null); setGigId(id) }
@@ -209,6 +212,8 @@ function Shell() {
     },
   }
   const onAvatar = () => setOverlay('account')
+
+  if (office && desk) return <Desk key={user.name} Account={Account} nav={nav} />
 
   if (stage && gigId) return <StageView id={gigId} back={() => setStage(false)} />
 

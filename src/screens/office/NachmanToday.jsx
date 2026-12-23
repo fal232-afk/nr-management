@@ -5,7 +5,7 @@ import { GigCard } from '../../components/ui.jsx'
 import { monthDay, onDay } from '../../lib/findDate.js'
 import { beThere, hm, booked } from '../../lib/today.js'
 
-function Ask({ a, open }) {
+export function Ask({ a, open }) {
   const { updateAsk, gig } = useStore()
   const [reply, setReply] = useState(null)
   const g = a.gig_id && gig(a.gig_id)
