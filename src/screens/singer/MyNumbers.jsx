@@ -5,6 +5,7 @@ import { useT } from '../../lib/i18n.js'
 import { Header } from '../../components/ui.jsx'
 import { shrink } from '../../components/PressKit.jsx'
 import Reports from '../Reports.jsx'
+import { ProBonoLine } from '../../components/ProBono.jsx'
 import { SPEND_CATS, SPEND_ICON, INCOME_SOURCES, GIFT_METHODS, fillRepeats, maaserYear } from '../../lib/personal.js'
 
 // Singer → My Numbers: Earnings (NR side + outside income) · Spending (his own, NR never sees) · Maaser
@@ -12,6 +13,7 @@ const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct',
 const chip = { minHeight: 34, padding: '4px 11px', fontSize: 13 }
 
 export default function MyNumbers({ open, onAvatar }) {
+  const { user } = useStore()
   const { t } = useT()
   const [tab, setTab] = useState(() => { try { return sessionStorage.getItem('nr-numbers-tab') || 'earn' } catch { return 'earn' } })
   const go = (k) => { setTab(k); try { sessionStorage.setItem('nr-numbers-tab', k) } catch { /* private mode */ } }
@@ -20,7 +22,7 @@ export default function MyNumbers({ open, onAvatar }) {
       {[['earn', t('Earnings')], ['spend', t('Spending')], ['maaser', t('Maaser')]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
     </div>
   )
-  if (tab === 'earn') return <Reports open={open} onAvatar={onAvatar} mine seg={seg} after={<OtherIncome />} />
+  if (tab === 'earn') return <Reports open={open} onAvatar={onAvatar} mine seg={seg} after={<><ProBonoLine sid={user.singer_id} /><OtherIncome /></>} />
   return (
     <div className="page">
       <Header title={t('My Numbers')} onAvatar={onAvatar} />

@@ -46,7 +46,8 @@ function InvoiceFor({ g, choice, picker, back }) {
   const shown = lines.filter((l) => l.on)
   const total = shown.reduce((a, l) => a + Number(l.amount || 0), 0)
   const paid = (view.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount), 0)
-  const due = total - (showPaid ? paid : 0)
+  const pro = view.singers.reduce((a, r) => a + Number(r.pro_bono || 0), 0)
+  const due = total - (showPaid ? paid : 0) - pro
 
   const save = (status) => {
     const no = number || takeInvoiceNo(s.id)
@@ -67,7 +68,9 @@ function InvoiceFor({ g, choice, picker, back }) {
       '',
       ...shown.map((l) => `• ${l.label}: ${money(l.amount)}`),
       `*Total: ${money(total)}*`,
-      ...(showPaid && paid ? [`Paid: ${money(paid)}`, `*Balance due: ${money(due)}*`] : []),
+      ...(pro ? [`Pro bono (no charge): ${money(pro)}`] : []),
+      ...(showPaid && paid ? [`Paid: ${money(paid)}`] : []),
+      ...(pro || (showPaid && paid) ? [`*Balance due: ${money(due)}*`] : []),
       note && `\n${note}`,
       (pay.length || s?.payment_instructions) && `\nHow to pay:\n${pay.length ? pay.map((x) => '• ' + x).join('\n') : s.payment_instructions}`,
       '\nThank you!',
@@ -112,7 +115,8 @@ function InvoiceFor({ g, choice, picker, back }) {
         <table style={{ marginTop: 14 }}><tbody>
           {shown.map((l) => <tr key={l.key}><td>{l.label}</td><td>{money(l.amount)}</td></tr>)}
           <tr><td><b>Total</b></td><td><b>{money(total)}</b></td></tr>
-          {showPaid && paid > 0 && <><tr><td>Paid</td><td>{money(-paid)}</td></tr><tr><td><b>Balance due</b></td><td><b>{money(due)}</b></td></tr></>}
+          {pro > 0 && <tr><td>Pro bono (no charge)</td><td>{money(-pro)}</td></tr>}
+          {(pro > 0 || (showPaid && paid > 0)) && <>{showPaid && paid > 0 && <tr><td>Paid</td><td>{money(-paid)}</td></tr>}<tr><td><b>Balance due</b></td><td><b>{money(due)}</b></td></tr></>}
         </tbody></table>
         {note && <p style={{ marginTop: 14 }}>{note}</p>}
         {s?.payment_instructions && <p style={{ marginTop: 14, color: 'var(--muted)' }}><b>Payment:</b> {s.payment_instructions}</p>}

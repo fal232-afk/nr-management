@@ -1,3 +1,4 @@
+import { proBonoYear } from '../../components/ProBono.jsx'
 import { useState } from 'react'
 import { useStore, gigMoney } from '../../lib/store.jsx'
 import { sideView } from '../../lib/sides.js'
@@ -154,6 +155,7 @@ function Statements({ sid, setSid, openDoc }) {
         <div className="seg" style={{ width: 230 }}>{['monthly', 'quarterly', 'yearly'].map((c) => <button key={c} className={(s.billing || 'monthly') === c ? 'on' : ''} onClick={() => updateSinger(s.id, { billing: c })}>{c[0].toUpperCase() + c.slice(1)}</button>)}</div>
       </div>
       <div className="kv"><span>NR %</span><span>{s.nr_pct}% of subtotal</span></div>
+      {(() => { const p = proBonoYear(db, s.id, today().slice(0, 4)); return p.total ? <div className="kv"><span>Pro bono this year</span><span>{$(p.total)} · {p.n} gig{p.n === 1 ? '' : 's'} · {p.share}% of value</span></div> : null })()}
       <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="mut" style={{ fontSize: 12 }}>How singers pay NR (printed on every statement)</span>
         <input className="input" value={db.settings.nr_pay_to ?? ''} placeholder="e.g. Zelle to … · Checks payable to NR Management" onChange={(e) => updateSettings({ nr_pay_to: e.target.value })} /></label>
     </div>

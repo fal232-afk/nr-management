@@ -104,6 +104,8 @@ export function StoreProvider({ children }) {
     updateSong: (id, patch) => setDb((d) => ({ ...d, songs: (d.songs || []).map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
     setTodoState: (key, st) => setDb((d) => { const next = { ...(d.todo_state || {}) }; if (st) next[key] = st; else delete next[key]; return { ...d, todo_state: next } }),
     updateSettings: (patch) => setDb((d) => ({ ...d, settings: { ...(d.settings || {}), ...patch } })),
+    addAsk: (a) => setDb((d) => ({ ...d, asks: [{ id: 'ask' + Date.now(), status: 'waiting', at: new Date().toISOString(), ...a }, ...(d.asks || [])] })),
+    updateAsk: (id, patch) => setDb((d) => ({ ...d, asks: (d.asks || []).map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
     addReminder: (r) => setDb((d) => ({ ...d, reminders: [{ id: 'r' + Date.now(), done: false, loop: [], ...r }, ...(d.reminders || [])] })),
     updateReminder: (id, patch) => setDb((d) => ({ ...d, reminders: (d.reminders || []).map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
     logReveal: (what) => setDb((d) => ({ ...d, reveal_log: [{ at: new Date().toISOString(), by: user?.name, what }, ...(d.reveal_log || [])].slice(0, 200) })),
@@ -139,8 +141,11 @@ export function gigMoney(whole, singerRow, singer) {
   const held = pays.filter((p) => ['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on)
   const tips = (gig.payments || []).filter((p) => p.kind === 'tip').reduce((a, p) => a + Number(p.amount || 0), 0)
   const clientTotal = gig.singers.reduce((a, s) => a + Number(s.final_fee || 0) + Number(s.overtime_amount || 0), 0) + (gig.addons || []).reduce((a, x) => a + Number(x.amount || 0), 0)
-  return { fee, addons, ot, gross, commission, expenses, musicians, subtotal, pct, nrFee: (subtotal * pct) / 100 + musicNr, musicNr,
-    paid, held, tips, balance: clientTotal - paid }
+  // Pro bono: the singer forgives it. NR's percent stays on the full value.
+  const probono = Number(singerRow?.pro_bono || 0)
+  const allPro = gig.singers.reduce((a, s) => a + Number(s.pro_bono || 0), 0)
+  return { probono, fee, addons, ot, gross, commission, expenses, musicians, subtotal, pct, nrFee: (subtotal * pct) / 100 + musicNr, musicNr,
+    paid, held, tips, balance: clientTotal - paid - allPro }
 }
 
 // The singer's overtime rule: block size, grace minutes, price per block

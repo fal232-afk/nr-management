@@ -20,6 +20,8 @@ import Calendar from './screens/Calendar.jsx'
 import Reports from './screens/Reports.jsx'
 import GigPage from './screens/GigPage.jsx'
 import ClientLink from './screens/ClientLink.jsx'
+import Today from './screens/singer/Today.jsx'
+import { TOWNS, singerNeeds } from './lib/today.js'
 import MyGigs from './screens/singer/MyGigs.jsx'
 import StageView from './screens/singer/StageView.jsx'
 import Invoice from './screens/office/Invoice.jsx'
@@ -43,7 +45,7 @@ import { useT } from './lib/i18n.js'
 import { setLocale } from './lib/dates.js'
 
 const OFFICE_TABS = [['home', 'Home', 'home'], ['calendar', 'Calendar', 'cal'], ['todo', 'To-do', 'todo'], ['library', 'Library', 'book'], ['reports', 'Money', 'chart']]
-const SINGER_TABS = [['gigs', 'My Gigs', 'note'], ['calendar', 'Calendar', 'cal'], ['library', 'Library', 'book'], ['numbers', 'My Numbers', 'chart'], ['profile', 'Profile', 'user']]
+const SINGER_TABS = [['today', 'Today', 'sun'], ['gigs', 'My Gigs', 'note'], ['calendar', 'Calendar', 'cal'], ['library', 'Library', 'book'], ['numbers', 'My Numbers', 'chart']] // Profile: tap the photo
 
 function Appearance({ t = (x) => x }) {
   const [v, setV] = useState(getTheme())
@@ -107,6 +109,8 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
               <button className={(s.lang || 'en') === 'en' ? 'on' : ''} onClick={() => updateSinger(s.id, { lang: 'en' })}>EN</button>
               <button className={s.lang === 'he' ? 'on' : ''} onClick={() => updateSinger(s.id, { lang: 'he' })}>עב</button>
             </span>} />
+          <Row icon="🏠" label={t('Home town')} sub={t('Used to work out when to leave')} right={
+            <select aria-label={t('Home town')} className="input" style={{ width: 'auto', flex: 'none' }} value={s.home_town || ''} onChange={(e) => updateSinger(s.id, { home_town: e.target.value })}><option value="">{t('Pick')}</option>{TOWNS.map((x) => <option key={x}>{x}</option>)}</select>} />
           <Row icon="📅" label={t('Add to my calendar')} sub={t('Apple or Google Calendar')} onClick={exportCal} />
           <Row icon="💼" label={t('My business info')} sub={s.business_name || t('Invoices, W-9, how to pay you')} onClick={() => setSub('biz')} />
           <Row icon="🎤" label={t('My press kit')} sub={[(pk.headshots || []).length && `${pk.headshots.length + (s.photo ? 1 : 0)} ${t('photos')}`, pk.bio && t('Bio')].filter(Boolean).join(' · ') || t('Headshot, bio, videos')} onClick={() => setSub('press')} />
@@ -177,7 +181,7 @@ function Shell() {
 
   const office = user.role === 'office'
   const wide = useWide()
-  const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i])
+  const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i, k === 'gigs' && singerNeeds(db, user)])
   const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
   const open = (id) => { setOverlay(null); setStage(false); setDoc(null); setGigId(id) }
   const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setMoneyAt(null); setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
@@ -214,6 +218,7 @@ function Shell() {
     current === 'todo' ? <Todo key={todoChip || 'x'} open={open} onAvatar={onAvatar} startChip={todoChip} onMoney={(sid, key) => { go('reports'); setMoneyAt({ sid, key }) }} /> :
     current === 'calendar' ? <Calendar open={open} onAvatar={onAvatar} onNewOn={(d) => { setPresetDate(d); setFromCall(null); setOverlay('new') }} onLogCall={(d) => { setPresetDate(d); setOverlay('call') }} onMakeInquiry={(c) => { setFromCall(c); setOverlay('new') }} /> :
     current === 'reports' ? <Money key={moneyAt?.key || 'm'} at={moneyAt} open={open} onAvatar={onAvatar} /> :
+    current === 'today' ? <Today onPay={(id) => { setPayFor(typeof id === 'string' ? id : null); setOverlay('pay') }} onNew={() => setOverlay('new')} onConfirmed={() => { try { sessionStorage.setItem('nr-gigs-tab', 'holds') } catch {} go('gigs') }} open={open} onAvatar={onAvatar} /> :
     current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} onPractice={() => go('library', 'practice')} /> :
     current === 'numbers' ? <MyNumbers open={open} onAvatar={onAvatar} /> :
     <Account asTab onAvatar={onAvatar} nav={nav} />

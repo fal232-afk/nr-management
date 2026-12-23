@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { today, nice, money, parse } from '../lib/dates.js'
 import { Avatar } from '../components/ui.jsx'
+import ProBono from '../components/ProBono.jsx'
+import { monthDay, onDay } from '../lib/findDate.js'
 import { AddPics } from '../components/Pics.jsx'
 import { ClashList } from '../components/Clash.jsx'
 import { clashesFor, cleanNum } from '../lib/clash.js'
@@ -26,6 +28,10 @@ export default function PaymentScan({ back, presetGig, open }) {
   const [okDup, setOkDup] = useState(false)
   const [okClash, setOkClash] = useState(false)
   const [done, setDone] = useState(false)
+  const [pro, setPro] = useState(false)
+  const [proSid, setProSid] = useState(null)
+  const [splitting, setSplitting] = useState(null) // { a, b, first } while naming the two sides
+  const [partOf, setPartOf] = useState('')
   const set = (k, v) => setR((x) => ({ ...x, [k]: v }))
 
   const g = db.gigs.find((x) => x.id === gigId) || null
@@ -38,7 +44,7 @@ export default function PaymentScan({ back, presetGig, open }) {
   const who = (v) => `${v.singers.map((x) => singer(x.singer_id)?.name).join(' + ')} · ${contact(v.client_id || v.agent_id)?.name || 'booker not named'}`
   const kind = r.part || (paidBefore > 0 ? 'balance' : 'deposit')
   const amount = Number(r.amount || 0)
-  const balanceAfter = g ? sideTotals(side).total - paidBefore - (kind === 'tip' ? 0 : amount) : 0
+  const balanceAfter = g ? sideTotals(side).balance - (kind === 'tip' ? 0 : amount) : 0
   const dup = r.ref.trim() && db.gigs.flatMap((x) => (x.payments || []).map((p) => ({ x, p }))).find(({ p }) => p.ref && norm(p.ref) === norm(r.ref))
 
   const hits = g && g.status === 'hold' && kind === 'deposit' && confirmHold ? clashesFor(db, g) : []
@@ -60,7 +66,7 @@ export default function PaymentScan({ back, presetGig, open }) {
 
   const save = () => {
     const pay = { id: 'p' + Date.now(), kind: kind === 'tip' ? 'tip' : 'payment', part: kind, amount, paid_on: r.date, method: r.method, received_by: got.rb, singer_id: got.sid, for: side.own || undefined,
-      holder: ['agent', 'band', 'other'].includes(got.rb) ? got.name : undefined, to: got.name, payer: r.payer.trim(), ref: r.ref.trim(), memo: r.memo.trim(), proofs: pics, logged_by: user.name }
+      holder: ['agent', 'band', 'other'].includes(got.rb) ? got.name : undefined, to: got.name, payer: r.payer.trim(), ref: r.ref.trim(), memo: r.memo.trim(), proofs: pics, logged_by: user.name, part_of: partOf || undefined }
     const patch = { payments: [...(g.payments || []), pay] }
     const confirm = g.status === 'hold' && kind === 'deposit' && confirmHold
     if (confirm) patch.status = 'confirmed'
@@ -96,7 +102,10 @@ export default function PaymentScan({ back, presetGig, open }) {
   const mine = db.gigs.filter((x) => x.status !== 'cancelled' && (office || x.singers.some((s) => s.singer_id === user.singer_id)))
   const q = search.trim().toLowerCase()
   const near = (x) => Math.abs(parse(x.event_date) - parse(today()))
-  const list = q
+  const md = monthDay(q)
+  const list = md
+    ? mine.filter((x) => onDay(x.event_date, md)).sort((a, b) => near(a) - near(b)).slice(0, 12)
+    : q
     ? mine.filter((x) => [x.title, venue(x.venue_id)?.name, ...x.singers.map((s) => singer(s.singer_id)?.full_name)].join(' ').toLowerCase().includes(q)).sort((a, b) => near(a) - near(b)).slice(0, 6)
     : mine.filter((x) => x.status !== 'inquiry' && gigTotals(x).open > 0).sort((a, b) => near(a) - near(b)).slice(0, 4)
 
@@ -104,10 +113,15 @@ export default function PaymentScan({ back, presetGig, open }) {
     <div className="page">
       <div className="row" style={{ justifyContent: 'space-between' }}><button className="link" onClick={back}>‹ {t('Back')}</button><b>{t('Add payment')}</b><span style={{ width: 40 }} /></div>
 
-      {g ? gigRow(g, () => { setGigId(null); set('to', ''); set('whose', ''); setSearch('') }, t('Change')) : (
+      {g ? gigRow(g, () => { setGigId(null); set('to', ''); set('whose', ''); setSearch(''); setPro(false); setProSid(null); setSplitting(null); setPartOf('') }, t('Change')) : (
         <div className="card">
           <p className="lbl">{t('Which gig?')}</p>
-          <input className="input" type="search" placeholder={t('Search name, hall or singer…')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="row" style={{ gap: 8 }}>
+            <input className="input" type="search" style={{ flex: 1, minWidth: 0 }} placeholder={t('Name, hall, singer or Dec 21')} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <label className="btn ghost" aria-label={t('Pick a date')} style={{ position: 'relative', width: 52, flex: 'none', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>📅
+              <input type="date" aria-label={t('Pick a date')} onClick={(e) => { try { e.target.showPicker() } catch {} }} onChange={(e) => { if (e.target.value) setSearch(`${Number(e.target.value.slice(5, 7))}/${Number(e.target.value.slice(8, 10))}`) }} style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', cursor: 'pointer' }} />
+            </label>
+          </div>
           {list.map((x) => gigRow(x, () => setGigId(x.id)))}
           {!list.length && <span className="mut">{t('No gig found.')}</span>}
         </div>
@@ -119,6 +133,45 @@ export default function PaymentScan({ back, presetGig, open }) {
           <div className="chips">{sidesOf(g).map((v) => { const id = v.singers[0].singer_id; return chip(whose && side.singers[0].singer_id === id, `${who(v)} · ${money(Math.max(0, sideTotals(v).balance))} open`, () => { set('whose', id); set('to', '') }, id) })}</div>
         </div>
       )}
+
+      {g && !(split && !whose) && (() => {
+        const x = sideTotals(side)
+        const sp = !split && g.split_pay
+        const paidBy = (name) => (g.payments || []).filter((p) => p.part_of === name).reduce((a, p) => a + Number(p.amount || 0), 0)
+        const who1 = office ? proSid || side.singers[0]?.singer_id : user.singer_id
+        const two = splitting && (() => { const first = splitting.first === null ? Math.round(x.balance / 2) : Number(splitting.first || 0); return [first, Math.max(0, Math.round((x.balance - first) * 100) / 100)] })()
+        return <>
+          <div className="card" style={{ gap: 6 }}>
+            <div className="kv"><span className="mut">{t('Total')}</span><b>{money(x.total)}</b></div>
+            <div className="kv"><span className="mut">{t('Paid')}</span><b>{money(x.paid)}</b></div>
+            {x.pro > 0 && <div className="kv"><span className="mut">{t('Pro bono')}</span><b>{money(x.pro)}</b></div>}
+            <div className="kv" style={{ fontSize: 17 }}><b>{t('Still owed')}</b><b style={{ color: x.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(Math.max(0, x.balance))}</b></div>
+            {sp && x.balance > 0 && (() => {
+              const due = sp.parts.map((p) => Math.max(0, p.share - paidBy(p.name))), sum = due.reduce((a, n) => a + n, 0)
+              const k = sum > x.balance ? x.balance / sum : 1 // pro bono or an unmarked payment lowers both sides alike
+              return sp.parts.map((p, i) => <div key={p.name} className="kv" style={{ fontSize: 13 }}><span>{p.name}</span><span>{due[i] ? `${t('owes')} ${money(Math.round(due[i] * k * 100) / 100)}` : t('paid')}</span></div>)
+            })()}
+            <div className="row" style={{ gap: 8 }}>
+              {!split && (sp
+                ? <button className="chip" style={{ minHeight: 44 }} onClick={() => { updateGig(g.id, { split_pay: null }, `${user.name}: removed the split`); setPartOf('') }}>{t('Remove split')}</button>
+                : x.balance > 0 && <button className="chip" style={{ minHeight: 44 }} onClick={() => setSplitting(splitting ? null : { a: '', b: '', first: null })}>{t('Split the balance')}</button>)}
+              {(x.balance > 0 || x.pro > 0) && <button className={'chip' + (pro ? ' on' : '')} style={{ minHeight: 44 }} onClick={() => setPro(!pro)}>{t('Pro bono')}</button>}
+            </div>
+            {splitting && !sp && <>
+              {[['a', 0, t('First side (e.g. chosson)')], ['b', 1, t('Second side (e.g. kallah)')]].map(([k, i, l]) => (
+                <div key={k} className="row" style={{ gap: 8 }}>
+                  <input className="input" style={{ flex: 1, minWidth: 0 }} aria-label={l} placeholder={l} value={splitting[k]} onChange={(e) => setSplitting({ ...splitting, [k]: e.target.value })} />
+                  <input className="input" style={{ width: 104 }} aria-label={`${l} $`} inputMode="decimal" disabled={i === 1} value={i === 0 && splitting.first !== null ? splitting.first : two[i]} onChange={(e) => setSplitting({ ...splitting, first: cleanNum(e.target.value) })} />
+                </div>))}
+              <button className="btn" disabled={!splitting.a.trim() || !splitting.b.trim() || splitting.a.trim() === splitting.b.trim()} onClick={() => { updateGig(g.id, { split_pay: { parts: [{ name: splitting.a.trim(), share: two[0] }, { name: splitting.b.trim(), share: two[1] }] } }, `${user.name}: split the balance ${money(two[0])} / ${money(two[1])}`); setSplitting(null) }}>{t('Save the split')}</button>
+            </>}
+          </div>
+          {pro && <>
+            {office && side.singers.length > 1 && <div className="chips">{side.singers.map((v) => chip(who1 === v.singer_id, singer(v.singer_id)?.name, () => setProSid(v.singer_id), v.singer_id))}</div>}
+            <ProBono key={who1} g={g} sid={who1} onDone={() => setPro(false)} />
+          </>}
+        </>
+      })()}
 
       {g && <>
         <div className="card">
@@ -134,6 +187,7 @@ export default function PaymentScan({ back, presetGig, open }) {
           <p className="lbl">{t('Who got the money?')}</p>
           <div className="chips">{holders.map((h) => chip(got.key === h.key, h.label, () => set('to', h.key), h.key))}</div>
           {got.key === 'other' && <input className="input" placeholder={t('Their name')} value={r.holder} onChange={(e) => set('holder', e.target.value)} />}
+          {!split && g.split_pay && <><span className="mut" style={{ fontSize: 13 }}>{t('Which side paid?')}</span><div className="chips">{g.split_pay.parts.map((p) => chip(partOf === p.name, p.name, () => { setPartOf(p.name); set('payer', p.name) }, p.name))}</div></>}
           <input className="input" aria-label={t('Paid by (optional)')} placeholder={t('Paid by (optional)')} value={r.payer} onChange={(e) => set('payer', e.target.value)} />
           <input className="input" aria-label={t('Check / transaction # (optional)')} placeholder={t('Check / transaction # (optional)')} value={r.ref} onChange={(e) => { set('ref', e.target.value); setOkDup(false) }} />
           <input className="input" aria-label={t('Note (optional)')} placeholder={t('Note (optional)')} value={r.memo} onChange={(e) => set('memo', e.target.value)} />

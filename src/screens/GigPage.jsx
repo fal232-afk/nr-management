@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { isSplit, sidesOf, sideView, sideTotals, gigTotals, allInvoices, allContracts } from '../lib/sides.js'
 import { useStore, gigMoney, agreedText, managerOf, songListDays } from '../lib/store.jsx'
 import { long, hebrew, money, today, addDays, nice, daysBetween } from '../lib/dates.js'
+import AskNachman from '../components/Ask.jsx'
+import Travel, { FlagGig } from '../components/Travel.jsx'
 import { AddPics, picsOf } from '../components/Pics.jsx'
 import { useT, hebrewHe, longHe } from '../lib/i18n.js'
 import AgreedTime from '../components/AgreedTime.jsx'
@@ -47,8 +49,9 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
   const [bigProof, setBigProof] = useState(null)
   // Opening from a 'new message' line lands on the Chat tab (sessionStorage 'nr-gig-tab' = 'chat:singer' | 'chat:client')
   const [startMoney] = useState(() => { try { return sessionStorage.getItem('nr-gig-tab') === 'money' } catch { return false } })
+  const [startMusic] = useState(() => { try { return sessionStorage.getItem('nr-gig-tab') === 'music' } catch { return false } })
   const [startTh] = useState(() => { try { const v = sessionStorage.getItem('nr-gig-tab'); sessionStorage.removeItem('nr-gig-tab'); return v && v.startsWith('chat') ? (v.split(':')[1] || 'singer') : null } catch { return null } })
-  const [tab, setTab] = useState(startTh ? 'chat' : startMoney ? 'money' : 'details')
+  const [tab, setTab] = useState(startTh ? 'chat' : startMoney ? 'money' : startMusic ? 'music' : 'details')
   const [statusOpen, setStatusOpen] = useState(false)
   const [chupOpen, setChupOpen] = useState(false)
   const { db, gig, user, singer, contact, venue, updateGig, addVenue, addContact, reminders, addSong } = useStore()
@@ -391,15 +394,15 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       </div>
 
       {/* Rehearsal */}
-      {(g.rehearsal || edit === 'reh' || g.length === 'long_day') && (
+      {(office || g.rehearsal || edit === 'reh' || g.length === 'long_day') && (
         <div className="card">
-          {Head('Rehearsal', 'reh', g.rehearsal ? 'Edit' : 'Add', () => openForm('reh', g.rehearsal || {}))}
+          {Head('Rehearsal', 'reh', g.rehearsal ? 'Edit' : office ? '+ Add rehearsal' : 'Add', () => openForm('reh', g.rehearsal || { on_date: g.event_date }))}
           {edit === 'reh' ? (
             <>
               <div className="row"><input className="input" type="date" {...field('on_date')} /><input className="input" type="time" {...field('starts')} /></div>
               <input className="input" placeholder={t('Place')} {...field('place')} />
               <input className="input" placeholder={t("Who's coming (band, choir…)")} {...field('who')} />
-              {SaveRow(() => set({ rehearsal: { ...f } }, 'set the rehearsal'))}
+              {SaveRow(() => set({ rehearsal: f.starts || f.place ? { ...f } : null }, 'set the rehearsal'))}
             </>
           ) : g.rehearsal ? (
             <div style={{ fontSize: 14 }}><b>{g.rehearsal.on_date && long(g.rehearsal.on_date)} {fmtTime(g.rehearsal.starts)}</b><div className="mut">{[g.rehearsal.place, g.rehearsal.who].filter(Boolean).join(' · ')}</div></div>
@@ -407,6 +410,10 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
         </div>
       )}
 
+
+      <AskNachman gigId={g.id} about={g.id} label={g.title} />
+      <Travel g={g} />
+      <FlagGig g={g} />
 
       <div className="card">
         <p className="lbl" style={{ margin: 0 }}>🎤 {t('Voice notes for this booking')}</p>
@@ -449,9 +456,10 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               <input className="input" placeholder={t(f.role === 'addon' ? 'Instrument' : 'Size (8 pc, 6 boys)')} {...field(f.role === 'addon' ? 'instrument' : 'size')} />
               <input className="input" style={{ width: 110 }} placeholder={t('Fee $')} inputMode="decimal" {...numField('fee')} />
             </div>
+            {f.role === 'lead' && <input className="input" placeholder={t('Bandleader (optional)')} {...field('leader')} />}
             <p className="lbl">{t('Booked by')}</p>
             {Chips(BOOKED.map(([k, l]) => [k, t(l)]), 'booked')}
-            {SaveRow(() => f.name && set({ musicians: [...(g.musicians || []), { id: uid(), role: f.role, name: f.name, instrument: f.instrument, size: f.size, fee: f.fee ? Number(f.fee) : null, booked: f.booked }] }, `added ${f.name}`))}
+            {SaveRow(() => f.name && set({ musicians: [...(g.musicians || []), { id: uid(), role: f.role, name: f.name, instrument: f.instrument, size: f.size, leader: f.role === 'lead' ? f.leader || undefined : undefined, fee: f.fee ? Number(f.fee) : null, booked: f.booked }] }, `added ${f.name}`))}
           </>
         )}
       </div>
@@ -499,6 +507,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
               <div style={{ borderTop: '1px solid var(--soft)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {who && <div className="kv"><span>Booked by</span><span>{who}</span></div>}
                 <div className="kv"><span>Client paid</span><span>{money(x.paid)}</span></div>
+                {x.pro > 0 && <div className="kv"><span>Pro bono</span><span>{money(x.pro)}</span></div>}
                 <div className="kv"><b>Still open</b><b style={{ color: x.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(x.balance)}</b></div>
               </div>) })()}
             {office && lead && (
@@ -534,6 +543,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
       <div className="card">
         {Head('Client payments', 'pay', '+ Payment', onPay)}
         {bigProof && <div onClick={() => setBigProof(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><img src={bigProof} alt="Proof" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 8 }} /></div>}
+        {(my.payments || []).length > 0 && <AskNachman gigId={g.id} about={'pay:' + g.id} label={`${g.title} · payment`} />}
         {(my.payments || []).map((p) => {
           const held = ['agent', 'band', 'other'].includes(p.received_by) && !p.passed_on
           return (
@@ -560,6 +570,7 @@ export default function GigPage({ id, back, onStage, onDoc, onSinger, onPay, onO
             {(() => { const x = gigTotals(g); return <div className="kv"><b>Total open · paid {money(x.paid)} of {money(x.total)}</b><b style={{ color: x.open > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(x.open)}</b></div> })()}
           </div>
         )}
+        {g.singers.filter((r) => r.pro_bono && (office || r.singer_id === user.singer_id)).map((r) => <div key={r.singer_id} className="kv"><span>{t('Pro bono')} · {singer(r.singer_id)?.name}</span><b>{money(r.pro_bono)}</b></div>)}
         {g.status !== 'cancelled' && !(split && office) && (my.payments || []).length > 0 && (() => { const x = sideTotals(my); return (
           <div className="kv" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}><b>{t('Balance due')}</b><b style={{ color: x.balance > 0 ? 'var(--due)' : 'var(--ok)' }}>{money(x.balance)}</b></div>) })()}
       </div>

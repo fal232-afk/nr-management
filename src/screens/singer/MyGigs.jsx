@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore, visibleGigs } from '../../lib/store.jsx'
 import { today, daysBetween, nice, addDays } from '../../lib/dates.js'
-import { Header, GigCard, Icon } from '../../components/ui.jsx'
+import { Header, GigCard } from '../../components/ui.jsx'
+import SingerPlus from '../../components/SingerPlus.jsx'
 import OvertimeEditor, { otLine } from '../../components/OvertimeEditor.jsx'
 import { useT, longHe } from '../../lib/i18n.js'
 import { NewSongs } from './PracticeTab.jsx'
@@ -9,11 +10,10 @@ import { dueCount, newSongs } from '../../lib/practice.js'
 import { unread, viewerOf } from '../../lib/chat.js'
 
 export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
-  const [menu, setMenu] = useState(false)
   const { db, user, singer, updateGig } = useStore()
   const { t, lang } = useT()
   const day = (d) => lang === 'he' ? longHe(d) : nice(d)
-  const [tab, setTab] = useState('up')
+  const [tab, setTab] = useState(() => { try { const v = sessionStorage.getItem('nr-gigs-tab'); sessionStorage.removeItem('nr-gigs-tab'); return v || 'up' } catch { return 'up' } })
   const [ot, setOt] = useState(null) // gig id while entering overtime minutes
   const [need, setNeed] = useState(null) // which 'Needs you' line is open
   const td = today()
@@ -91,23 +91,7 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
       {list.length === 0 && <p className="mut">{t('Nothing here yet.')}</p>}
       {list.length > 0 && <div className="rows">{list.slice(0, 40).map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} showSingers={false} />)}</div>}
 
-      <button onClick={() => setMenu(true)} aria-label={t('Add')} className="fab">{Icon.plus}</button>
-      {menu && (
-        <div data-sheet onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,45,.45)', zIndex: 40, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('Add')} style={{ background: 'var(--card)', width: '100%', maxWidth: 480, borderRadius: '22px 22px 0 0', padding: '10px 16px calc(18px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
-            {[['📅', t('New inquiry, hold or booking'), t('A client called you directly'), onNew],
-              ['✅', t('A client confirmed'), t('Pick the hold, then tap Client confirmed'), () => setTab('holds')],
-              ['📸', t('Payment I received'), t('Cash, Zelle, check…'), onPay]].filter((x) => x[3]).map(([ic, l, sub, fn]) => (
-              <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'start', cursor: 'pointer' }}>
-                <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>
-                <span style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{l}</b><div className="mut" style={{ fontSize: 13 }}>{sub}</div></span>
-              </button>
-            ))}
-            <span className="mut" style={{ fontSize: 12, padding: '8px 4px 0' }}>{t('Anything you add goes to the office to check.')}</span>
-          </div>
-        </div>
-      )}
+      <SingerPlus onNew={onNew} onPay={onPay} onConfirmed={() => setTab('holds')} />
     </div>
   )
 }

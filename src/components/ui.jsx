@@ -11,6 +11,7 @@ export const Icon = {
   chart: <svg width="22" height="22" viewBox="0 0 24 24" {...P}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
   people: <svg width="22" height="22" viewBox="0 0 24 24" {...P}><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6" /></svg>,
   note: <svg width="22" height="22" viewBox="0 0 24 24" {...P}><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>,
+  sun: <svg width="22" height="22" viewBox="0 0 24 24" {...P}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" /></svg>,
   user: <svg width="22" height="22" viewBox="0 0 24 24" {...P}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>,
   book: <svg width="22" height="22" viewBox="0 0 24 24" {...P}><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z" /></svg>,
   plus: <svg width="18" height="18" viewBox="0 0 24 24" {...P} strokeWidth="2.4"><path d="M12 5v14M5 12h14" /></svg>,
@@ -35,9 +36,9 @@ export function Header({ title, right, onAvatar }) {
 export function TabBar({ tabs, current, go }) {
   return (
     <nav className="tabs"><div className="tabs-in">
-      {tabs.map(([key, label, icon]) => (
+      {tabs.map(([key, label, icon, dot]) => (
         <button key={key} className={'tab' + (current === key ? ' on' : '')} onClick={() => go(key)}>
-          {Icon[icon]}{label}
+          <span style={{ position: 'relative', display: 'flex' }}>{Icon[icon]}{dot && <span aria-label="needs you" style={{ position: 'absolute', top: -2, right: -5, width: 9, height: 9, borderRadius: '50%', background: '#C0362C' }} />}</span>{label}
         </button>
       ))}
     </div></nav>

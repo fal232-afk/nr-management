@@ -26,13 +26,15 @@ export const sidesOf = (g) => (isSplit(g) ? [sideView(g, g.singers[0].singer_id)
 export function sideTotals(v) {
   const total = v.singers.reduce((a, r) => a + Number(r.final_fee || 0) + Number(r.overtime_amount || 0), 0) + (v.addons || []).reduce((a, x) => a + Number(x.amount || 0), 0)
   const paid = (v.payments || []).filter((p) => p.kind !== 'tip').reduce((a, p) => a + Number(p.amount || 0), 0)
-  return { total, paid, balance: total - paid }
+  const pro = v.singers.reduce((a, r) => a + Number(r.pro_bono || 0), 0) // given away: not money received, not a debt
+  return { total, paid, pro, balance: total - paid - pro }
 }
 
 // The whole gig. Separate sides never cancel each other out: one side's overpayment doesn't cover another's debt.
 export function gigTotals(g) {
   const all = sidesOf(g).map(sideTotals)
   return { total: all.reduce((a, x) => a + x.total, 0), paid: all.reduce((a, x) => a + x.paid, 0),
+    pro: all.reduce((a, x) => a + x.pro, 0),
     open: all.reduce((a, x) => a + Math.max(0, x.balance), 0) }
 }
 

@@ -5,6 +5,18 @@ import { parse } from './dates.js'
 
 const HE = {
   // tabs & headers
+  Travel: 'נסיעות', Hotel: 'מלון', Copy: 'העתקה', 'Copied ✓': 'הועתק ✓', Confirmation: 'אישור', Terminal: 'טרמינל', Boarding: 'עלייה למטוס', 'Check in': 'כניסה', 'Check out': 'יציאה',
+  'Boarding pass': 'כרטיס עלייה', 'Track flight': 'מעקב טיסה', Picture: 'תמונה', 'added by': 'נוסף על ידי', Date: 'תאריך', 'Takes off': 'המראה', From: 'מ', To: 'אל', Airline: 'חברת תעופה', 'Flight number': 'מספר טיסה', 'Boarding time': 'שעת עלייה',
+  'Add boarding pass picture': 'הוספת תמונת כרטיס עלייה', 'Hotel name': 'שם המלון', Address: 'כתובת', 'Attach ticket or screenshot': 'צירוף כרטיס או צילום מסך', 'Cost $ (optional, adds to expenses)': 'עלות $ (לא חובה, נרשם בהוצאות)', 'Paid by': 'שולם על ידי', 'Remove this flight': 'מחיקת הטיסה', 'Remove this hotel': 'מחיקת המלון', Close: 'סגירה',
+  'What should the singer watch out for?': 'על מה לשים לב?', 'Flag note': 'הערה', 'Flag as complicated': 'סימון כמורכב', 'Remove flag': 'הסרת הסימון', 'Bandleader (optional)': 'מנצח (לא חובה)',
+  Today: 'היום', 'Home town': 'עיר מגורים', 'Used to work out when to leave': 'כדי לחשב מתי לצאת', Pick: 'בחירה',
+  'LEAVE BY': 'לצאת עד', 'BE THERE': 'להגיע', About: 'בערך', hours: 'שעות', 'from home': 'מהבית', estimate: 'הערכה', 'For “Leave by”, where do you drive from?': 'מאיפה אתה יוצא?',
+  'Be there': 'להגיע', Chuppah: 'חופה', Ends: 'סיום', Band: 'תזמורת', choir: 'מקהלה', Bandleader: 'מנצח', Songs: 'שירים', new: 'חדשים',
+  Tomorrow: 'מחר', 'be there': 'להגיע', 'Flight today': 'טיסה היום', 'Flight tomorrow': 'טיסה מחר', 'Flight in': 'טיסה בעוד', days: 'ימים', 'Coming up this week': 'השבוע',
+  Flight: 'טיסה', 'Earlier start than usual': 'מתחילים מוקדם מהרגיל', 'Long drive': 'נסיעה ארוכה',
+  'Early night.': 'לישון מוקדם.', 'You’re off today.': 'היום אתה חופשי.', 'Go rest.': 'לך לנוח.', 'Be at the airport by': 'להגיע לשדה התעופה עד',
+  'Good night.': 'לילה טוב.', 'Still owed to you': 'עוד מגיע לך', 'Got it all': 'קיבלתי הכל', 'Got part of it': 'קיבלתי חלק', 'Log payment': 'רישום תשלום', Paid: 'שולם',
+  'Pro bono': 'פרו בונו', 'Pro bono amount $': 'סכום פרו בונו $', 'Full value of the gig': 'שווי מלא', 'NR still gets': 'NR עדיין מקבל', 'of the full value': 'מהשווי המלא', 'Left for the singer before other costs': 'נשאר לזמר לפני הוצאות', 'Save pro bono': 'שמירת פרו בונו', 'Remove pro bono': 'ביטול פרו בונו',
   'My Gigs': 'ההופעות שלי', Calendar: 'יומן', 'My Numbers': 'המספרים שלי', Profile: 'פרופיל',
   Upcoming: 'קרובות', Holds: 'שמורים', Past: 'עבר', 'Nothing here yet.': 'אין כאן עדיין כלום.',
   '‹ Back': '› חזרה', Back: 'חזרה', Edit: 'עריכה', Add: 'הוספה', Save: 'שמירה', Cancel: 'ביטול',

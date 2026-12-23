@@ -27,7 +27,7 @@ export default function Reports({ open, onAvatar, mine = false, title, seg, afte
       g.singers.forEach((r) => {
         if (mine && r.singer_id !== user.singer_id) return
         const s = singer(r.singer_id); const m = gigMoney(g, r, s); const d = parse(g.event_date); const v = venue(g.venue_id)
-        out.push({ g, year: d.getFullYear(), month: d.getMonth(), income: m.fee + m.ot + m.addons, nr: m.nrFee, subtotal: m.subtotal,
+        out.push({ g, year: d.getFullYear(), month: d.getMonth(), income: m.fee + m.ot + m.addons - m.probono, nr: m.nrFee, subtotal: m.subtotal,
           singer: s?.name, agent: contact(sideView(g, r.singer_id).agent_id)?.name || 'Direct', type: g.event_type, community: g.community || '—',
           region: v?.region_sub || v?.region_area || '—' })
       })

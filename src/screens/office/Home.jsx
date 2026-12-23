@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
 import { today, addDays, nice, hebrew, daysBetween, parse } from '../../lib/dates.js'
 import { GigCard, Icon, Avatar } from '../../components/ui.jsx'
+import NachmanToday from './NachmanToday.jsx'
 import DateField from '../../components/DateField.jsx'
 import { todoCounts } from '../../lib/todo.js'
 
@@ -28,6 +29,11 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
   }
   const [menu, setMenu] = useState(false)
   const n = todoCounts(db, user)
+  // Nachman opens on Today; Home is one tap away and unchanged
+  const boss = user.name === 'Nachman'
+  const [view, setView] = useState(() => { try { return sessionStorage.getItem('nr-boss-view') || 'today' } catch { return 'today' } })
+  const show = (v) => { setView(v); try { sessionStorage.setItem('nr-boss-view', v) } catch {} }
+  const onToday = boss && view === 'today'
 
   const active = db.gigs.filter((g) => g.status !== 'cancelled')
   const week = active.filter((g) => g.event_date >= t && g.event_date <= addDays(t, 7)).sort((a, b) => a.event_date.localeCompare(b.event_date))
@@ -59,9 +65,10 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
         <button className="avatar" onClick={onAvatar} aria-label="Account">{user.name[0]}</button>
       </div>
 
-      <input className="input" type="search" placeholder="Search client, hall, agent, phone…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {boss && <div className="seg" role="tablist">{[['today', 'Today'], ['home', 'Home']].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => show(k)}>{l}</button>)}</div>}
+      {!onToday && <input className="input" type="search" placeholder="Search client, hall, agent, phone…" value={q} onChange={(e) => setQ(e.target.value)} />}
 
-      {hits ? (
+      {onToday ? <NachmanToday open={open} /> : hits ? (
         <>
           <p className="lbl">{hits.length} found</p>
           {hits.length > 0 && <div className="rows">{hits.map((g) => <GigCard key={g.id} gig={g} onOpen={() => open(g.id)} />)}</div>}
@@ -116,8 +123,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
             <span style={{ width: 40, height: 5, borderRadius: 3, background: 'var(--field)', alignSelf: 'center', marginBottom: 6 }} />
             {[['📅', 'New inquiry, hold or booking', 'Someone asked about a date', () => go('new')],
               ['📸', 'Payment', 'Cash, Zelle, check…', onPay],
-              ['📞', 'Log a call', 'Only checking a date', () => go('call')],
-              ['📄', 'Contract or invoice', 'Pick a gig, then print or send', () => go('docs')]].map(([ic, l, sub, fn]) => (
+              ['📞', 'Log a call', 'Only checking a date', () => go('call')]].map(([ic, l, sub, fn]) => (
               <button key={l} onClick={() => { setMenu(false); fn() }} className="row" style={{ gap: 14, border: 0, background: 'none', padding: '12px 4px', borderBottom: '1px solid var(--line)', textAlign: 'left', cursor: 'pointer' }}>
                 <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{ic}</span>
                 <span style={{ flex: 1 }}><b style={{ fontSize: 16 }}>{l}</b><div className="mut" style={{ fontSize: 13 }}>{sub}</div></span>

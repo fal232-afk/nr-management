@@ -10,6 +10,7 @@ import { reviewChecks } from '../../lib/review.js'
 import { useClashGuard } from '../../components/Clash.jsx'
 import { todoItems, removedItems, todoSig, TODO_CHIPS } from '../../lib/todo.js'
 import Snooze from '../../components/Snooze.jsx'
+import AskNachman, { Answers } from '../../components/Ask.jsx'
 import OwedBreakdown from '../../components/OwedBreakdown.jsx'
 
 export default function Todo({ open, onAvatar, startChip, onMoney }) {
@@ -49,7 +50,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const shown = items.filter(test)
   const groups = [['Today', shown.filter((i) => i.due <= t)], ['This week', shown.filter((i) => i.due > t && i.due <= addDays(t, 7))], ['Later', shown.filter((i) => i.due > addDays(t, 7))]]
   const btn = { flex: 1, fontSize: 13, padding: '0 6px', whiteSpace: 'nowrap', minHeight: 38, borderRadius: 10 }
-  const Tag = ({ i }) => { const [l] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'], msg: ['Message', 'navy'] }[i.kind]; return <b style={{ fontWeight: 600, color: 'var(--title)' }}>{l} ·</b> }
+  const Tag = ({ i }) => { const [l] = { rem: ['Reminder', ''], call: ['Call', ''], hold: ['Hold', 'hold'], inq: ['Inquiry', ''], songs: ['Song list', 'navy'], unpaid: ['Money', 'due'], held: ['Money', 'due'], stmt: ['NR fee', 'due'], pay: ['Salary', 'due'], review: ['From singer', 'navy'], learn: ['Practice', 'navy'], contract: ['Contract', 'navy'], msg: ['Message', 'navy'] }[i.kind]; return <b style={{ fontWeight: 600, color: 'var(--title)' }}>{l} ·</b> }
   const When = ({ d }) => <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none', color: d < t ? 'var(--due)' : d === t ? 'var(--hold)' : 'var(--muted)' }}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
     <div className="row" style={{ gap: 4 }}>
@@ -137,6 +138,10 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
           <button className="btn small" style={btn} onClick={() => guard(g, () => updateGig(g.id, { status: 'confirmed' }, 'Confirmed'))}>Confirm</button>
         </div>
       </div>) }
+    if (i.kind === 'contract') { const g = i.g; return (
+      <div className="card">
+        <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · contract not sent`} onOpen={() => open(g.id)} />
+      </div>) }
     if (i.kind === 'songs') { const g = i.g, w = whoFor(g), sent = g.song_list === 'requested'; return (
       <div className="card">
         <Top i={i} title={g.title} sub={`${nice(g.event_date)} · ${names(g)} · ${sent ? 'link sent, follow up' : 'send the link'}`} onOpen={() => open(g.id)} />
@@ -183,6 +188,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
       <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
         {TODO_CHIPS.map(([k, l, f]) => { const c = items.filter(f).length; return (c || k === 'all' || k === 'mine' || chip === k) && <button key={k} className={'chip' + (chip === k ? ' on' : '')} style={{ minHeight: 34, padding: '4px 11px', fontSize: 13, whiteSpace: 'nowrap', flex: 'none' }} onClick={() => setChip(k)}>{l} {c}</button> })}
       </div>
+      <Answers open={open} />
       {adding && <RemindMe onDone={() => setAdding(false)} />}
       {shown.length === 0 && <p className="mut">Nothing here. Add a reminder from any gig or contact with “Remind me”.</p>}
       {groups.map(([label, list]) => list.length > 0 && (
@@ -190,6 +196,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
           <span className="sec" style={{ margin: '2px 2px 0' }}>{label} · {list.length}</span>
           <div className="rows">{list.map((i) => { const col = i.s?.color || (i.g && singer(i.g.singers[0]?.singer_id)?.color); return (
             <div key={i.key} className={'trow' + (openKey === i.key ? ' open' : '')} style={col ? { boxShadow: `inset 4px 0 0 ${col}` } : undefined}><Card i={i} />
+              {openKey === i.key && <div style={{ padding: '0 12px 10px' }}><AskNachman gigId={i.g?.id} about={'todo:' + i.key} label={i.g?.title || i.s?.full_name || i.r?.note || 'To-do'} /></div>}
               {panel === i.key && <Snooze onDate={(d) => snoozeTo(i, d)} onRemove={() => remove(i)} onCancel={() => setPanel(null)}
                 note={['stmt', 'unpaid', 'held', 'pay'].includes(i.kind) ? 'This only moves the reminder. The money is still owed.' : i.kind === 'hold' ? 'This only moves the reminder. The date stays on hold.' : null} />}
             </div>) })}</div>

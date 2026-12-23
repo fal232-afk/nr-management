@@ -44,6 +44,9 @@ function allItems(db, user) {
       const due = sent ? addDays(g.song_list_sent_at, 7) : addDays(g.event_date, -songListDays(g, db.settings))
       if (daysBetween(t, due) <= 14) items.push({ key: 's' + g.id, kind: 'songs', due, mine: gigMine(g), g })
     }
+    // Booked for the next 30 days and no contract has gone out
+    if (g.status === 'confirmed' && g.client_id && g.event_date >= t && daysBetween(t, g.event_date) <= 30 && !g.contract?.sent_at && !g.contract?.client_signed && !g.singers.some((r) => r.contract?.sent_at || r.contract?.client_signed))
+      items.push({ key: 'ct' + g.id, kind: 'contract', due: addDays(g.event_date, -14) < t ? t : addDays(g.event_date, -14), mine: gigMine(g), g })
     // Songs the singer doesn't know yet, a week or less before the gig
     if (!['cancelled', 'inquiry', 'hold'].includes(g.status) && g.event_date >= t && daysBetween(t, g.event_date) <= 7) {
       const list = gigSongs(g)

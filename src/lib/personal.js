@@ -35,7 +35,7 @@ export function gigYear(db, sid, year) {
     if (!g.event_date.startsWith(y) || g.event_date > t || g.status === 'cancelled' || ['inquiry', 'hold'].includes(g.status)) continue
     const row = g.singers.find((r) => r.singer_id === sid); if (!row) continue
     const m = gigMoney(g, row, db.singers.find((s) => s.id === sid))
-    gross += m.gross; costs += m.gross - m.subtotal; nr += m.nrFee; n++
+    gross += m.gross - m.probono; costs += m.gross - m.subtotal; nr += m.nrFee; n++
   }
   return { gross, costs, nr, n }
 }
