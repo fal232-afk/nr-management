@@ -151,6 +151,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>Appearance</b><Appearance /></div>
       {canChooseDesk() && <button className="btn ghost" onClick={() => chooseDesk(!deskChosen())}>{deskChosen() ? 'Leave desktop view' : '🖥 Desktop view'}</button>}
       <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
+      <p className="mut" style={{ fontSize: 11, textAlign: 'center' }}>Version Dec 23 · 10 PM · {document.documentElement.dataset.layout} · {window.innerWidth}×{window.innerHeight}</p>
       <div className="card">
         <p className="lbl">Calendar</p>
         <span className="mut">Add all upcoming gigs and holds to Apple or Google Calendar. In the live version this becomes a link that keeps itself up to date.</span>

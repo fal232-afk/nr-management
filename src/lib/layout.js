@@ -58,6 +58,13 @@ export function applyLayout() {
 export function watchLayout() {
   applyLayout()
   addEventListener('resize', applyLayout); addEventListener('orientationchange', () => setTimeout(applyLayout, 200))
+  // An app opened from the Home Screen is not always told that the Duo was opened or turned, so also look for ourselves
+  const size = () => [innerWidth, innerHeight, screen.width, screen.height].join()
+  let last = size()
+  const check = () => { if (size() !== last) { last = size(); applyLayout() } }
+  setInterval(check, 400)
+  document.addEventListener('visibilitychange', check)
+  window.visualViewport?.addEventListener('resize', check)
 }
 
 // Two-pane screens (list + gig side by side, Perform with the running order beside the song)
