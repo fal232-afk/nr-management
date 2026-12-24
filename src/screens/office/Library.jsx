@@ -1,3 +1,5 @@
+import Side from '../../components/Side.jsx'
+import { useWide } from '../../lib/layout.js'
 import { BOOKED } from '../../lib/books.js'
 import { useMemo, useState } from 'react'
 import { useStore, gigMoney } from '../../lib/store.jsx'
@@ -169,6 +171,7 @@ function Songs() {
   const { db, user, updateSong, addSong } = useStore()
   const [q, setQ] = useState('')
   const [part, setPart] = useState('')
+  const two = useWide()
   const [openId, setOpenId] = useState(null)
   const [adding, setAdding] = useState(false)
   const [nf, setNf] = useState({ title: '', he: '', artist: '', moments: [] })
@@ -176,14 +179,16 @@ function Songs() {
   const songs = db.songs || []
   const uses = useMemo(() => { const c = {}; db.gigs.forEach((g) => (g.slots || []).forEach((s) => s.items.forEach((i) => { if (i.song_id) c[i.song_id] = (c[i.song_id] || 0) + 1 }))); return c }, [db.gigs])
   const s = openId && songs.find((x) => x.id === openId)
-  if (s) return <div style={{ margin: '0 -16px' }}><SongSheet base={null} own={s} who={user.name} onClose={() => setOpenId(null)} onChange={(p) => updateSong(s.id, p.notes ? { notes: p.notes } : p)} /></div>
+  const sheet = s ? <div className="song-wrap"><SongSheet base={null} own={s} who={user.name} onClose={() => setOpenId(null)} onChange={(p) => updateSong(s.id, p.notes ? { notes: p.notes } : p)} /></div> : null
 
   const qq = q.trim().toLowerCase()
   const list = songs.filter((x) => partMatch(x, part) && (!qq || [x.title, x.he, x.artist].join(' ').toLowerCase().includes(qq)))
     .sort((a, b) => (uses[b.id] || 0) - (uses[a.id] || 0))
   const parts = [...new Set(songs.flatMap((x) => x.moments))]
 
-  return (
+  return (<>
+    <Side id={openId} on={!!sheet}>{sheet}</Side>
+    {(two || !sheet) && (
     <>
       <div className="row">
         <input className="input" type="search" placeholder="Search title, Hebrew, artist…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -216,5 +221,6 @@ function Songs() {
       ))}</div>
       {list.length > lim && <button className="btn ghost" onClick={() => setLim(lim + 60)}>Show more ({list.length - lim} left)</button>}
     </>
-  )
+    )}
+  </>)
 }

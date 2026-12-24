@@ -1,3 +1,5 @@
+import Side from '../../components/Side.jsx'
+import { useWide } from '../../lib/layout.js'
 import { ReachIcons } from '../../components/Reach.jsx'
 import { useState } from 'react'
 import RemindMe from '../../components/RemindMe.jsx'
@@ -76,11 +78,13 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
   const [sel, setSel] = useState(null)
   const [mode, setMode] = useState(null) // 'add' | 'edit'
   const [remind, setRemind] = useState(false)
+  const two = useWide()
 
   const gigsOf = (c) => db.gigs.filter((g) => g.client_id === c.id || g.agent_id === c.id || g.singers.some((r) => r.booking?.client_id === c.id || r.booking?.agent_id === c.id) ||
     (g.musicians || []).some((m) => m.name === c.name)).sort((a, b) => b.event_date.localeCompare(a.event_date))
   const callsOf = (c) => db.calls.filter((k) => k.contact_id === c.id)
 
+  const detail = (() => {
   if (mode === 'add') {
     return (
       <div className="page">
@@ -173,6 +177,8 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
       </div>
     )
   }
+    return null
+  })()
 
   const list = db.contacts.filter((c) => (kind === 'all' || c.kind === kind) &&
     [c.name, c.phone, c.email, c.organization].join(' ').toLowerCase().includes(q.toLowerCase()))
@@ -181,8 +187,9 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
   const groups = {}
   for (const c of list) { const L = /[a-z]/i.test(c.name[0]) ? c.name[0].toUpperCase() : '#'; (groups[L] = groups[L] || []).push(c) }
   const TYPES = [['all', 'All'], ['client', 'Clients'], ['agent', 'Agents'], ['band', 'Bands'], ['musician', 'Musicians'], ['one_man_band', 'One-man bands'], ['choir', 'Choirs'], ['planner', 'Planners'], ['sound', 'Sound'], ['other', 'Other']]
-  return (
-    <div className="page">
+  return (<>
+    <Side id={sel || mode} on={!!detail}>{detail}</Side>
+    {(two || !detail) && <div className="page">
       <Header title={title} onAvatar={onAvatar} />
       {seg}
       <div className="row" style={{ gap: 8 }}>
@@ -209,6 +216,6 @@ export default function Contacts({ open, onAvatar, title = 'Contacts', seg = nul
           </div>
         </div>
       ))}
-    </div>
-  )
+    </div>}
+  </>)
 }

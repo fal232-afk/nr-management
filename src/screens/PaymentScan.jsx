@@ -1,3 +1,4 @@
+import Side from '../components/Side.jsx'
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { today, nice, money, parse } from '../lib/dates.js'
@@ -179,8 +180,10 @@ export default function PaymentScan({ back, presetGig, open }) {
             <input className="input" aria-label={t('Amount $')} placeholder={t('Amount $')} inputMode="decimal" value={r.amount} onChange={(e) => set('amount', cleanNum(e.target.value))} />
             <input className="input" aria-label={t('Date')} type="date" value={r.date} onChange={(e) => set('date', e.target.value)} />
           </div>
-          <div className="chips">{METHODS.map(([k, l]) => chip(r.method === k, t(l), () => set('method', k), k))}</div>
-          <div className="chips" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}>{[['deposit', 'Deposit'], ['balance', 'Balance'], ['tip', 'Tip']].map(([k, l]) => chip(kind === k, t(l), () => set('part', k), k))}</div>
+          <Side to="actions" on>
+            <div className="chips big-methods">{METHODS.map(([k, l]) => chip(r.method === k, t(l), () => set('method', k), k))}</div>
+            <div className="chips" style={{ borderTop: '1px solid var(--soft)', paddingTop: 8 }}>{[['deposit', 'Deposit'], ['balance', 'Balance'], ['tip', 'Tip']].map(([k, l]) => chip(kind === k, t(l), () => set('part', k), k))}</div>
+          </Side>
         </div>
 
         <div className="card">
@@ -218,10 +221,10 @@ export default function PaymentScan({ back, presetGig, open }) {
         </div>
       </>}
 
-      {g && <>
+      {g && <Side to="actions" on>
         <button className="btn" disabled={!!missing} style={{ opacity: missing ? 0.4 : 1 }} onClick={save}>{t('Save payment')}</button>
         {missing && <span className="mut" style={{ fontSize: 12, textAlign: 'center' }}>{missing}</span>}
-      </>}
+      </Side>}
     </div>
   )
 }

@@ -21,20 +21,37 @@ function pick() {
   if (right >= 50 && window.innerWidth < 640) return 'duo-closed'
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
   if (iPhone && installed && innerWidth >= 440 && innerWidth <= 490 && innerHeight >= 600 && innerHeight <= 720) return 'duo-closed'
-  // Big screens: iPhone Duo opened (951×669, landscape) or an iPad / computer
-  // An iPad held upright is too narrow for two sides: one column below 960 when taller than wide
-  if (innerWidth >= 760) return iPhone && innerHeight < 760 ? 'duo-open' : innerWidth < 960 && innerHeight > innerWidth ? 'phone' : 'wide'
+  // Two sides: iPhone Duo opened (either way up), an open foldable, an iPad or a computer.
+  // Judged by the screen too, so an on-screen keyboard or a phone held sideways never flips it.
+  if (innerWidth >= 640 && Math.min(screen.width, screen.height) >= 600) return iPhone ? 'duo-open' : 'wide'
   return 'phone'
 }
+
+// Where the fold is. iPhone Duo: the middle of the long side. Android foldables: what the phone reports,
+// or the middle when the open screen is nearly square. No fold (iPad, computer): null.
+function foldAt(layout) {
+  if (layout === 'duo-open') return { at: Math.round(Math.max(screen.width, screen.height) / 2), stack: innerHeight > innerWidth }
+  if (layout !== 'wide') return null
+  const seg = window.viewport?.segments
+  if (seg?.length === 2) return seg[1].top > seg[0].top ? { at: Math.round((seg[0].bottom + seg[1].top) / 2), stack: true } : { at: Math.round((seg[0].right + seg[1].left) / 2), stack: false }
+  const ratio = Math.max(innerWidth, innerHeight) / Math.min(innerWidth, innerHeight)
+  if (/Android/.test(navigator.userAgent) && ratio < 1.35) return { at: Math.round(innerWidth / 2), stack: false }
+  return null
+}
+export const foldState = () => { const d = document.documentElement.dataset; return { fold: !!d.fold, stack: !!d.stack } }
 export function applyLayout() {
+  dispatchEvent(new Event('nr-relayout')) // screens note where they are before anything moves
   const l = pick()
-  const el = document.documentElement, was = el.dataset.layout
+  const el = document.documentElement
   el.dataset.layout = l
   if (['wide', 'duo-open'].includes(l)) el.dataset.wide = '1'; else delete el.dataset.wide
-  if (was !== l) dispatchEvent(new Event('nr-layout'))
+  const f = foldAt(l)
+  if (f) { el.dataset.fold = '1'; el.style.setProperty('--fold', f.at + 'px') } else delete el.dataset.fold
+  if (f?.stack) el.dataset.stack = '1'; else delete el.dataset.stack
+  dispatchEvent(new Event('nr-layout'))
   // How tall iOS's status + camera block is at the top of the right column (estimate; fine-tuned from real screenshots)
   let top = 196; try { top = Number(localStorage.getItem('nr-duo-top')) || top } catch { /* fine */ }
-  document.documentElement.style.setProperty('--duo-top', top + 'px')
+  el.style.setProperty('--duo-top', top + 'px')
 }
 export function watchLayout() {
   applyLayout()
@@ -47,4 +64,25 @@ export function useWide() {
   const [w, setW] = useState(isWide)
   useEffect(() => { const f = () => setW(isWide()); addEventListener('nr-layout', f); return () => removeEventListener('nr-layout', f) }, [])
   return w
+}
+
+export function useFold() {
+  const [f, setF] = useState(foldState)
+  useEffect(() => {
+    const g = () => setF((was) => { const n = foldState(); return n.fold === was.fold && n.stack === was.stack ? was : n })
+    addEventListener('nr-layout', g); return () => removeEventListener('nr-layout', g)
+  }, [])
+  return f
+}
+
+// Half folded: true / false when the phone reports it (Android Chrome; Safari only as a preview setting)
+const bent = () => matchMedia('(device-posture: folded)').matches || navigator.devicePosture?.type === 'folded'
+export function usePosture() {
+  const [b, setB] = useState(bent)
+  useEffect(() => {
+    const f = () => setB(bent()), m = matchMedia('(device-posture: folded)')
+    m.addEventListener?.('change', f); navigator.devicePosture?.addEventListener?.('change', f)
+    return () => { m.removeEventListener?.('change', f); navigator.devicePosture?.removeEventListener?.('change', f) }
+  }, [])
+  return b
 }

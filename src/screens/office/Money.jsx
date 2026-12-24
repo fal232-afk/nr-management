@@ -1,3 +1,5 @@
+import Side from '../../components/Side.jsx'
+import { useWide } from '../../lib/layout.js'
 import { proBonoYear } from '../../components/ProBono.jsx'
 import { useState } from 'react'
 import { useStore, gigMoney } from '../../lib/store.jsx'
@@ -20,15 +22,18 @@ export default function Money({ open, onAvatar, start, at }) {
   const [sec, setSec] = useState(at ? 'statements' : start || 'overview')
   const [doc, setDoc] = useState(at || null) // { sid, key }
   const [sid, setSid] = useState(at?.sid || null)
+  const two = useWide()
   const seg = (
     <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
       {SECTIONS.map(([k, l]) => <button key={k} className={'chip' + (sec === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => { setSec(k); setDoc(null) }}>{l}</button>)}
     </div>
   )
-  if (doc) return <StatementDoc sid={doc.sid} periodKey={doc.key} back={() => setDoc(null)} open={open} />
-  if (sec === 'reports') return <Reports open={open} onAvatar={onAvatar} title="Money" seg={seg} />
-  return (
-    <div className="page">
+  const side = <Side id={doc ? doc.sid + doc.key : null} on={!!doc}>{doc && <StatementDoc sid={doc.sid} periodKey={doc.key} back={() => setDoc(null)} open={open} />}</Side>
+  const listed = two || !doc
+  if (sec === 'reports') return <>{side}{listed && <Reports open={open} onAvatar={onAvatar} title="Money" seg={seg} />}</>
+  return (<>
+    {side}
+    {listed && <div className="page">
       <Header title="Money" onAvatar={onAvatar} />
       {seg}
       {sec === 'overview' && <Overview go={(k, s) => { setSec(k); if (s) setSid(s) }} />}
@@ -37,8 +42,8 @@ export default function Money({ open, onAvatar, start, at }) {
       {sec === 'agents' && <Agents open={open} />}
       {sec === 'expenses' && <Expenses />}
       {sec === 'export' && <Export />}
-    </div>
-  )
+    </div>}
+  </>)
 }
 
 function Stat({ label, value, color, sub, onClick }) {

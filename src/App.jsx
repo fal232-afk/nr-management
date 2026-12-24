@@ -7,16 +7,19 @@ import Home from './screens/office/Home.jsx'
 import Todo from './screens/office/Todo.jsx'
 import { today } from './lib/dates.js'
 import Overview from './components/Overview.jsx'
-import SplitPanes from './components/SplitPanes.jsx'
+import TwoSides from './components/TwoSides.jsx'
+import HalfActions from './components/HalfActions.jsx'
+import { Ask } from './screens/office/NachmanToday.jsx'
+import { myBooked, singerDay } from './lib/today.js'
 import MyNumbers from './screens/singer/MyNumbers.jsx'
 import Payroll from './screens/office/Payroll.jsx'
 import { payrollState } from './lib/personal.js'
 import SingerTestDrive from './screens/singer/SingerTestDrive.jsx'
 import NewGig from './screens/office/NewGig.jsx'
 import QuickCall from './screens/office/QuickCall.jsx'
-import { useWide } from './lib/layout.js'
+import { useWide, useFold, usePosture } from './lib/layout.js'
 import Desk from './desk/Desk.jsx'
-import { useDesk, autoDesk, deskChosen, chooseDesk } from './desk/useDesk.js'
+import { useDesk, canChooseDesk, deskChosen, chooseDesk } from './desk/useDesk.js'
 import Contacts from './screens/office/Contacts.jsx'
 import Calendar from './screens/Calendar.jsx'
 import Reports from './screens/Reports.jsx'
@@ -146,7 +149,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
           <span className="mut" style={{ fontSize: 18 }}>›</span>
         </button>) })()}
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>Appearance</b><Appearance /></div>
-      {!autoDesk() && window.innerWidth >= 700 && <button className="btn ghost" onClick={() => chooseDesk(!deskChosen())}>{deskChosen() ? 'Leave desktop view' : '🖥 Desktop view'}</button>}
+      {canChooseDesk() && <button className="btn ghost" onClick={() => chooseDesk(!deskChosen())}>{deskChosen() ? 'Leave desktop view' : '🖥 Desktop view'}</button>}
       <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
       <div className="card">
         <p className="lbl">Calendar</p>
@@ -169,7 +172,12 @@ function Shell() {
   const [todoChip, setTodoChip] = useState(null)
   const [moneyAt, setMoneyAt] = useState(null)
   const [libStart, setLibStart] = useState(null)
-  const [overlay, setOverlay] = useState(null) // 'new' | 'account' | 'statements'
+  const [overlay, setOverlayRaw] = useState(null) // 'new' | 'account' | 'statements'
+  const [peek, setPeek] = useState(false) // two sides: looking at a gig while a form stays open underneath
+  const setOverlay = (x) => { setPeek(false); setOverlayRaw(x) }
+  const [seq, setSeq] = useState(0) // a fresh tap on a gig starts it from the top
+  const [sides, setSides] = useState(0) // details a list has opened on the other side
+  const [manualHalf, setManualHalf] = useState(null)
   const [doc, setDoc] = useState(null) // 'invoice' | 'contract' on the open gig
   const [singerId, setSingerId] = useState(null) // office: a singer's page
   const [preset, setPreset] = useState(null)
@@ -179,16 +187,22 @@ function Shell() {
   const [singerFrom, setSingerFrom] = useState(null)
   const { t, dir } = useT()
   setLocale(dir === 'rtl' ? 'he-IL' : 'en-US')
+  // set before anything draws, so times come out in the right order on the first screen too
+  if (dir === 'rtl') document.documentElement.dataset.rtl = '1'; else delete document.documentElement.dataset.rtl
   useEffect(() => { window.scrollTo(0, 0) }, [tab, gigId, overlay, stage, doc, singerId])
   const wide = useWide()
+  const { fold } = useFold()
+  const bent = usePosture()
+  useEffect(() => { setManualHalf(null) }, [bent])
   const desk = useDesk()
   if (!user) return <Login />
 
   const office = user.role === 'office'
   const tabs = office ? OFFICE_TABS : SINGER_TABS.map(([k, l, i]) => [k, t(l), i, k === 'gigs' && singerNeeds(db, user)])
   const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
-  const open = (id) => { setOverlay(null); setStage(false); setDoc(null); setGigId(id) }
-  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setMoneyAt(null); setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
+  const isForm = ['new', 'call', 'pay'].includes(overlay)
+  const open = (id) => { if (wide && isForm) setPeek(true); else setOverlay(null); setStage(false); setDoc(null); setSingerId(null); setSeq((n) => n + 1); setGigId(id) }
+  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setMoneyAt(null); setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); if (wide && isForm && !['call', 'new', 'docs'].includes(k)) { setTab(k); return } setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
   const openSinger = (id) => { setSingerFrom(gigId); setGigId(null); setOverlay(null); setSingerId(id) }
   // The test drive jumps around the app with these
   const nav = {
@@ -214,7 +228,8 @@ function Shell() {
   }
   const onAvatar = () => setOverlay('account')
 
-  if (office && desk) return <Desk key={user.name} Account={Account} nav={nav} />
+  // A form being filled in stays put when an iPad is turned to the desktop width
+  if (office && desk && !overlay && !doc) return <Desk key={user.name} Account={Account} nav={nav} />
 
   if (stage && gigId) return <StageView id={gigId} back={() => setStage(false)} />
 
@@ -228,23 +243,30 @@ function Shell() {
     current === 'gigs' ? <MyGigs open={open} onAvatar={onAvatar} onPay={() => setOverlay('pay')} onNew={() => setOverlay('new')} onPractice={() => go('library', 'practice')} /> :
     current === 'numbers' ? <MyNumbers open={open} onAvatar={onAvatar} /> :
     <Account asTab onAvatar={onAvatar} nav={nav} />
-  const splitTab = wide && ['home', 'todo', 'gigs', 'calendar'].includes(current) && !overlay && !doc && !singerId
-  const gigEl = gigId ? <GigPage key={gigId} id={gigId} back={() => setGigId(null)} onStage={() => setStage(true)} onDoc={setDoc} onSinger={openSinger} onPay={() => { setPayFor(gigId); setOverlay('pay') }} onOpen={(id) => setGigId(id)} /> : null
-  let body
-  if (overlay === 'account') body = <Account close={() => setOverlay(null)} onSettings={() => setOverlay('settings')} onBeta={() => setOverlay('beta')} nav={nav} />
-  else if (overlay === 'pay') body = <PaymentScan back={() => { setOverlay(null); setPayFor(null) }} presetGig={payFor} open={(id) => { setOverlay(null); setPayFor(null); open(id) }} />
-  else if (overlay === 'beta') body = <TestDrive back={() => setOverlay(null)} nav={nav} />
-  else if (overlay === 'settings') body = <Settings back={() => setOverlay('account')} />
-  else if (overlay === 'docs') body = <DocPicker back={() => setOverlay(null)} pick={(id, d) => { setOverlay(null); setGigId(id); setDoc(d) }} />
-  else if (overlay === 'call') body = <QuickCall presetDate={presetDate} done={() => { setOverlay(null); setPresetDate(null) }} />
-  else if (overlay === 'new') body = <NewGig fromCall={fromCall} done={() => { setOverlay(null); setPreset(null); setPresetDate(null); setFromCall(null) }} open={(id) => { setPreset(null); setPresetDate(null); setFromCall(null); setSingerId(null); open(id) }} presetSinger={preset} presetDate={presetDate} me={office ? null : user.singer_id} />
-  else if (gigId && doc === 'invoice') body = <Invoice gigId={gigId} back={() => setDoc(null)} />
-  else if (gigId && doc === 'contract') body = <Contract gigId={gigId} back={() => setDoc(null)} />
-  else if (splitTab) body = (
-    <SplitPanes left={tabBody} right={gigId ? gigEl : <Overview open={open} go={go} singerId={office ? null : user.singer_id} />} />)
-  else if (gigId) body = gigEl
-  else if (singerId) body = <SingerPage id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); let d = null; try { d = sessionStorage.getItem('nr-free-date') } catch {} setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} />
-  else body = tabBody
+
+  const gigPage = (id, key, back) => <GigPage key={key} id={id} back={back} onStage={() => { setGigId(id); setStage(true) }} onDoc={(d) => { setGigId(id); setDoc(d) }} onSinger={openSinger} onPay={() => { setPayFor(id); setOverlay('pay') }} onOpen={open} />
+  const form =
+    overlay === 'account' ? <Account close={() => setOverlay(null)} onSettings={() => setOverlay('settings')} onBeta={() => setOverlay('beta')} nav={nav} /> :
+    overlay === 'pay' ? <PaymentScan key={payFor || 'pick'} back={() => { setOverlay(null); setPayFor(null) }} presetGig={payFor} open={(id) => { setOverlay(null); setPayFor(null); setSeq((n) => n + 1); setGigId(id) }} /> :
+    overlay === 'beta' ? <TestDrive back={() => setOverlay(null)} nav={nav} /> :
+    overlay === 'settings' ? <Settings back={() => setOverlay('account')} /> :
+    overlay === 'docs' ? <DocPicker back={() => setOverlay(null)} pick={(id, d) => { setOverlay(null); setGigId(id); setDoc(d) }} /> :
+    overlay === 'call' ? <QuickCall presetDate={presetDate} done={() => { setOverlay(null); setPresetDate(null) }} /> :
+    overlay === 'new' ? <NewGig fromCall={fromCall} done={() => { setOverlay(null); setPreset(null); setPresetDate(null); setFromCall(null) }} open={(id) => { setPreset(null); setPresetDate(null); setFromCall(null); setSingerId(null); setOverlay(null); setSeq((n) => n + 1); setGigId(id) }} presetSinger={preset} presetDate={presetDate} me={office ? null : user.singer_id} /> : null
+
+  // What is on the other side (or, on a phone, on top of the list)
+  const top = form && !(peek && (gigId || sides)) ? 'form' : gigId ? (doc ? 'doc' : 'gig') : singerId ? 'singer' : sides ? 'side' : 'default'
+  const tonight = !office && current === 'today' ? myBooked(db, user).find((g) => g.event_date === singerDay(db, user).day) : null
+  const waiting = wide && gigId && user.name === 'Nachman' ? (db.asks || []).filter((a) => a.gig_id === gigId && a.status !== 'answered') : []
+  const layers = [
+    form && { key: 'form', el: form },
+    gigId && { key: 'gig', el: <>{waiting.map((a) => <div key={a.id} className="side-ask"><Ask a={a} open={open} /></div>)}{gigPage(gigId, gigId + ':' + seq, () => setGigId(null))}</> },
+    gigId && doc && { key: 'doc', el: doc === 'invoice' ? <Invoice gigId={gigId} back={() => setDoc(null)} /> : <Contract gigId={gigId} back={() => setDoc(null)} /> },
+    singerId && { key: 'singer', el: <SingerPage key={singerId} id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); let d = null; try { d = sessionStorage.getItem('nr-free-date') } catch {} setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} /> },
+    wide && { key: 'default', el: tonight ? <div className="side-default">{gigPage(tonight.id, tonight.id, () => {})}</div> : <Overview open={open} go={go} singerId={office ? null : user.singer_id} /> },
+  ].filter(Boolean)
+  const half = wide && fold && (manualHalf ?? bent)
+  const actionGig = top === 'gig' || top === 'doc' ? gigId : top === 'default' && tonight ? tonight.id : null
 
   return (
     <div className="app" dir={dir} lang={dir === 'rtl' ? 'he' : 'en'}>
@@ -254,8 +276,16 @@ function Shell() {
           <div style={{ fontWeight: 400, opacity: .85 }}>The live version keeps photos online, so this goes away.</div>
         </div>
       )}
-      {body}
-      {overlay !== 'new' && overlay !== 'call' && <TabBar tabs={tabs} current={(gigId && !splitTab) || singerId ? null : current} go={go} />}
+      <TwoSides two={wide} half={half} list={tabBody} layers={layers} top={top} detailOpen={!!(form || gigId || singerId)}
+        claim={() => { setGigId(null); setSingerId(null); setDoc(null); setPeek(true); setSides((n) => n + 1); return () => setSides((n) => n - 1) }}
+        actions={half ? <HalfActions gigId={actionGig} formOpen={top === 'form'} open={open} go={go} onPay={(id) => { setPayFor(id || null); setOverlay('pay') }} onNew={() => setOverlay('new')} /> : null} />
+      {(wide || (overlay !== 'new' && overlay !== 'call')) && <TabBar tabs={tabs} current={!wide && (gigId || singerId) ? null : current} go={go} />}
+      {wide && fold && (
+        <button className={'half-btn' + (half ? ' on' : '')} aria-pressed={half} onClick={() => setManualHalf(!half)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 12h16" /></svg>
+          {half ? (dir === 'rtl' ? 'מסך פתוח' : 'Open view') : (dir === 'rtl' ? 'חצי מקופל' : 'Half view')}
+        </button>
+      )}
     </div>
   )
 }

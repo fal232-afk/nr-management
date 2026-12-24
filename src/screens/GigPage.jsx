@@ -25,12 +25,13 @@ import { liveTimes } from '../lib/times.js'
 import { cleanNum } from '../lib/clash.js'
 import { useClashGuard } from '../components/Clash.jsx'
 import EditBooking from '../components/EditBooking.jsx'
+import { ltr } from '../lib/times.js'
 import CancelGig from '../components/CancelGig.jsx'
 import PaymentEdit from '../components/PaymentEdit.jsx'
 
 const STAGES = ['inquiry', 'hold', 'confirmed', 'done', 'settled']
 const BOOKED = [['management', 'Management'], ['singer', 'Singer'], ['client', 'Client'], ['recommended', 'Recommended']]
-const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}` }
+const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ltr(`${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}`) }
 const uid = () => Math.random().toString(36).slice(2, 9)
 const REGIONS = {
   Brooklyn: ['Williamsburg', 'Boro Park', 'Flatbush', 'Crown Heights', 'Other Brooklyn'],

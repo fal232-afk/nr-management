@@ -187,5 +187,6 @@ export const agreedHours = (a) => {
   let d = h2 * 60 + m2 - (h1 * 60 + m1); if (d <= 0) d += 1440
   return Math.round((d / 60) * 100) / 100
 }
-export const t12 = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+import { ltr } from './times.js'
+export const t12 = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ltr(`${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`) }
 export const agreedText = (a, he) => { const e = agreedEnd(a), h = agreedHours(a); return a?.start ? `${t12(a.start)}${e ? ` – ${t12(e)}` : ''}${h ? (he ? ` (${h} שעות)` : ` (${h} hr${h === 1 ? '' : 's'})`) : ''}` : '' }

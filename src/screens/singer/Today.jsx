@@ -154,7 +154,7 @@ export default function Today({ open, onAvatar, onPay, onNew, onConfirmed }) {
         if (!(x.total > 0)) return null
         const due = Math.max(0, x.balance)
         return (
-          <div style={{ position: 'fixed', left: 'max(16px, calc(50% - 244px))', right: 'max(80px, calc(50% - 160px))', bottom: 'calc(84px + env(safe-area-inset-bottom))', zIndex: 29 }}>
+          <div className="sbar" style={{ position: 'fixed', left: 'max(16px, calc(50% - 244px))', right: 'max(80px, calc(50% - 160px))', bottom: 'calc(84px + env(safe-area-inset-bottom))', zIndex: 29 }}>
             <button className="btn" onClick={() => (due ? onPay(g.id) : toTab(g, 'money'))} style={{ width: '100%', minHeight: 50, background: due ? '#C0362C' : '#1D6B43', borderColor: 'transparent', color: '#fff', boxShadow: '0 4px 14px rgba(40,15,12,.3)' }}>
               {due ? `${t('Log payment')} · ${money(due)}` : `✓ ${t('Paid')}`}
             </button>

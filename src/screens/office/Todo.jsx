@@ -1,3 +1,4 @@
+import { useWide } from '../../lib/layout.js'
 import { REASONS } from '../../lib/traffic.js'
 import { useState } from 'react'
 import { useStore } from '../../lib/store.jsx'
@@ -21,6 +22,7 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const [panel, setPanel] = useState(null) // the line showing the clock choices
   const [showRemoved, setShowRemoved] = useState(false)
   const [closing, setClosing] = useState(null)
+  const two = useWide()
   const [openKey, setOpenKey] = useState(null) // the one row showing its buttons
   const [guard, clashModal] = useClashGuard()
 
@@ -54,8 +56,8 @@ export default function Todo({ open, onAvatar, startChip, onMoney }) {
   const When = ({ d }) => <span style={{ fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none', color: d < t ? 'var(--due)' : d === t ? 'var(--hold)' : 'var(--muted)' }}>{d === t ? 'Today' : d < t ? `${daysBetween(d, t)}d late` : nice(d)}</span>
   const Top = ({ i, title, sub, onOpen }) => (
     <div className="row" style={{ gap: 4 }}>
-      <button className="row" onClick={() => (openKey !== i.key ? setOpenKey(i.key) : onOpen ? onOpen() : setOpenKey(null))} style={{ justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1, minWidth: 0, gap: 8 }}>
-        <div style={{ minWidth: 0, flex: 1 }}><b className="one" style={{ fontSize: 14.5, color: 'var(--ink)' }}>{title}</b><div className="one mut" style={{ fontSize: 12.5 }}><Tag i={i} /> {sub}</div>{openKey === i.key && onOpen && <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--blue)' }}>Tap again to open ›</span>}</div>
+      <button className="row" onClick={() => { if (openKey !== i.key) { setOpenKey(i.key); if (two) onOpen?.() } else if (onOpen) onOpen(); else setOpenKey(null) }} style={{ justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 0, padding: 0, textAlign: 'left', cursor: 'pointer', flex: 1, minWidth: 0, gap: 8 }}>
+        <div style={{ minWidth: 0, flex: 1 }}><b className="one" style={{ fontSize: 14.5, color: 'var(--ink)' }}>{title}</b><div className="one mut" style={{ fontSize: 12.5 }}><Tag i={i} /> {sub}</div>{openKey === i.key && onOpen && !two && <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--blue)' }}>Tap again to open ›</span>}</div>
         <When d={i.due} />
       </button>
       <button aria-label={`Snooze or remove: ${title}`} aria-expanded={panel === i.key} onClick={() => setPanel(panel === i.key ? null : i.key)} style={{ flex: 'none', width: 40, height: 44, margin: '-4px -8px -4px 0', border: 0, background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: panel === i.key || i.snoozed ? 'var(--blue)' : 'var(--muted)' }}>

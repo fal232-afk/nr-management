@@ -1,3 +1,4 @@
+import { useT } from '../lib/i18n.js'
 import { useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { today, addDays, dow, dayNum, mon, nice } from '../lib/dates.js'
@@ -15,15 +16,17 @@ export default function Overview({ open, go, singerId }) {
   const singers = singerId ? db.singers.filter((s) => s.id === singerId) : db.singers
   const at = (sid, d) => db.gigs.filter((g) => g.status !== 'cancelled' && g.event_date === d && g.singers.some((r) => r.singer_id === sid))
   const office = user.role === 'office'
+  const { lang } = useT()
+  const say = (en, he) => (lang === 'he' ? he : en)
   const urgent = office ? todoItems(db, user).filter((i) => i.due <= t).slice(0, 8) : []
 
   return (
     <div className="page" style={{ gap: 14 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <b className="h" style={{ fontSize: 20 }}>Next 2 weeks</b>
+        <b className="h" style={{ fontSize: 20 }}>{say('Next 2 weeks', 'שבועיים הקרובים')}</b>
         <span className="row" style={{ gap: 6 }}>
           <button className="btn ghost small" onClick={() => setStart(addDays(start, -14))} aria-label="Earlier">‹</button>
-          {start !== t && <button className="btn ghost small" onClick={() => setStart(t)}>Today</button>}
+          {start !== t && <button className="btn ghost small" onClick={() => setStart(t)}>{say('Today', 'היום')}</button>}
           <button className="btn ghost small" onClick={() => setStart(addDays(start, 14))} aria-label="Later">›</button>
         </span>
       </div>
@@ -55,10 +58,10 @@ export default function Overview({ open, go, singerId }) {
           ])}
         </div>
         <div className="row mut" style={{ gap: 14, fontSize: 11.5, marginTop: 8, flexWrap: 'wrap' }}>
-          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: 'var(--navy)', verticalAlign: -2 }} /> Booked</span>
-          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, border: '2px solid var(--navy)', verticalAlign: -2 }} /> Hold</span>
-          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, border: '1.5px dashed var(--navy)', verticalAlign: -2 }} /> Inquiry</span>
-          <span>Tap a box to open the gig</span>
+          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: 'var(--navy)', verticalAlign: -2 }} />{say('Booked', 'סגור')}</span>
+          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, border: '2px solid var(--navy)', verticalAlign: -2 }} />{say('Hold', 'שמור')}</span>
+          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, border: '1.5px dashed var(--navy)', verticalAlign: -2 }} />{say('Inquiry', 'פנייה')}</span>
+          <span>{say('Tap a box to open the gig', 'הקישו על משבצת לפתוח')}</span>
         </div>
       </div>
 

@@ -1,3 +1,5 @@
+import Side from '../../components/Side.jsx'
+import { useWide } from '../../lib/layout.js'
 import { useMemo, useState } from 'react'
 import { sideView } from '../../lib/sides.js'
 import { useStore } from '../../lib/store.jsx'
@@ -36,22 +38,25 @@ function Songs() {
   const { t } = useT()
   const me = db.singers.find((x) => x.id === user.singer_id)
   const prefs = me.song_prefs || {}
+  const two = useWide()
   const [q, setQ] = useState(''), [part, setPart] = useState(''), [openId, setOpenId] = useState(null), [lim, setLim] = useState(40), [mineOnly, setMineOnly] = useState(false)
   const songs = (db.songs || []).filter((x) => !x.owner || x.owner === me.id)
   const myUses = useMemo(() => { const c = {}; db.gigs.filter((g) => g.singers.some((r) => r.singer_id === me.id)).forEach((g) => (g.slots || []).forEach((s) => s.items.forEach((i) => { if (i.song_id) c[i.song_id] = (c[i.song_id] || 0) + 1 }))); return c }, [db.gigs, me.id])
   const s = openId && songs.find((x) => x.id === openId)
-  if (s) return (
-    <div style={{ margin: '0 -16px' }}>
+  const sheet = s ? (
+    <div className="song-wrap">
       <SongSheet base={s} own={prefs[s.id] || {}} who={me.name} t={t} onClose={() => setOpenId(null)}
         onChange={(p) => updateSinger(me.id, { song_prefs: { ...prefs, [s.id]: { ...(prefs[s.id] || {}), ...p } } })} />
       <p className="mut" style={{ fontSize: 12, padding: '0 16px 20px' }}>{t('Your key, voice notes and changes here are yours (you + the office). The NR song stays as it is.')}</p>
     </div>
-  )
+  ) : null
   const qq = q.trim().toLowerCase()
   const list = songs.filter((x) => partMatch(x, part) && (!mineOnly || myUses[x.id] || prefs[x.id] || x.owner === me.id) && (!qq || [x.title, x.he, x.artist].join(' ').toLowerCase().includes(qq)))
     .sort((a, b) => (myUses[b.id] || 0) - (myUses[a.id] || 0))
   const parts = [...new Set(songs.flatMap((x) => x.moments))]
   return (<>
+    <Side id={openId} on={!!sheet}>{sheet}</Side>
+    {(two || !sheet) && <>
     <input className="input" type="search" placeholder={t('Search title, Hebrew, artist…')} value={q} onChange={(e) => setQ(e.target.value)} />
     <PartChips songs={songs} part={part} setPart={setPart} t={t} before={<button className={'chip' + (mineOnly ? ' on' : '')} style={{ flex: 'none', minHeight: 34, padding: '4px 11px', fontSize: 12.5 }} onClick={() => setMineOnly(!mineOnly)}>★ {t('My songs')}</button>} />
     <span className="mut" style={{ fontSize: 12 }}>{list.length} {t('songs')}</span>
@@ -65,6 +70,7 @@ function Songs() {
         {myUses[x.id] ? <span className="mut" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{myUses[x.id]}×</span> : null}
       </button>) })}</div>
     {list.length > lim && <button className="btn ghost" onClick={() => setLim(lim + 40)}>{t('Show more')} ({list.length - lim})</button>}
+    </>}
   </>)
 }
 
