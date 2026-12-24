@@ -3,19 +3,19 @@ import { createPortal } from 'react-dom'
 
 // Something a list opened (a client, a statement, a song). On two sides it sits beside the list; on a phone,
 // in place. It is the same element moved across, so anything typed in it survives opening and closing the phone.
-export const SidesContext = createContext({ two: false, half: false, hosts: {}, claim: () => () => {} })
+export const SidesContext = createContext({ two: false, hosts: {}, claim: () => () => {} })
 
-export default function Side({ on, id, to = 'detail', children }) {
+export default function Side({ on, id, children }) {
   const ctx = useContext(SidesContext)
   const [node] = useState(() => { const d = document.createElement('div'); d.style.display = 'contents'; return d })
   const slot = useRef(null)
-  const away = on && (to === 'actions' ? ctx.half : ctx.two) && ctx.hosts[to]
+  const away = on && ctx.two && ctx.hosts.detail
   useLayoutEffect(() => {
     const target = away || slot.current
     if (target && node.parentNode !== target) target.appendChild(node)
   })
   useLayoutEffect(() => () => node.remove(), [node])
   const claim = useRef(ctx.claim); claim.current = ctx.claim
-  useEffect(() => { if (on && to === 'detail') return claim.current() }, [on, id, to])
+  useEffect(() => { if (on) return claim.current() }, [on, id])
   return <><div ref={slot} style={{ display: 'contents' }} />{createPortal(on ? children : null, node)}</>
 }

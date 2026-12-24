@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { StoreProvider, useStore, otRule } from './lib/store.jsx'
 import { money } from './lib/dates.js'
 import { TabBar, Header, Avatar } from './components/ui.jsx'
@@ -8,16 +8,14 @@ import Todo from './screens/office/Todo.jsx'
 import { today } from './lib/dates.js'
 import Overview from './components/Overview.jsx'
 import TwoSides from './components/TwoSides.jsx'
-import HalfActions from './components/HalfActions.jsx'
 import { Ask } from './screens/office/NachmanToday.jsx'
-import { myBooked, singerDay } from './lib/today.js'
 import MyNumbers from './screens/singer/MyNumbers.jsx'
 import Payroll from './screens/office/Payroll.jsx'
 import { payrollState } from './lib/personal.js'
 import SingerTestDrive from './screens/singer/SingerTestDrive.jsx'
 import NewGig from './screens/office/NewGig.jsx'
 import QuickCall from './screens/office/QuickCall.jsx'
-import { useWide, useFold, usePosture } from './lib/layout.js'
+import { useWide } from './lib/layout.js'
 import Desk from './desk/Desk.jsx'
 import { useDesk, canChooseDesk, deskChosen, chooseDesk } from './desk/useDesk.js'
 import Contacts from './screens/office/Contacts.jsx'
@@ -151,7 +149,7 @@ function Account({ close, asTab, onAvatar, onSettings, onBeta, nav }) {
       <div className="card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>Appearance</b><Appearance /></div>
       {canChooseDesk() && <button className="btn ghost" onClick={() => chooseDesk(!deskChosen())}>{deskChosen() ? 'Leave desktop view' : '🖥 Desktop view'}</button>}
       <button className="btn ghost" onClick={onSettings}>Settings · contract, song-list timing</button>
-      <p className="mut" style={{ fontSize: 11, textAlign: 'center' }}>Version Dec 23 · 10 PM · {document.documentElement.dataset.layout} · {window.innerWidth}×{window.innerHeight}</p>
+      <p className="mut" style={{ fontSize: 11, textAlign: 'center' }}>Version Dec 24 · {document.documentElement.dataset.layout} · {window.innerWidth}×{window.innerHeight}</p>
       <div className="card">
         <p className="lbl">Calendar</p>
         <span className="mut">Add all upcoming gigs and holds to Apple or Google Calendar. In the live version this becomes a link that keeps itself up to date.</span>
@@ -175,10 +173,10 @@ function Shell() {
   const [libStart, setLibStart] = useState(null)
   const [overlay, setOverlayRaw] = useState(null) // 'new' | 'account' | 'statements'
   const [peek, setPeek] = useState(false) // two sides: looking at a gig while a form stays open underneath
-  const setOverlay = (x) => { setPeek(false); setOverlayRaw(x) }
+  const setOverlay = (x) => { touched.current = false; setPeek(false); setOverlayRaw(x) }
   const [seq, setSeq] = useState(0) // a fresh tap on a gig starts it from the top
   const [sides, setSides] = useState(0) // details a list has opened on the other side
-  const [manualHalf, setManualHalf] = useState(null)
+  const touched = useRef(false) // something was done in the open form, so switching sections must not throw it away
   const [doc, setDoc] = useState(null) // 'invoice' | 'contract' on the open gig
   const [singerId, setSingerId] = useState(null) // office: a singer's page
   const [preset, setPreset] = useState(null)
@@ -192,9 +190,6 @@ function Shell() {
   if (dir === 'rtl') document.documentElement.dataset.rtl = '1'; else delete document.documentElement.dataset.rtl
   useEffect(() => { window.scrollTo(0, 0) }, [tab, gigId, overlay, stage, doc, singerId])
   const wide = useWide()
-  const { fold } = useFold()
-  const bent = usePosture()
-  useEffect(() => { setManualHalf(null) }, [bent])
   const desk = useDesk()
   if (!user) return <Login />
 
@@ -203,7 +198,7 @@ function Shell() {
   const current = tab && tabs.some((t) => t[0] === tab) ? tab : tabs[0][0]
   const isForm = ['new', 'call', 'pay'].includes(overlay)
   const open = (id) => { if (wide && isForm) setPeek(true); else setOverlay(null); setStage(false); setDoc(null); setSingerId(null); setSeq((n) => n + 1); setGigId(id) }
-  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setMoneyAt(null); setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); if (wide && isForm && !['call', 'new', 'docs'].includes(k)) { setTab(k); return } setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
+  const go = (k, chip) => { if (k === 'contacts') { k = 'library'; chip = 'contacts' } setMoneyAt(null); setTodoChip(k === 'todo' ? chip || null : null); setLibStart(k === 'library' ? chip || null : null); setGigId(null); setStage(false); setDoc(null); setSingerId(null); if (wide && isForm && touched.current && !['call', 'new', 'docs'].includes(k)) { setTab(k); return } setPreset(null); setPresetDate(null); setFromCall(null); k === 'call' ? setOverlay('call') : k === 'new' ? setOverlay('new') : k === 'docs' ? setOverlay('docs') : (setOverlay(null), setTab(k)) }
   const openSinger = (id) => { setSingerFrom(gigId); setGigId(null); setOverlay(null); setSingerId(id) }
   // The test drive jumps around the app with these
   const nav = {
@@ -257,36 +252,32 @@ function Shell() {
 
   // What is on the other side (or, on a phone, on top of the list)
   const top = form && !(peek && (gigId || sides)) ? 'form' : gigId ? (doc ? 'doc' : 'gig') : singerId ? 'singer' : sides ? 'side' : 'default'
-  const tonight = !office && current === 'today' ? myBooked(db, user).find((g) => g.event_date === singerDay(db, user).day) : null
   const waiting = wide && gigId && user.name === 'Nachman' ? (db.asks || []).filter((a) => a.gig_id === gigId && a.status !== 'answered') : []
   const layers = [
-    form && { key: 'form', el: form },
+    form && { key: 'form', el: <div style={{ display: 'contents' }} onInput={() => { touched.current = true }} onClick={() => { touched.current = true }}>{form}</div> },
     gigId && { key: 'gig', el: <>{waiting.map((a) => <div key={a.id} className="side-ask"><Ask a={a} open={open} /></div>)}{gigPage(gigId, gigId + ':' + seq, () => setGigId(null))}</> },
     gigId && doc && { key: 'doc', el: doc === 'invoice' ? <Invoice gigId={gigId} back={() => setDoc(null)} /> : <Contract gigId={gigId} back={() => setDoc(null)} /> },
     singerId && { key: 'singer', el: <SingerPage key={singerId} id={singerId} back={() => { setSingerId(null); if (singerFrom) setGigId(singerFrom); setSingerFrom(null) }} open={open} newFor={(sid) => { setPreset(sid); let d = null; try { d = sessionStorage.getItem('nr-free-date') } catch {} setPresetDate(d && d >= today() ? d : null); setOverlay('new') }} /> },
-    wide && { key: 'default', el: tonight ? <div className="side-default">{gigPage(tonight.id, tonight.id, () => {})}</div> : <Overview open={open} go={go} singerId={office ? null : user.singer_id} /> },
+    wide && { key: 'default', el: <div className="side-empty">{dir === 'rtl' ? 'הקישו על משהו ברשימה' : 'Tap something in the list to see it here'}</div> },
   ].filter(Boolean)
-  const half = wide && fold && (manualHalf ?? bent)
-  const actionGig = top === 'gig' || top === 'doc' ? gigId : top === 'default' && tonight ? tonight.id : null
+  // Switching to another part of a screen (Songs, Contacts, List…) clears what was open beside it
+  const onClickCapture = (e) => {
+    if (!wide || !e.target.closest?.('[data-section] button')) return
+    setGigId(null); setSingerId(null); setDoc(null); setPeek(false)
+    if (overlay && !touched.current) setOverlay(null)
+  }
 
   return (
-    <div className="app" dir={dir} lang={dir === 'rtl' ? 'he' : 'en'}>
+    <div className="app" dir={dir} lang={dir === 'rtl' ? 'he' : 'en'} onClickCapture={onClickCapture}>
       {(!storage.ok || storage.mb > 4.2) && (
         <div role="alert" style={{ background: storage.ok ? '#FFF4DB' : '#FDECEC', color: storage.ok ? '#7A5200' : '#9B1C1C', fontSize: 13, fontWeight: 600, padding: '8px 14px', borderBottom: '1px solid rgba(0,0,0,.08)' }}>
           {storage.ok ? `⚠️ This phone’s demo storage is almost full (${storage.mb.toFixed(1)} of ~5 MB). Big photos may stop saving.` : '⚠️ Your last change didn’t save — this phone’s demo storage is full. Remove some photos or screenshots, or reset sample data in your profile.'}
           <div style={{ fontWeight: 400, opacity: .85 }}>The live version keeps photos online, so this goes away.</div>
         </div>
       )}
-      <TwoSides two={wide} half={half} list={tabBody} layers={layers} top={top} detailOpen={!!(form || gigId || singerId)}
-        claim={() => { setGigId(null); setSingerId(null); setDoc(null); setPeek(true); setSides((n) => n + 1); return () => setSides((n) => n - 1) }}
-        actions={half ? <HalfActions gigId={actionGig} formOpen={top === 'form'} open={open} go={go} onPay={(id) => { setPayFor(id || null); setOverlay('pay') }} onNew={() => setOverlay('new')} /> : null} />
+      <TwoSides two={wide} list={tabBody} layers={layers} top={top} detailOpen={!!(form || gigId || singerId)}
+        claim={() => { setGigId(null); setSingerId(null); setDoc(null); setPeek(true); setSides((n) => n + 1); return () => setSides((n) => n - 1) }} />
       {(wide || (overlay !== 'new' && overlay !== 'call')) && <TabBar tabs={tabs} current={!wide && (gigId || singerId) ? null : current} go={go} />}
-      {wide && fold && (
-        <button className={'half-btn' + (half ? ' on' : '')} aria-pressed={half} onClick={() => setManualHalf(!half)}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 12h16" /></svg>
-          {half ? (dir === 'rtl' ? 'מסך פתוח' : 'Open view') : (dir === 'rtl' ? 'חצי מקופל' : 'Half view')}
-        </button>
-      )}
     </div>
   )
 }

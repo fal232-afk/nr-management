@@ -24,7 +24,7 @@ export default function Money({ open, onAvatar, start, at }) {
   const [sid, setSid] = useState(at?.sid || null)
   const two = useWide()
   const seg = (
-    <div className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
+    <div data-section className="chips" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
       {SECTIONS.map(([k, l]) => <button key={k} className={'chip' + (sec === k ? ' on' : '')} style={{ minHeight: 34, padding: '5px 12px', fontSize: 13, whiteSpace: 'nowrap' }} onClick={() => { setSec(k); setDoc(null) }}>{l}</button>)}
     </div>
   )

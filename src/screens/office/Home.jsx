@@ -65,7 +65,7 @@ export default function Home({ open, go, onAvatar, onSinger, onPay, onNewFor }) 
         <button className="avatar" onClick={onAvatar} aria-label="Account">{user.name[0]}</button>
       </div>
 
-      {boss && <div className="seg" role="tablist">{[['today', 'Today'], ['home', 'Home']].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => show(k)}>{l}</button>)}</div>}
+      {boss && <div className="seg" role="tablist" data-section>{[['today', 'Today'], ['home', 'Home']].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => show(k)}>{l}</button>)}</div>}
       {!onToday && <input className="input" type="search" placeholder="Search client, hall, agent, phone…" value={q} onChange={(e) => setQ(e.target.value)} />}
 
       {onToday ? <NachmanToday open={open} /> : hits ? (

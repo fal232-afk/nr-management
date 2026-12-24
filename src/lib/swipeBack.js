@@ -31,6 +31,17 @@ export function watchSwipeBack() {
   const rtl = () => document.querySelector('.app')?.getAttribute('dir') === 'rtl'
   const hide = () => { arrow.style.opacity = '0' }
 
+  // On two sides a sideways drag must not pull the whole screen around (rows that scroll sideways still do)
+  let from = null
+  addEventListener('touchstart', (e) => { const t = e.touches[0]; from = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null }, { passive: true })
+  addEventListener('touchmove', (e) => {
+    if (!from || e.touches.length !== 1 || !document.documentElement.dataset.wide || !document.querySelector('.app > .split')) return
+    const t = e.touches[0], el = e.target
+    if (Math.abs(t.clientX - from.x) <= Math.abs(t.clientY - from.y)) return
+    if (el.closest?.('input, textarea, select, [contenteditable], [data-noswipe], .divider, iframe') || scrollsSideways(el)) return
+    if (e.cancelable) e.preventDefault()
+  }, { passive: false })
+
   addEventListener('touchstart', (e) => {
     s = null
     if (e.touches.length !== 1) return

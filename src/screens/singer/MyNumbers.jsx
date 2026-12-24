@@ -18,7 +18,7 @@ export default function MyNumbers({ open, onAvatar }) {
   const [tab, setTab] = useState(() => { try { return sessionStorage.getItem('nr-numbers-tab') || 'earn' } catch { return 'earn' } })
   const go = (k) => { setTab(k); try { sessionStorage.setItem('nr-numbers-tab', k) } catch { /* private mode */ } }
   const seg = (
-    <div className="seg" role="tablist" style={{ marginBottom: 2 }}>
+    <div className="seg" role="tablist" data-section style={{ marginBottom: 2 }}>
       {[['earn', t('Earnings')], ['spend', t('Spending')], ['maaser', t('Maaser')]].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
     </div>
   )

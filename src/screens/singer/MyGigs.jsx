@@ -83,7 +83,7 @@ export default function MyGigs({ open, onAvatar, onPay, onNew, onPractice }) {
         )
       })()}
 
-      <div className="seg">
+      <div className="seg" data-section>
         <button className={tab === 'up' ? 'on' : ''} onClick={() => setTab('up')}>{t('Upcoming')} {up.length}</button>
         <button className={tab === 'holds' ? 'on' : ''} onClick={() => setTab('holds')}>{t('Holds & inquiries')} {holds.length}</button>
         <button className={tab === 'past' ? 'on' : ''} onClick={() => setTab('past')}>{t('Past')} {past.length}</button>

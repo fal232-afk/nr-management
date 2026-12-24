@@ -40,12 +40,12 @@ export default function Calendar({ open, onAvatar, onNewOn, onLogCall, onMakeInq
       {office ? (
         <>
           <Header title={t('Calendar')} onAvatar={onAvatar} />
-          <div className="seg">
+          <div className="seg" data-section>
             {[['month', 'Bookings'], ['traffic', 'Traffic'], ['list', 'List']].map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} style={{ minHeight: 40, fontSize: 14 }} onClick={() => { setView(k); setDay(null) }}>{l}</button>)}
           </div>
         </>
       ) : <Header title={view === 'month' ? title : t('Upcoming')} onAvatar={onAvatar} right={
-        <div className="seg" style={{ flex: 'none' }}>
+        <div className="seg" data-section style={{ flex: 'none' }}>
           <button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')} style={{ padding: '6px 10px' }}>{t('Month')}</button>
           <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')} style={{ padding: '6px 10px' }}>{t('List')}</button>
         </div>

@@ -74,24 +74,3 @@ export function useWide() {
   useEffect(() => { const f = () => setW(isWide()); addEventListener('nr-layout', f); return () => removeEventListener('nr-layout', f) }, [])
   return w
 }
-
-export function useFold() {
-  const [f, setF] = useState(foldState)
-  useEffect(() => {
-    const g = () => setF((was) => { const n = foldState(); return n.fold === was.fold && n.stack === was.stack ? was : n })
-    addEventListener('nr-layout', g); return () => removeEventListener('nr-layout', g)
-  }, [])
-  return f
-}
-
-// Half folded: true / false when the phone reports it (Android Chrome; Safari only as a preview setting)
-const bent = () => matchMedia('(device-posture: folded)').matches || navigator.devicePosture?.type === 'folded'
-export function usePosture() {
-  const [b, setB] = useState(bent)
-  useEffect(() => {
-    const f = () => setB(bent()), m = matchMedia('(device-posture: folded)')
-    m.addEventListener?.('change', f); navigator.devicePosture?.addEventListener?.('change', f)
-    return () => { m.removeEventListener?.('change', f); navigator.devicePosture?.removeEventListener?.('change', f) }
-  }, [])
-  return b
-}

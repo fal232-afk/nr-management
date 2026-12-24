@@ -20,7 +20,7 @@ const monthName = (k) => parse(k + '-01').toLocaleDateString('en-US', { month: '
 export default function Library({ open, onAvatar, start }) {
   const [tab, setTab] = useState(start || 'gigs')
   const seg = (
-    <div className="seg">
+    <div className="seg" data-section>
       <button className={tab === 'gigs' ? 'on' : ''} onClick={() => setTab('gigs')}>Gigs</button>
       <button className={tab === 'songs' ? 'on' : ''} onClick={() => setTab('songs')}>Songs</button>
       <button className={tab === 'lists' ? 'on' : ''} onClick={() => setTab('lists')}>Lists</button>

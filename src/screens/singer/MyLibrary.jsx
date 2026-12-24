@@ -22,7 +22,7 @@ export default function MyLibrary({ open, onAvatar, start }) {
   return (
     <div className="page">
       <Header title={t('Library')} onAvatar={onAvatar} />
-      <div className="seg">
+      <div className="seg" data-section>
         {[['songs', t('Songs')], ['practice', t('Practice')], ['lists', t('Lists')], ['clients', t('Clients')]].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === 'songs' && <Songs />}

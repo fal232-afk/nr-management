@@ -2,22 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SidesContext } from './Side.jsx'
 
 // The one frame for every screen size. The list and the details are always both there; CSS decides what shows:
-// a phone shows one, a wide screen shows both, half folded shows one of them plus the big buttons.
+// a phone shows one, a wide screen shows both.
 // Because nothing is rebuilt, opening, closing or turning the phone keeps your place and what you typed.
 const KEY = 'nr-split'
 const MIN_LEFT = 280, MIN_RIGHT = 320
 
-export default function TwoSides({ two, half, list, layers, top, detailOpen, claim, actions }) {
+export default function TwoSides({ two, list, layers, top, detailOpen, claim }) {
   const box = useRef(null)
   const [hosts, setHosts] = useState({})
   const host = useRef({})
   const ref = (k) => (host.current[k] ||= (el) => setHosts((h) => (h[k] === el ? h : { ...h, [k]: el })))
-  const mode = !two ? 'one' : half ? 'half' : 'two'
-  // Which half each pane takes: "a" is the list's side, "b" the other. On a phone only "a" shows.
-  const viewIsDetail = top !== 'default'
-  const slot = mode === 'two' ? { list: 'a', detail: 'b' }
-    : mode === 'half' ? (viewIsDetail ? { detail: 'a', actions: 'b' } : { list: 'a', actions: 'b' })
-      : (detailOpen ? { detail: 'a' } : { list: 'a' })
+  const mode = two ? 'two' : 'one'
+  // Which side each pane takes: "a" is the list's side, "b" the other. On a phone only "a" shows.
+  const slot = two ? { list: 'a', detail: 'b' } : (detailOpen ? { detail: 'a' } : { list: 'a' })
   useKeepPlace(box, mode)
 
   // iPad and computer: drag the line between the sides (a folding phone stays split at the fold)
@@ -32,7 +29,7 @@ export default function TwoSides({ two, half, list, layers, top, detailOpen, cla
   }
 
   return (
-    <SidesContext.Provider value={{ two, half, hosts, claim }}>
+    <SidesContext.Provider value={{ two, hosts, claim }}>
       <div className="split" data-mode={mode} ref={box} style={w ? { '--list-w': clamp(w) + 'px' } : undefined}>
         <div className="pane pane-list" data-slot={slot.list}><div className="pane-scroll" data-place="list">{list}</div></div>
         <div className={'divider' + (drag ? ' on' : '')} role="separator" aria-orientation="vertical" aria-label="Drag to resize the two sides" tabIndex={0}
@@ -46,7 +43,6 @@ export default function TwoSides({ two, half, list, layers, top, detailOpen, cla
           {layers.map((l) => <div key={l.key} className="pane-scroll layer" data-place={'detail-' + l.key} data-on={l.key === top ? '1' : undefined}>{l.el}</div>)}
           <div ref={ref('detail')} className="pane-scroll layer" data-place="detail-side" data-on={top === 'side' ? '1' : undefined} />
         </div>
-        <div className="pane pane-actions" data-slot={slot.actions}><div className="pane-scroll">{actions}<div ref={ref('actions')} className="actions-extra" /></div></div>
       </div>
     </SidesContext.Provider>
   )
