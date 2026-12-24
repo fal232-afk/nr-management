@@ -224,6 +224,17 @@ html[data-duo][data-wide][data-app] .pane-list .page { padding-top: var(--safe-t
 html[data-duo][data-wide][data-stack] .split > .pane[data-slot="b"] .page, html[data-duo][data-wide][data-stack] .split > .pane[data-slot="b"] > .pane-scroll { padding-top: 10px !important; }
 html[data-duo][data-wide][data-stack] .split > .pane[data-slot="b"] .gig-head { padding-top: 10px !important; }
 html[data-duo][data-wide][data-app] div[style*="inset: 0"] { padding-top: var(--safe-top); }
+/* iPhone Duo open: one full-width screen, menu along the bottom */
+html[data-layout="duo-open"], html[data-layout="duo-open"] body { overflow-x: hidden; overscroll-behavior-x: none; }
+html[data-layout="duo-open"] .app { max-width: none; margin: 0; }
+html[data-layout="duo-open"] .page { width: 100%; max-width: 900px; margin: 0 auto; }
+html[data-layout="duo-open"] .fab { right: 18px; }
+html[data-layout="duo-open"] .app[dir="rtl"] .fab { right: auto; left: 18px; }
+html[data-duo][data-layout="duo-open"][data-app] { --safe-top: max(64px, env(safe-area-inset-top)); }
+html[data-duo][data-layout="duo-open"][data-app] .page { padding-top: var(--safe-top); }
+html[data-duo][data-layout="duo-open"][data-app] .page:has(> .gig-head) { padding-top: 0; }
+html[data-duo][data-layout="duo-open"][data-app] .gig-head { padding-top: calc(10px + var(--safe-top)) !important; }
+html[data-duo][data-layout="duo-open"][data-app] div[style*="inset: 0"] { padding-top: var(--safe-top); }
 /* sign-in has no menu: no room kept for it, and the dark carries to every edge */
 html[data-layout] .app.signin { max-width: none; margin: 0; padding: 0; }
 html[data-layout] .app.signin::before { display: none; }

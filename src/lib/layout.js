@@ -29,10 +29,9 @@ function pick() {
   return 'phone'
 }
 
-// Where the fold is. iPhone Duo: the middle of the long side. Android foldables: what the phone reports,
+// Where the fold is, for two sides. Android foldables: what the phone reports,
 // or the middle when the open screen is nearly square. No fold (iPad, computer): null.
 function foldAt(layout) {
-  if (layout === 'duo-open') return { at: Math.round(Math.max(screen.width, screen.height, innerWidth, innerHeight) / 2), stack: innerHeight > innerWidth }
   if (layout !== 'wide') return null
   const seg = window.viewport?.segments
   if (seg?.length === 2) return seg[1].top > seg[0].top ? { at: Math.round((seg[0].bottom + seg[1].top) / 2), stack: true } : { at: Math.round((seg[0].right + seg[1].left) / 2), stack: false }
@@ -46,7 +45,8 @@ export function applyLayout() {
   const l = pick()
   const el = document.documentElement
   el.dataset.layout = l
-  if (['wide', 'duo-open'].includes(l)) el.dataset.wide = '1'; else delete el.dataset.wide
+  // The open Duo is one full-width screen with the menu at the bottom; iPad and Android foldables get two sides
+  if (l === 'wide') el.dataset.wide = '1'; else delete el.dataset.wide
   const f = foldAt(l)
   if (f) { el.dataset.fold = '1'; el.style.setProperty('--fold', f.at + 'px') } else delete el.dataset.fold
   if (f?.stack) el.dataset.stack = '1'; else delete el.dataset.stack
