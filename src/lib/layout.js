@@ -22,15 +22,17 @@ function pick() {
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches
   if (iPhone && installed && innerWidth >= 440 && innerWidth <= 490 && innerHeight >= 600 && innerHeight <= 720) return 'duo-closed'
   // Two sides: iPhone Duo opened (either way up), an open foldable, an iPad or a computer.
-  // Judged by the screen too, so an on-screen keyboard or a phone held sideways never flips it.
-  if (innerWidth >= 640 && Math.min(screen.width, screen.height) >= 600) return iPhone ? 'duo-open' : 'wide'
+  // iPhone is judged by the window only: the Duo can report the closed screen's size while it is open.
+  // (A regular iPhone held sideways is under 500 tall, so it stays a phone.)
+  // Others are judged by the screen too, so an on-screen keyboard never flips them.
+  if (innerWidth >= 640 && (iPhone ? innerHeight >= 500 : Math.min(screen.width, screen.height) >= 600)) return iPhone ? 'duo-open' : 'wide'
   return 'phone'
 }
 
 // Where the fold is. iPhone Duo: the middle of the long side. Android foldables: what the phone reports,
 // or the middle when the open screen is nearly square. No fold (iPad, computer): null.
 function foldAt(layout) {
-  if (layout === 'duo-open') return { at: Math.round(Math.max(screen.width, screen.height) / 2), stack: innerHeight > innerWidth }
+  if (layout === 'duo-open') return { at: Math.round(Math.max(screen.width, screen.height, innerWidth, innerHeight) / 2), stack: innerHeight > innerWidth }
   if (layout !== 'wide') return null
   const seg = window.viewport?.segments
   if (seg?.length === 2) return seg[1].top > seg[0].top ? { at: Math.round((seg[0].bottom + seg[1].top) / 2), stack: true } : { at: Math.round((seg[0].right + seg[1].left) / 2), stack: false }
